@@ -112,5 +112,14 @@
   .profile-avatar-box { justify-content: flex-start; padding: 20px 20px 0; }
   .contact-details-grid { grid-template-columns: 1fr; }
   .contact-detail-item + .contact-detail-item { border-left: 0; }
-  .desktop-context-bar .primary-btn span { display: none; }
+  .desktop-context-bar .primary-btn span:not(.material-symbols-outlined) { display: none; }
 }
+
+/* Create login dialog */
+.create-login-dialog { width: min(480px, calc(100vw - 32px)); }
+.create-login-body { display: grid; gap: 16px; }
+.create-login-hint { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.create-login-error { margin: 0; padding: 10px 12px; border: 1px solid #F3C2B3; border-radius: var(--r-md); background: #FDF1EC; color: #9A2E0A; font-size: 13.5px; }
+.create-login-password { display: flex; gap: 8px; }
+.create-login-password input { flex: 1; min-width: 0; }
+.desktop-context-bar button.primary-btn .material-symbols-outlined { font-size: 18px; }

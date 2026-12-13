@@ -64,7 +64,15 @@ router.get("/", requireRole(["admin", "staff"]), async (req, res) => {
                     WHERE v.owner_id = o.owner_id
                 ) AS lifetime_spent
             FROM car_owners o
-            LEFT JOIN users u ON o.owner_id = u.owner_id
+            LEFT JOIN LATERAL (
+                SELECT link.user_id FROM (
+                    SELECT cm.user_id FROM company_memberships cm
+                    WHERE cm.owner_id = o.owner_id AND cm.company_id = o.company_id AND cm.is_active = TRUE
+                    UNION
+                    SELECT lu.user_id FROM users lu WHERE lu.owner_id = o.owner_id
+                ) link LIMIT 1
+            ) login_link ON TRUE
+            LEFT JOIN users u ON u.user_id = login_link.user_id
             ORDER BY o.created_at DESC, o.full_name ASC;
         `;
         const result = await pool.query(query);
@@ -150,7 +158,15 @@ router.get("/unlinked", requireRole(["admin"]), async (req, res) => {
                     LIMIT 1
                 ) AS primary_vehicle_type
             FROM car_owners o
-            LEFT JOIN users u ON o.owner_id = u.owner_id
+            LEFT JOIN LATERAL (
+                SELECT link.user_id FROM (
+                    SELECT cm.user_id FROM company_memberships cm
+                    WHERE cm.owner_id = o.owner_id AND cm.company_id = o.company_id AND cm.is_active = TRUE
+                    UNION
+                    SELECT lu.user_id FROM users lu WHERE lu.owner_id = o.owner_id
+                ) link LIMIT 1
+            ) login_link ON TRUE
+            LEFT JOIN users u ON u.user_id = login_link.user_id
             WHERE u.user_id IS NULL
             ORDER BY o.created_at DESC, o.full_name ASC;
         `;
@@ -226,7 +242,15 @@ router.get("/:id", async (req, res) => {
                 u.is_active AS account_active,
                 u.last_login
             FROM car_owners o
-            LEFT JOIN users u ON o.owner_id = u.owner_id
+            LEFT JOIN LATERAL (
+                SELECT link.user_id FROM (
+                    SELECT cm.user_id FROM company_memberships cm
+                    WHERE cm.owner_id = o.owner_id AND cm.company_id = o.company_id AND cm.is_active = TRUE
+                    UNION
+                    SELECT lu.user_id FROM users lu WHERE lu.owner_id = o.owner_id
+                ) link LIMIT 1
+            ) login_link ON TRUE
+            LEFT JOIN users u ON u.user_id = login_link.user_id
             WHERE o.owner_id = $1;
         `;
         const ownerResult = await pool.query(ownerQuery, [id]);

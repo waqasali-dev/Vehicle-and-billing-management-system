@@ -339,6 +339,7 @@ export const handleCreateUser = async (req, res) => {
 
         await deleteCachePattern("garage:cache:users:*");
         await deleteCachePattern("garage:cache:owners:*");
+        await deleteCachePattern("garage:cache:owner:details:*");
         await deleteCachePattern("garage:cache:staff:*");
 
         return res.status(201).json({
@@ -402,6 +403,7 @@ router.patch("/:id/status", authenticateToken, requireRole(["admin"]), async (re
         await deleteCachePattern("garage:cache:users:*");
         await deleteCachePattern("garage:cache:staff:*");
         await deleteCachePattern("garage:cache:owners:*");
+        await deleteCachePattern("garage:cache:owner:details:*");
         await deleteCachePattern("garage:cache:schedules:*");
 
         return res.json({
@@ -448,6 +450,7 @@ router.delete("/:id", authenticateToken, requireRole(["admin"]), async (req, res
         await deleteCachePattern("garage:cache:users:*");
         await deleteCachePattern("garage:cache:staff:*");
         await deleteCachePattern("garage:cache:owners:*");
+        await deleteCachePattern("garage:cache:owner:details:*");
         await deleteCachePattern("garage:cache:schedules:*");
 
         return res.json({

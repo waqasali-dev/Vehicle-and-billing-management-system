@@ -16,6 +16,7 @@ import './css/OwnerDetail.css';
 import VehicleVisual from './VehicleVisual';
 import { API_BASE_URL } from '../config/api';
 import { useCurrency } from '../context/CurrencyContext';
+import CreateCustomerLoginDialog from './CreateCustomerLoginDialog';
 // Local API URL fallback: 'http://localhost:5000/api'
 
 export default function OwnerDetail() {
@@ -26,6 +27,7 @@ export default function OwnerDetail() {
     const [owner, setOwner] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [notification, setNotification] = useState(null);
+    const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
     const notificationTimerRef = useRef(null);
     const fetchAbortRef = useRef(null);
 
@@ -168,6 +170,18 @@ export default function OwnerDetail() {
                 {/* Main Content Area */}
                 <main className="detail-main">
                     <div className="content-container">
+                        {isLoginDialogOpen && (
+                            <CreateCustomerLoginDialog
+                                owner={owner}
+                                onClose={() => setIsLoginDialogOpen(false)}
+                                onCreated={(result) => {
+                                    setIsLoginDialogOpen(false);
+                                    showNotification(result.message || 'Login created.', 'success');
+                                    fetchOwnerDetails();
+                                }}
+                            />
+                        )}
+
                         {/* Toast Alert */}
                         {notification && (
                             <div className={`owner-detail-toast toast-${notification.type}`}>
@@ -182,10 +196,13 @@ export default function OwnerDetail() {
                                 <span>All owners</span>
                             </Link>
 
-                            <Link to="/intake" className="primary-btn" style={{ textDecoration: 'none' }}>
-                                <AddIcon fontSize="small" />
-                                <span>Check in a vehicle</span>
-                            </Link>
+                            {/* Vehicle intake is already in the top bar; offer the action this customer is missing instead. */}
+                            {!(owner.has_user_account ?? Boolean(owner.user_id)) && (
+                                <button type="button" className="primary-btn" onClick={() => setIsLoginDialogOpen(true)}>
+                                    <span className="material-symbols-outlined" aria-hidden="true">key</span>
+                                    <span>Create login</span>
+                                </button>
+                            )}
                         </div>
 
                         {/* Profile Hero Panel */}
