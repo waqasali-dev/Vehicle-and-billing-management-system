@@ -360,7 +360,7 @@ export default function Scheduling() {
                 return;
             }
 
-            showNotification('🎉 Scheduled task added successfully!', 'success');
+            showNotification('Scheduled task added successfully!', 'success');
             setIsModalOpen(false);
             setTaskForm({
                 task_title: '',
@@ -411,7 +411,7 @@ export default function Scheduling() {
                 return;
             }
 
-            showNotification(json.message || '🎉 Vehicle appointed to bay successfully!', 'success');
+            showNotification(json.message || 'Vehicle appointed to bay successfully!', 'success');
             setIsAppointModalOpen(false);
             setAppointForm({
                 work_order_id: '',
@@ -458,7 +458,7 @@ export default function Scheduling() {
                 return;
             }
 
-            showNotification(`🎉 Workshop Bay '${json.data.bay_name}' configured!`, 'success');
+            showNotification(`Workshop Bay '${json.data.bay_name}' configured!`, 'success');
             setNewBayForm({
                 bay_id: '',
                 bay_name: '',
@@ -598,7 +598,7 @@ export default function Scheduling() {
                 return;
             }
 
-            showNotification('🎉 Scheduled task updated successfully!', 'success');
+            showNotification('Scheduled task updated successfully!', 'success');
             setIsEditTaskModalOpen(false);
             await Promise.all([fetchSchedules(), fetchEligibleWorkOrders(), fetchBays()]);
         } catch (err) {
@@ -638,7 +638,7 @@ export default function Scheduling() {
                         >
                             <span className="material-symbols-outlined">menu</span>
                         </button>
-                        <h2 className="header-title">Scheduling Terminal</h2>
+                        <h2 className="header-title">Scheduling</h2>
                     </div>
 
                     <div className="header-actions">
@@ -663,8 +663,8 @@ export default function Scheduling() {
                             }}
                             title="Appoint a received or diagnosed vehicle to a bay slot"
                         >
-                            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>car_repair</span>
-                            <span>Appoint Car to Bay</span>
+                            <span className="material-symbols-outlined">car_repair</span>
+                            <span>Book a bay</span>
                         </button>
 
                         <button className="icon-btn" onClick={() => { fetchSchedules(); fetchBays(); fetchEligibleWorkOrders(); }} disabled={isLoading} title="Refresh Schedules">
@@ -675,19 +675,7 @@ export default function Scheduling() {
 
                 {/* Toast Notification Banner */}
                 {notification && (
-                    <div style={{
-                        margin: '12px 24px 0 24px',
-                        padding: '10px 16px',
-                        borderRadius: '8px',
-                        background: notification.type === 'error' ? 'rgba(227, 28, 28, 0.135)' : 'rgba(22, 179, 127, 0.135)',
-                        border: `1px solid ${notification.type === 'error' ? 'rgba(204, 25, 25, 0.48)' : 'rgba(22, 179, 127, 0.48)'}`,
-                        color: notification.type === 'error' ? '#B61616' : '#1D8660',
-                        fontSize: '13px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        fontWeight: '600'
-                    }}>
+                    <div className={`page-toast toast-${notification.type}`} role="status">
                         <span>{notification.msg}</span>
                     </div>
                 )}
@@ -758,7 +746,7 @@ export default function Scheduling() {
                                                 }}
                                             >
                                                 <AddIcon fontSize="small" />
-                                                <span>Appoint Car to Bay</span>
+                                                <span>Book a bay</span>
                                             </button>
                                         </div>
                                     ) : (
@@ -783,7 +771,7 @@ export default function Scheduling() {
                                                             type="button"
                                                             className="btn-card-del"
                                                             title="Edit / Reschedule task"
-                                                            style={{ color: '#129167' }}
+                                                            style={{ color: 'var(--success)' }}
                                                             onClick={(e) => handleOpenEditTask(task, e)}
                                                         >
                                                             <EditIcon fontSize="inherit" />
@@ -829,7 +817,7 @@ export default function Scheduling() {
                                                     </div>
                                                     {task.bay_assigned && (
                                                         <div className="meta-tag font-mono text-yellow">
-                                                            <span>📍 {task.bay_assigned}</span>
+                                                            <span>Bay {task.bay_assigned}</span>
                                                         </div>
                                                     )}
                                                 </div>
@@ -996,7 +984,7 @@ export default function Scheduling() {
                                                 <div className="bay-badge font-mono">{bay.name || bay.bay_id}</div>
                                                 <span className="bay-label">{bay.bay_name || bay.label}</span>
                                                 <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                                                    ⏰ {bay.opening_time || '08:00'} - {bay.closing_time || '18:00'}
+                                                    {bay.opening_time || '08:00'} - {bay.closing_time || '18:00'}
                                                 </span>
                                                 <span className="bay-tasks-total-pill font-mono" title={`${totalBayTasks} total tasks scheduled this week`}>
                                                     {totalBayTasks} {totalBayTasks === 1 ? 'Task' : 'Tasks'}
@@ -1058,11 +1046,11 @@ export default function Scheduling() {
                                                                                 style={{ cursor: 'pointer' }}
                                                                             >
                                                                                 {isSelected && <span className="live-dot animate-pulse"></span>}
-                                                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                                <div className="slot-head">
                                                                                     <span className="slot-time highlight font-mono">
                                                                                         {task.work_order_id || task.task_id} • {task.start_time || '09:00'} - {task.end_time || '11:00'}
                                                                                     </span>
-                                                                                    <span className="material-symbols-outlined" style={{ fontSize: '13px', color: '#129167', opacity: 0.85 }}>edit</span>
+                                                                                    <span className="material-symbols-outlined slot-edit-icon">edit</span>
                                                                                 </div>
                                                                                 <h5 className="slot-title">{task.task_title}</h5>
                                                                                 <p className="slot-tech">
@@ -1110,9 +1098,9 @@ export default function Scheduling() {
                     <div className="schedule-modal-content" style={{ maxWidth: '640px' }}>
                         <div className="modal-header">
                             <div className="modal-title-group">
-                                <span className="material-symbols-outlined modal-icon" style={{ color: '#129167' }}>car_repair</span>
+                                <span className="material-symbols-outlined modal-icon" style={{}}>car_repair</span>
                                 <div>
-                                    <h3 className="modal-title">Appoint Car to Bay</h3>
+                                    <h3 className="modal-title">Book a bay</h3>
                                     <p className="modal-subtitle">Reserve or re-schedule a workshop bay slot for vehicles in Received, Diagnosed, or Scheduled phase</p>
                                 </div>
                             </div>
@@ -1124,10 +1112,10 @@ export default function Scheduling() {
                         <form onSubmit={handleAdminAppoint} className="schedule-modal-form">
                             {/* Step 1: Select Eligible Car */}
                             <div className="form-group grid-full">
-                                <label>1. SELECT CAR (RECEIVED, DIAGNOSED, OR SCHEDULED) *</label>
+                                <label>1. Select car (received, diagnosed, or scheduled) *</label>
                                 {eligibleWorkOrders.length === 0 ? (
-                                    <div style={{ padding: '16px', background: 'rgba(227, 28, 28, 0.09)', border: '1px solid rgba(204, 25, 25, 0.36)', borderRadius: '8px', color: '#B61616', fontSize: '13px' }}>
-                                        ⚠️ No cars currently eligible for appointment booking. Cars must be in intake before booking a bay appointment.
+                                    <div style={{ padding: '16px', background: 'rgba(180, 35, 24, 0.09)', border: '1px solid rgba(180, 35, 24, 0.36)', borderRadius: '8px', color: 'var(--danger)', fontSize: '13px' }}>
+                                        No cars currently eligible for appointment booking. Cars must be in intake before booking a bay appointment.
                                     </div>
                                 ) : (
                                     <div className="eligible-cars-list">
@@ -1152,8 +1140,8 @@ export default function Scheduling() {
                                                             WO: {wo.work_order_id} • Owner: {wo.owner_name} {wo.initial_observations ? `• "${wo.initial_observations.slice(0, 45)}..."` : ''}
                                                         </div>
                                                         {isScheduled && (
-                                                            <div style={{ fontSize: '11px', color: '#1D8660', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                                <span>📅</span>
+                                                            <div style={{ fontSize: '11px', color: 'var(--success)', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                                <span></span>
                                                                 <span>
                                                                     <strong>Scheduled:</strong> {wo.appointment_bay_name || wo.bay_assigned || 'Bay'}
                                                                     {wo.appointment_date ? ` • ${wo.appointment_date}` : ''}
@@ -1162,7 +1150,7 @@ export default function Scheduling() {
                                                             </div>
                                                         )}
                                                     </div>
-                                                    {isSelected && <CheckCircleIcon style={{ color: '#129167', fontSize: '20px' }} />}
+                                                    {isSelected && <CheckCircleIcon style={{ color: 'var(--success)', fontSize: '20px' }} />}
                                                 </div>
                                             );
                                         })}
@@ -1172,11 +1160,11 @@ export default function Scheduling() {
                                     <div style={{
                                         marginTop: '8px',
                                         padding: '10px 14px',
-                                        background: selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled' ? 'rgba(22, 179, 127, 0.108)' : 'rgba(46, 91, 68, 0.085)',
-                                        border: `1px solid ${selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled' ? 'rgba(22, 179, 127, 0.36)' : 'rgba(46, 91, 68, 0.3)'}`,
+                                        background: selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled' ? 'rgba(22, 179, 127, 0.108)' : 'rgba(194, 65, 12, 0.085)',
+                                        border: `1px solid ${selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled' ? 'rgba(22, 179, 127, 0.36)' : 'rgba(194, 65, 12, 0.3)'}`,
                                         borderRadius: '8px',
                                         fontSize: '12px',
-                                        color: selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled' ? '#1D8660' : 'var(--accent-yellow)',
+                                        color: selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled' ? 'var(--success)' : 'var(--accent-yellow)',
                                         display: 'flex',
                                         alignItems: 'center',
                                         gap: '12px',
@@ -1193,8 +1181,8 @@ export default function Scheduling() {
                                                 {selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled' ? 'Re-Appointing / Rescheduling:' : 'Appointing:'} <strong>{selectedWoObj.year} {selectedWoObj.make} {selectedWoObj.model}</strong> (Plate: {selectedWoObj.license_plate}) • Owner: {selectedWoObj.owner_name}
                                             </div>
                                             {(selectedWoObj.is_scheduled || selectedWoObj.status === 'scheduled') && (
-                                                <div style={{ marginTop: '4px', fontSize: '11px', color: 'rgba(29, 34, 31, 0.85)' }}>
-                                                    ℹ️ Currently scheduled for <strong>{selectedWoObj.appointment_bay_name || selectedWoObj.bay_assigned}</strong> on <strong>{selectedWoObj.appointment_date}</strong> ({selectedWoObj.appointment_start_time} - {selectedWoObj.appointment_end_time}). Selecting a slot below will update its appointment.
+                                                <div style={{ marginTop: '4px', fontSize: '11px', color: 'rgba(16, 24, 32, 0.85)' }}>
+                                                    ℹ Currently scheduled for <strong>{selectedWoObj.appointment_bay_name || selectedWoObj.bay_assigned}</strong> on <strong>{selectedWoObj.appointment_date}</strong> ({selectedWoObj.appointment_start_time} - {selectedWoObj.appointment_end_time}). Selecting a slot below will update its appointment.
                                                 </div>
                                             )}
                                         </div>
@@ -1205,7 +1193,7 @@ export default function Scheduling() {
                             {/* Step 2: Select Bay & Date */}
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="appoint_bay">2. TARGET WORKSHOP BAY *</label>
+                                    <label htmlFor="appoint_bay">2. Target workshop bay *</label>
                                     <select
                                         id="appoint_bay"
                                         value={appointForm.bay_id}
@@ -1221,7 +1209,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="appoint_date">3. APPOINTMENT DATE *</label>
+                                    <label htmlFor="appoint_date">3. Appointment date *</label>
                                     <input
                                         type="date"
                                         id="appoint_date"
@@ -1238,7 +1226,7 @@ export default function Scheduling() {
                                 <div className="slots-container-title">
                                     <span>4. SELECT AVAILABLE BAY TIME SLOT *</span>
                                     {appointForm.start_time && (
-                                        <span style={{ color: '#129167', fontWeight: '700' }}>
+                                        <span style={{ color: 'var(--success)', fontWeight: '700' }}>
                                             Selected: {appointForm.start_time} - {appointForm.end_time}
                                         </span>
                                     )}
@@ -1298,7 +1286,7 @@ export default function Scheduling() {
                             {/* Step 4: Technician & Observations */}
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="appoint_tech">ASSIGN TECHNICIAN (OPTIONAL)</label>
+                                    <label htmlFor="appoint_tech">Assign technician (optional)</label>
                                     <select
                                         id="appoint_tech"
                                         value={appointForm.assigned_staff_id}
@@ -1314,7 +1302,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="appoint_service">SERVICE OBJECTIVE</label>
+                                    <label htmlFor="appoint_service">Service objective</label>
                                     <input
                                         type="text"
                                         id="appoint_service"
@@ -1333,7 +1321,7 @@ export default function Scheduling() {
                                     type="submit"
                                     className="btn-modal-submit"
                                     disabled={isAppointing || !appointForm.work_order_id || !appointForm.start_time}
-                                    style={{ background: 'linear-gradient(135deg, #249972 0%, #1D7E60 100%)', color: '#FFFFFF' }}
+                                    style={{ background: 'linear-gradient(135deg, var(--success) 0%, var(--success) 100%)', color: '#FFFFFF' }}
                                 >
                                     {isAppointing ? 'Confirming Appointment...' : 'Confirm Bay Appointment'}
                                 </button>
@@ -1353,7 +1341,7 @@ export default function Scheduling() {
                             <div className="modal-title-group">
                                 <span className="material-symbols-outlined modal-icon" style={{ color: 'var(--accent-yellow)' }}>settings</span>
                                 <div>
-                                    <h3 className="modal-title">Workshop Bays & Capacity</h3>
+                                    <h3 className="modal-title">Bays and opening hours</h3>
                                     <p className="modal-subtitle">Configure bays, daily operating hours, and active statuses</p>
                                 </div>
                             </div>
@@ -1368,17 +1356,17 @@ export default function Scheduling() {
                                 display: 'flex',
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
-                                background: 'rgba(46, 91, 68, 0.068)',
-                                border: '1px solid rgba(46, 91, 68, 0.375)',
+                                background: 'rgba(194, 65, 12, 0.068)',
+                                border: '1px solid rgba(194, 65, 12, 0.375)',
                                 borderRadius: '10px',
                                 padding: '12px 16px',
                                 marginBottom: '16px',
                             }}>
                                 <div>
-                                    <div style={{ fontSize: '13px', fontWeight: '800', color: '#2E5B44', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                        <span>⏰ Workshop Operating Shifts & Breaks</span>
+                                    <div style={{ fontSize: '13px', fontWeight: '800', color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        <span>Workshop Operating Shifts & Breaks</span>
                                     </div>
-                                    <div style={{ fontSize: '11px', color: '#5E645D', marginTop: '3px' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '3px' }}>
                                         Configure morning/evening shift windows and afternoon breaks in Workshop Settings
                                     </div>
                                 </div>
@@ -1388,7 +1376,7 @@ export default function Scheduling() {
                                     style={{
                                         fontSize: '11px',
                                         padding: '6px 14px',
-                                        background: '#2E5B44',
+                                        background: 'var(--accent)',
                                         color: '#FFFFFF',
                                         fontWeight: '800',
                                         border: 'none',
@@ -1419,7 +1407,7 @@ export default function Scheduling() {
                                                 </span>
                                             </div>
                                             <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                                                Hours: ⏰ {b.opening_time || '08:00'} - {b.closing_time || '18:00'} • Slot Duration: {b.slot_duration_minutes || 60}m
+                                                Hours: {b.opening_time || '08:00'} - {b.closing_time || '18:00'} • Slot Duration: {b.slot_duration_minutes || 60}m
                                             </div>
                                         </div>
                                         <button
@@ -1437,11 +1425,11 @@ export default function Scheduling() {
                             {/* Add New Bay Section */}
                             <form onSubmit={handleCreateBay} style={{ borderTop: '1px solid var(--border-glass)', paddingTop: '16px' }}>
                                 <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--accent-yellow)', display: 'block', marginBottom: '12px' }}>
-                                    + ADD NEW WORKSHOP BAY
+                                    + Add new workshop bay
                                 </label>
                                 <div className="form-grid-2col">
                                     <div className="form-group">
-                                        <label htmlFor="new_bay_name">BAY NAME *</label>
+                                        <label htmlFor="new_bay_name">Bay name *</label>
                                         <input
                                             type="text"
                                             id="new_bay_name"
@@ -1452,7 +1440,7 @@ export default function Scheduling() {
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label htmlFor="new_bay_type">SPECIALTY / TYPE</label>
+                                        <label htmlFor="new_bay_type">Specialty / type</label>
                                         <select
                                             id="new_bay_type"
                                             value={newBayForm.bay_type}
@@ -1467,7 +1455,7 @@ export default function Scheduling() {
                                         </select>
                                     </div>
                                     <div className="form-group">
-                                        <label htmlFor="new_bay_open">OPENING TIME</label>
+                                        <label htmlFor="new_bay_open">Opening time</label>
                                         <input
                                             type="time"
                                             id="new_bay_open"
@@ -1477,7 +1465,7 @@ export default function Scheduling() {
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label htmlFor="new_bay_close">CLOSING TIME</label>
+                                        <label htmlFor="new_bay_close">Closing time</label>
                                         <input
                                             type="time"
                                             id="new_bay_close"
@@ -1508,7 +1496,7 @@ export default function Scheduling() {
                             <div className="modal-title-group">
                                 <span className="material-symbols-outlined modal-icon">event_note</span>
                                 <div>
-                                    <h3 className="modal-title">Schedule New Task</h3>
+                                    <h3 className="modal-title">New task</h3>
                                     <p className="modal-subtitle">Assign bay, mechanic, and time slot for vehicle service</p>
                                 </div>
                             </div>
@@ -1520,7 +1508,7 @@ export default function Scheduling() {
                         <form onSubmit={handleCreateTask} className="schedule-modal-form">
                             <div className="form-grid-2col">
                                 <div className="form-group grid-full">
-                                    <label htmlFor="task_title">TASK TITLE / SHORT DESCRIPTION *</label>
+                                    <label htmlFor="task_title">Task title / short description *</label>
                                     <input
                                         type="text"
                                         id="task_title"
@@ -1534,7 +1522,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="scheduled_date">SCHEDULED DATE *</label>
+                                    <label htmlFor="scheduled_date">Scheduled date *</label>
                                     <input
                                         type="date"
                                         id="scheduled_date"
@@ -1547,7 +1535,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="priority">PRIORITY LEVEL *</label>
+                                    <label htmlFor="priority">Priority level *</label>
                                     <select
                                         id="priority"
                                         name="priority"
@@ -1561,7 +1549,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="start_time">START TIME</label>
+                                    <label htmlFor="start_time">Start time</label>
                                     <input
                                         type="time"
                                         id="start_time"
@@ -1573,7 +1561,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="end_time">END TIME</label>
+                                    <label htmlFor="end_time">End time</label>
                                     <input
                                         type="time"
                                         id="end_time"
@@ -1585,7 +1573,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="bay_assigned">WORKSHOP BAY *</label>
+                                    <label htmlFor="bay_assigned">Workshop bay *</label>
                                     <select
                                         id="bay_assigned"
                                         name="bay_assigned"
@@ -1601,7 +1589,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="assigned_staff_id">ASSIGNED MECHANIC</label>
+                                    <label htmlFor="assigned_staff_id">Assigned mechanic</label>
                                     <select
                                         id="assigned_staff_id"
                                         name="assigned_staff_id"
@@ -1620,7 +1608,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group grid-full">
-                                    <label htmlFor="task_description">DETAILED INSTRUCTIONS / PARTS NEEDED</label>
+                                    <label htmlFor="task_description">Detailed instructions / parts needed</label>
                                     <textarea
                                         id="task_description"
                                         name="task_description"
@@ -1653,9 +1641,9 @@ export default function Scheduling() {
                     <div className="schedule-modal-content" style={{ maxWidth: '640px' }}>
                         <div className="modal-header">
                             <div className="modal-title-group">
-                                <span className="material-symbols-outlined modal-icon" style={{ color: '#129167' }}>edit_calendar</span>
+                                <span className="material-symbols-outlined modal-icon" style={{}}>edit_calendar</span>
                                 <div>
-                                    <h3 className="modal-title">Edit / Reschedule Task</h3>
+                                    <h3 className="modal-title">Edit or reschedule task</h3>
                                     <p className="modal-subtitle">
                                         Update bay, operating shift slot, priority, or technician assignment
                                         {editTaskForm.work_order_id ? ` (Work Order: ${editTaskForm.work_order_id})` : ''}
@@ -1669,7 +1657,7 @@ export default function Scheduling() {
 
                         <form onSubmit={handleSaveEditTask} className="schedule-modal-form">
                             <div className="form-group grid-full">
-                                <label htmlFor="edit_task_title">TASK TITLE *</label>
+                                <label htmlFor="edit_task_title">Task title *</label>
                                 <input
                                     type="text"
                                     id="edit_task_title"
@@ -1681,7 +1669,7 @@ export default function Scheduling() {
 
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="edit_bay_assigned">WORKSHOP BAY *</label>
+                                    <label htmlFor="edit_bay_assigned">Workshop bay *</label>
                                     <select
                                         id="edit_bay_assigned"
                                         value={editTaskForm.bay_assigned}
@@ -1701,7 +1689,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="edit_scheduled_date">SCHEDULED DATE *</label>
+                                    <label htmlFor="edit_scheduled_date">Scheduled date *</label>
                                     <input
                                         type="date"
                                         id="edit_scheduled_date"
@@ -1722,7 +1710,7 @@ export default function Scheduling() {
                                 <div className="slots-container-title">
                                     <span>OPERATING SHIFTS / BAY SLOTS</span>
                                     {editTaskForm.start_time && (
-                                        <span style={{ color: '#129167', fontWeight: '700' }}>
+                                        <span style={{ color: 'var(--success)', fontWeight: '700' }}>
                                             Current: {editTaskForm.start_time} - {editTaskForm.end_time}
                                         </span>
                                     )}
@@ -1785,7 +1773,7 @@ export default function Scheduling() {
                                         })}
                                     </div>
                                 ) : (
-                                    <div style={{ padding: '10px 14px', background: 'rgba(29, 34, 31, 0.025)', borderRadius: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                                    <div style={{ padding: '10px 14px', background: 'rgba(16, 24, 32, 0.025)', borderRadius: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
                                         No predefined slots available for this bay. Use manual times below.
                                     </div>
                                 )}
@@ -1793,7 +1781,7 @@ export default function Scheduling() {
 
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="edit_start_time">START TIME *</label>
+                                    <label htmlFor="edit_start_time">Start time *</label>
                                     <input
                                         type="time"
                                         id="edit_start_time"
@@ -1805,7 +1793,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="edit_end_time">END TIME *</label>
+                                    <label htmlFor="edit_end_time">End time *</label>
                                     <input
                                         type="time"
                                         id="edit_end_time"
@@ -1819,7 +1807,7 @@ export default function Scheduling() {
 
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="edit_priority">PRIORITY</label>
+                                    <label htmlFor="edit_priority">Priority</label>
                                     <select
                                         id="edit_priority"
                                         value={editTaskForm.priority}
@@ -1832,7 +1820,7 @@ export default function Scheduling() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="edit_assigned_staff_id">ASSIGNED MECHANIC</label>
+                                    <label htmlFor="edit_assigned_staff_id">Assigned mechanic</label>
                                     <select
                                         id="edit_assigned_staff_id"
                                         value={editTaskForm.assigned_staff_id}
@@ -1851,7 +1839,7 @@ export default function Scheduling() {
                             </div>
 
                             <div className="form-group grid-full">
-                                <label htmlFor="edit_task_description">NOTES / INSTRUCTIONS</label>
+                                <label htmlFor="edit_task_description">Notes / instructions</label>
                                 <textarea
                                     id="edit_task_description"
                                     rows="2"
@@ -1865,7 +1853,7 @@ export default function Scheduling() {
                                 <button
                                     type="button"
                                     className="btn-modal-cancel"
-                                    style={{ color: '#B61616', borderColor: 'rgba(204, 25, 25, 0.48)' }}
+                                    style={{ color: 'var(--danger)', borderColor: 'rgba(180, 35, 24, 0.48)' }}
                                     onClick={(e) => {
                                         if (window.confirm('Are you sure you want to remove this scheduled appointment/task?')) {
                                             handleDeleteTask(editTaskForm.task_id, e, true);
@@ -1908,7 +1896,7 @@ export default function Scheduling() {
                                         </span>
                                     </div>
                                     <p className="bay-details-date-sub font-mono">
-                                        📅 {selectedBayDetails.dateLabel} ({selectedBayDetails.date})
+                                        {selectedBayDetails.dateLabel} ({selectedBayDetails.date})
                                     </p>
                                 </div>
                             </div>
@@ -1935,7 +1923,7 @@ export default function Scheduling() {
                                         <div key={task.task_id} className="bay-detail-task-card">
                                             <div className="bay-detail-card-top">
                                                 <div className="bay-detail-time-tag font-mono">
-                                                    ⏰ {task.start_time || '09:00'} - {task.end_time || '11:00'}
+                                                    {task.start_time || '09:00'} - {task.end_time || '11:00'}
                                                 </div>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                                     <span className={`priority-badge badge-${task.priority === 'urgent' || task.priority === 'high' ? 'error' : 'pending'}`}>
@@ -1960,7 +1948,7 @@ export default function Scheduling() {
                                                 <div className="bay-detail-car-info">
                                                     <h4 className="bay-detail-task-title">{task.task_title}</h4>
                                                     <div className="bay-detail-wo-link font-mono">
-                                                        {task.work_order_id ? `📋 Work Order: ${task.work_order_id}` : `Task: ${task.task_id}`}
+                                                        {task.work_order_id ? `Work Order: ${task.work_order_id}` : `Task: ${task.task_id}`}
                                                     </div>
                                                     <div className="bay-detail-car-meta">
                                                         <span className="font-mono text-yellow">

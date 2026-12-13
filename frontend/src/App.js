@@ -46,22 +46,14 @@ const AIChatReports = lazy(() => import('./components/AIChatReports'));
 // Branded loading spinner fallback
 export function RouteLoadingFallback() {
     return (
-        <div style={{
-            minHeight: '100vh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'var(--bg-olive-dark, #F4F1EC)',
-        }}>
-            <StyledLoading
-                message="LOADING PRECISION GARAGE..."
-                subtitle="Initializing workshop portal modules and secure sessions"
-                icon="speed"
-                badge="System Boot"
-                variant="fullscreen"
-                size="lg"
-            />
-        </div>
+        <StyledLoading
+            message="Opening the workshop"
+            subtitle="Loading your workspace"
+            icon="car_repair"
+            badge="Garage management"
+            variant="fullscreen"
+            size="lg"
+        />
     );
 }
 

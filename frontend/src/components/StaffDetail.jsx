@@ -298,7 +298,7 @@ export default function StaffDetail() {
                         Employee profile not found.
                     </p>
                     <button type="button" className="primary-btn" onClick={() => navigate(isAdmin ? '/staff' : '/staff/dashboard')}>
-                        {isAdmin ? 'Back to Staff Directory' : 'Back to Staff Hub'}
+                        {isAdmin ? 'All staff' : 'My jobs'}
                     </button>
                 </div>
             </div>
@@ -425,7 +425,7 @@ export default function StaffDetail() {
                                 {wo.work_order_id}
                             </span>
                             <span className="wo-date-badge font-mono">
-                                📅 {dateFormatted} {wo.time_formatted ? `• ${wo.time_formatted}` : ''}
+                                {dateFormatted} {wo.time_formatted ? `• ${wo.time_formatted}` : ''}
                             </span>
                         </div>
                         <span className="wo-item-vehicle">
@@ -477,7 +477,7 @@ export default function StaffDetail() {
                             <MenuIcon fontSize="small" />
                         </button>
                         <div className="header-title-wrap">
-                            <h2 className="header-title">Employee Profile & Managed Fleet</h2>
+                            <h2 className="header-title">Staff profile</h2>
                         </div>
                     </div>
 
@@ -502,7 +502,7 @@ export default function StaffDetail() {
                         <div className="context-nav-bar">
                             <Link to={isAdmin ? '/staff' : '/staff/dashboard'} className="back-link">
                                 <ArrowBackIcon fontSize="small" />
-                                <span>{isAdmin ? 'Back to Staff Directory' : 'Back to Staff Hub'}</span>
+                                <span>{isAdmin ? 'All staff' : 'My jobs'}</span>
                             </Link>
 
                             <div className="nav-actions">
@@ -517,7 +517,7 @@ export default function StaffDetail() {
                                             }}
                                         >
                                             <EditIcon fontSize="small" />
-                                            <span>Edit Details</span>
+                                            <span>Edit details</span>
                                         </button>
 
                                         {isSuspended ? (
@@ -527,7 +527,7 @@ export default function StaffDetail() {
                                                 onClick={handleToggleStatus}
                                             >
                                                 <CheckCircleIcon fontSize="small" />
-                                                <span>Reactivate Account</span>
+                                                <span>Reactivate</span>
                                             </button>
                                         ) : (
                                             <button
@@ -536,7 +536,7 @@ export default function StaffDetail() {
                                                 onClick={handleToggleStatus}
                                             >
                                                 <BlockIcon fontSize="small" />
-                                                <span>Suspend Account</span>
+                                                <span>Suspend</span>
                                             </button>
                                         )}
                                     </>
@@ -544,7 +544,7 @@ export default function StaffDetail() {
 
                                 <Link to="/intake" className="btn-secondary" style={{ textDecoration: 'none' }}>
                                     <AddIcon fontSize="small" />
-                                    <span>New Intake</span>
+                                    <span>Check in vehicle</span>
                                 </Link>
                             </div>
                         </div>
@@ -558,28 +558,28 @@ export default function StaffDetail() {
                             <div className="hero-info-stack">
                                 <div className="hero-title-row">
                                     <div>
-                                        <div className="staff-id-tag font-mono">STAFF ID #{staff.staff_id}</div>
+                                        <div className="staff-id-tag font-mono">Staff #{staff.staff_id}</div>
                                         <h1 className="hero-name">
                                             {staff.full_name || staff.name}
                                             <span className={`hero-role-badge ${staff.role?.toLowerCase().includes('lead') ? 'role-lead' : ''}`}>
                                                 {staff.role}
                                             </span>
                                         </h1>
-                                        <div className="hero-meta-row" style={{ marginTop: '6px' }}>
+                                        <div className="hero-meta-row">
                                             <span className={`status-badge-inline ${isSuspended ? 'badge-suspended' : 'badge-active'}`}>
                                                 {isSuspended ? '● Suspended' : '● Active Status'}
                                             </span>
                                             <span>• Member Since {staff.created_at ? new Date(staff.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '--'}</span>
                                             {staff.has_user_account ? (
-                                                <span className="font-mono" style={{ color: '#165EB6' }}>Terminal Account Linked</span>
+                                                <span className="font-mono hero-linked">Sign-in account linked</span>
                                             ) : (
-                                                <span className="font-mono text-muted">No Terminal Account</span>
+                                                <span className="font-mono text-muted">No sign-in account</span>
                                             )}
                                         </div>
                                     </div>
 
                                     {isSuspended ? (
-                                        <div className="hero-rate-pill pill-suspended font-mono">SUSPENDED</div>
+                                        <div className="hero-rate-pill pill-suspended font-mono">Suspended</div>
                                     ) : (
                                         <div className="hero-rate-pill font-mono">${staff.hourly_rate}/hr</div>
                                     )}
@@ -591,7 +591,7 @@ export default function StaffDetail() {
                                             <EmailIcon fontSize="small" />
                                         </div>
                                         <div className="contact-text-stack">
-                                            <span className="contact-label">EMAIL ADDRESS</span>
+                                            <span className="contact-label">Email</span>
                                             <span className="contact-value">{staff.email}</span>
                                         </div>
                                     </div>
@@ -601,7 +601,7 @@ export default function StaffDetail() {
                                             <PhoneIcon fontSize="small" />
                                         </div>
                                         <div className="contact-text-stack">
-                                            <span className="contact-label">PHONE NUMBER</span>
+                                            <span className="contact-label">Phone</span>
                                             <span className="contact-value">{staff.phone_number || staff.phone || 'Not Set'}</span>
                                         </div>
                                     </div>
@@ -611,7 +611,7 @@ export default function StaffDetail() {
                                             <LocationOnIcon fontSize="small" />
                                         </div>
                                         <div className="contact-text-stack">
-                                            <span className="contact-label">RESIDENTIAL ADDRESS</span>
+                                            <span className="contact-label">Address</span>
                                             <span className="contact-value">{staff.residential_address || staff.address || 'Not Provided'}</span>
                                         </div>
                                     </div>
@@ -624,7 +624,7 @@ export default function StaffDetail() {
                             {/* Managed Cars */}
                             <div className="metric-bento-card card-highlight">
                                 <div className="metric-card-top">
-                                    <span className="metric-card-label">Managed Cars</span>
+                                    <span className="metric-card-label">Cars handled</span>
                                     <div className="metric-card-icon">
                                         <DirectionsCarIcon fontSize="small" />
                                     </div>
@@ -638,7 +638,7 @@ export default function StaffDetail() {
                             {/* Active Work Orders */}
                             <div className="metric-bento-card">
                                 <div className="metric-card-top">
-                                    <span className="metric-card-label">Active Jobs</span>
+                                    <span className="metric-card-label">Active jobs</span>
                                     <div className="metric-card-icon">
                                         <SpeedIcon fontSize="small" />
                                     </div>
@@ -652,7 +652,7 @@ export default function StaffDetail() {
                             {/* Completed Repairs */}
                             <div className="metric-bento-card">
                                 <div className="metric-card-top">
-                                    <span className="metric-card-label">Completed Jobs</span>
+                                    <span className="metric-card-label">Completed</span>
                                     <div className="metric-card-icon">
                                         <BuildIcon fontSize="small" />
                                     </div>
@@ -666,7 +666,7 @@ export default function StaffDetail() {
                             {/* Labor Hours */}
                             <div className="metric-bento-card">
                                 <div className="metric-card-top">
-                                    <span className="metric-card-label">Labor Logged</span>
+                                    <span className="metric-card-label">Labour logged</span>
                                     <div className="metric-card-icon">
                                         <AccessTimeIcon fontSize="small" />
                                     </div>
@@ -680,7 +680,7 @@ export default function StaffDetail() {
                             {/* Billed Revenue */}
                             <div className="metric-bento-card">
                                 <div className="metric-card-top">
-                                    <span className="metric-card-label">Labor Value</span>
+                                    <span className="metric-card-label">Labour value</span>
                                     <div className="metric-card-icon">
                                         <AttachMoneyIcon fontSize="small" />
                                     </div>
@@ -694,7 +694,7 @@ export default function StaffDetail() {
                             {/* Garage Work Share */}
                             <div className="metric-bento-card">
                                 <div className="metric-card-top">
-                                    <span className="metric-card-label">Garage Work Share</span>
+                                    <span className="metric-card-label">Share of work</span>
                                     <span className={`status-badge-inline ${isSuspended ? 'badge-suspended' : 'badge-active'}`}>
                                         {isSuspended ? 'Suspended' : `${metrics?.completed_jobs || 0}/${metrics?.total_garage_done || 0} Done`}
                                     </span>
@@ -797,7 +797,7 @@ export default function StaffDetail() {
                                 {filteredCars.length === 0 ? (
                                     <div className="profile-empty-state">
                                         <DirectionsCarIcon className="empty-state-icon" />
-                                        <h3 className="empty-state-title">No Managed Cars Found</h3>
+                                        <h3 className="empty-state-title">No cars yet</h3>
                                         <p className="empty-state-sub">
                                             {vehicleSearch
                                                 ? `No vehicles matched "${vehicleSearch}".`
@@ -844,7 +844,7 @@ export default function StaffDetail() {
                                                         <div className="detail-line">
                                                             <span className="detail-label">Client / Owner:</span>
                                                             <span className="detail-val">
-                                                                {car.owner_name} {car.owner_is_vip && <StarIcon style={{ fontSize: 13, color: '#2E5B44', verticalAlign: 'middle' }} />}
+                                                                {car.owner_name} {car.owner_is_vip && <StarIcon style={{ fontSize: 13, color: 'var(--accent)', verticalAlign: 'middle' }} />}
                                                             </span>
                                                         </div>
                                                         <div className="detail-line">
@@ -998,7 +998,7 @@ export default function StaffDetail() {
                                 {filteredWorkOrders.length === 0 ? (
                                     <div className="profile-empty-state">
                                         <BuildIcon className="empty-state-icon" />
-                                        <h3 className="empty-state-title">No Work Orders Matching Date Filter</h3>
+                                        <h3 className="empty-state-title">No work orders in this period</h3>
                                         <p className="empty-state-sub">
                                             No repair orders found for the selected status and date range.
                                         </p>
@@ -1056,7 +1056,7 @@ export default function StaffDetail() {
                                 {scheduled_tasks.length === 0 ? (
                                     <div className="profile-empty-state">
                                         <CalendarMonthIcon className="empty-state-icon" />
-                                        <h3 className="empty-state-title">No Bay Tasks Scheduled</h3>
+                                        <h3 className="empty-state-title">No bay tasks booked</h3>
                                         <p className="empty-state-sub">
                                             This staff member currently has no bay assignments in the workshop schedule.
                                         </p>
@@ -1115,7 +1115,7 @@ export default function StaffDetail() {
                             <div className="modal-title-group">
                                 <EditIcon className="modal-header-icon" />
                                 <div>
-                                    <h3 className="modal-title">Edit Employee Profile</h3>
+                                    <h3 className="modal-title">Edit staff profile</h3>
                                     <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
                                         Update personnel records, role, hourly rates & address
                                     </p>
@@ -1133,7 +1133,7 @@ export default function StaffDetail() {
                         <form onSubmit={handleSaveEdit} className="staff-modal-form">
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="edit_full_name">FULL NAME *</label>
+                                    <label htmlFor="edit_full_name">Full name *</label>
                                     <input
                                         type="text"
                                         id="edit_full_name"
@@ -1144,7 +1144,7 @@ export default function StaffDetail() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="edit_role">WORKSHOP ROLE *</label>
+                                    <label htmlFor="edit_role">Workshop role *</label>
                                     <select
                                         id="edit_role"
                                         value={editForm.role}
@@ -1158,7 +1158,7 @@ export default function StaffDetail() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="edit_phone">PHONE NUMBER</label>
+                                    <label htmlFor="edit_phone">Phone number</label>
                                     <input
                                         type="text"
                                         id="edit_phone"
@@ -1183,7 +1183,7 @@ export default function StaffDetail() {
                                 </div>
 
                                 <div className="form-group grid-full">
-                                    <label htmlFor="edit_address">RESIDENTIAL ADDRESS</label>
+                                    <label htmlFor="edit_address">Residential address</label>
                                     <input
                                         type="text"
                                         id="edit_address"

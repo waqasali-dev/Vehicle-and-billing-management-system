@@ -22,19 +22,19 @@ import { API_BASE_URL } from '../config/api';
 const getStatusBadge = (status) => {
     switch (status) {
         case 'received':
-            return { label: 'RECEIVED QUEUE', class: 'badge-info', step: 1 };
+            return { label: 'Received', class: 'badge-info', step: 1 };
         case 'scheduled':
-            return { label: 'SCHEDULED', class: 'badge-success', step: 1 };
+            return { label: 'Scheduled', class: 'badge-success', step: 1 };
         case 'diagnosed':
-            return { label: 'DIAGNOSED', class: 'badge-neutral', step: 2 };
+            return { label: 'Diagnosed', class: 'badge-neutral', step: 2 };
         case 'in_progress':
-            return { label: 'IN PROGRESS', class: 'badge-warning', step: 3 };
+            return { label: 'In progress', class: 'badge-warning', step: 3 };
         case 'ready':
-            return { label: 'READY FOR PICKUP', class: 'badge-cyan', step: 4 };
+            return { label: 'Ready', class: 'badge-cyan', step: 4 };
         case 'completed':
-            return { label: 'COMPLETED / PICKED UP', class: 'badge-success', step: 5 };
+            return { label: 'Completed', class: 'badge-success', step: 5 };
         case 'cancelled':
-            return { label: 'CANCELLED', class: 'badge-error', step: 0 };
+            return { label: 'Cancelled', class: 'badge-error', step: 0 };
         default:
             return { label: (status || 'UNKNOWN').toUpperCase(), class: 'badge-neutral', step: 1 };
     }
@@ -81,7 +81,7 @@ function WorkshopLiveTelemetry() {
             </div>
             <div className="status-pill">
                 <span className="pulse-dot"></span>
-                <span>Network Online</span>
+                <span>Live</span>
             </div>
         </div>
     );
@@ -246,7 +246,7 @@ export default function Dashboard() {
                             <input
                                 ref={searchInputRef}
                                 type="text"
-                                placeholder="Search VIN, Owner, Plate, or Order... (Press / to focus)"
+                                placeholder="Search orders, owners, plates or VINs"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -278,7 +278,7 @@ export default function Dashboard() {
 
                         <Link to="/intake" className="primary-action-btn" style={{ textDecoration: 'none' }}>
                             <AddIcon fontSize="small" />
-                            <span className="btn-text">New Intake Order</span>
+                            <span className="btn-text">Check in vehicle</span>
                         </Link>
                     </div>
                 </header>
@@ -288,8 +288,9 @@ export default function Dashboard() {
                     {/* Title Area */}
                     <section className="dashboard-title-bar">
                         <div>
-                            <h2 className="page-title">Workshop Control Terminal</h2>
-                            <p className="page-subtitle">Real-time status of active repairs, vehicle queue, and shop floor activity.</p>
+                            <span className="page-eyebrow">Shop floor</span>
+                            <h1 className="page-title">Today in the workshop</h1>
+                            <p className="page-subtitle">Vehicles in the bays, jobs waiting, parts running low and the day's schedule.</p>
                         </div>
                         <WorkshopLiveTelemetry />
                     </section>
@@ -302,8 +303,8 @@ export default function Dashboard() {
                             title="Filter orders in active repair"
                         >
                             <div className="kpi-header-row">
-                                <span className="kpi-label">In Active Repair</span>
-                                <span className="kpi-badge-indicator badge-in-progress">LIVE</span>
+                                <span className="kpi-label">In repair</span>
+                                <span className="kpi-badge-indicator badge-in-progress">Live</span>
                             </div>
                             <span className="kpi-val text-warning">{inProgressCount}</span>
                         </div>
@@ -313,10 +314,10 @@ export default function Dashboard() {
                             title="Filter orders awaiting diagnosis"
                         >
                             <div className="kpi-header-row">
-                                <span className="kpi-label">Received Queue</span>
-                                <span className="kpi-badge-indicator badge-received">QUEUE</span>
+                                <span className="kpi-label">Waiting</span>
+                                <span className="kpi-badge-indicator badge-received">Queue</span>
                             </div>
-                            <span className="kpi-val" style={{ color: '#1685B6' }}>{receivedCount}</span>
+                            <span className="kpi-val" style={{ color: 'var(--info)' }}>{receivedCount}</span>
                         </div>
                         <div
                             className={`kpi-card ${statusFilter === 'ready' ? 'kpi-active' : ''}`}
@@ -324,10 +325,10 @@ export default function Dashboard() {
                             title="Filter orders ready for pickup"
                         >
                             <div className="kpi-header-row">
-                                <span className="kpi-label">Ready for Pickup</span>
-                                <span className="kpi-badge-indicator badge-ready">READY</span>
+                                <span className="kpi-label">Ready for pickup</span>
+                                <span className="kpi-badge-indicator badge-ready">Ready</span>
                             </div>
-                            <span className="kpi-val" style={{ color: '#23A998' }}>{readyCount}</span>
+                            <span className="kpi-val" style={{ color: 'var(--success)' }}>{readyCount}</span>
                         </div>
                         <div
                             className={`kpi-card ${statusFilter === 'completed' ? 'kpi-active' : ''}`}
@@ -335,14 +336,14 @@ export default function Dashboard() {
                             title="Filter completed orders"
                         >
                             <div className="kpi-header-row">
-                                <span className="kpi-label">Picked Up / Done</span>
-                                <span className="kpi-badge-indicator badge-completed">DONE</span>
+                                <span className="kpi-label">Completed</span>
+                                <span className="kpi-badge-indicator badge-completed">Done</span>
                             </div>
                             <span className="kpi-val text-success">{completedCount}</span>
                         </div>
                         <div className="kpi-card" onClick={() => navigate('/inventory')} title="Manage low stock inventory">
                             <div className="kpi-header-row">
-                                <span className="kpi-label">Low Stock Alerts</span>
+                                <span className="kpi-label">Low stock</span>
                                 <span className={`kpi-badge-indicator ${lowStockParts.length > 0 ? 'badge-alert' : 'badge-ok'}`}>
                                     {lowStockParts.length > 0 ? 'ALERT' : 'OPTIMAL'}
                                 </span>
@@ -353,8 +354,8 @@ export default function Dashboard() {
                         </div>
                         <div className="kpi-card" title="Total workshop pipeline revenue">
                             <div className="kpi-header-row">
-                                <span className="kpi-label">Est. Revenue</span>
-                                <span className="kpi-badge-indicator badge-gold">PIPELINE</span>
+                                <span className="kpi-label">Pipeline value</span>
+                                <span className="kpi-badge-indicator badge-gold">Open jobs</span>
                             </div>
                             <span className="kpi-val font-mono text-yellow">
                                 {formatCurrency(totalRevenue)}
@@ -372,8 +373,8 @@ export default function Dashboard() {
                                         <ConstructionIcon fontSize="small" />
                                     </div>
                                     <div>
-                                        <h3 className="card-heading-title">Live Work Orders Hub</h3>
-                                        <p className="card-heading-sub">Active repairs & live vehicle queue currently inside workshop bays</p>
+                                        <h3 className="card-heading-title">Vehicles in the workshop</h3>
+                                        <p className="card-heading-sub">Every open job, newest first. Select a row to open it.</p>
                                     </div>
                                 </div>
 
@@ -434,7 +435,7 @@ export default function Dashboard() {
                                     />
                                 ) : filteredOrders.length === 0 ? (
                                     <div className="empty-dashboard-state">
-                                        No active vehicles currently in the workshop queue. Click <Link to="/intake" style={{ color: 'var(--accent-yellow)', fontWeight: 700 }}>"New Intake Order"</Link> to intake a vehicle.
+                                        No vehicles in the workshop right now. <Link to="/intake" style={{ color: 'var(--accent)', fontWeight: 600 }}>Check in a vehicle</Link> to start a job.
                                     </div>
                                 ) : (
                                     filteredOrders.map((wo) => {
@@ -469,9 +470,9 @@ export default function Dashboard() {
                                                             {wo.year} {wo.make} {wo.model}
                                                         </div>
                                                         <div className="order-vehicle-meta font-mono">
-                                                            <span>👤 {wo.owner_name}</span>
-                                                            <span>•</span>
-                                                            <span>🚗 {wo.license_plate || wo.vin}</span>
+                                                            <span>{wo.owner_name}</span>
+                                                            <span className="meta-sep">/</span>
+                                                            <span>{wo.license_plate || wo.vin}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -495,7 +496,7 @@ export default function Dashboard() {
                                                         <span>{wo.assigned_staff_name || 'Unassigned'}</span>
                                                     </div>
                                                     {wo.bay_assigned && (
-                                                        <span className="bay-pill font-mono">📍 {wo.bay_assigned}</span>
+                                                        <span className="bay-pill font-mono">Bay {wo.bay_assigned}</span>
                                                     )}
                                                     <span className="cost-val font-mono">
                                                         {formatCurrency(resolveOrderAmount(wo))}
@@ -527,7 +528,7 @@ export default function Dashboard() {
                                         <CalendarMonthIcon fontSize="small" />
                                     </div>
                                     <div>
-                                        <h3 className="card-heading-title">Today's Scheduled Tasks</h3>
+                                        <h3 className="card-heading-title">Today's schedule</h3>
                                         <p className="card-heading-sub">
                                             {todayTasks.length} {todayTasks.length === 1 ? 'task' : 'tasks'} scheduled for today ({new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})
                                         </p>
@@ -537,14 +538,14 @@ export default function Dashboard() {
                                     className="header-link-btn font-mono"
                                     onClick={() => navigate('/scheduling')}
                                 >
-                                    Open Schedule →
+                                    Open schedule
                                 </button>
                             </div>
 
                             <div className="timeline-list">
                                 {todayTasks.length === 0 ? (
                                     <div className="empty-widget-state">
-                                        No tasks scheduled for today. Click to schedule jobs.
+                                        Nothing booked for today.
                                     </div>
                                 ) : (
                                     todayTasks.map((t, idx) => (
@@ -561,7 +562,7 @@ export default function Dashboard() {
                                                         {t.start_time || '09:00'} - {t.end_time || '11:00'}
                                                     </span>
                                                     {t.bay_assigned && (
-                                                        <span className="bay-tag font-mono">📍 {t.bay_assigned}</span>
+                                                        <span className="bay-tag font-mono">Bay {t.bay_assigned}</span>
                                                     )}
                                                 </div>
                                                 <h5 className="timeline-title-text">{t.task_title}</h5>
@@ -576,7 +577,7 @@ export default function Dashboard() {
                             </div>
                         </article>
 
-                        {/* Low Stock Alerts Widget */}
+                        {/* Low stock Widget */}
                         <article className="bento-card col-span-6 alert-card">
                             <div className="card-header">
                                 <div className="card-title-group">
@@ -584,19 +585,19 @@ export default function Dashboard() {
                                         <WarningAmberIcon fontSize="small" />
                                     </div>
                                     <div>
-                                        <h3 className="card-heading-title text-error">Low Stock Inventory Alerts</h3>
-                                        <p className="card-heading-sub">Parts at or below reorder threshold</p>
+                                        <h3 className="card-heading-title text-error">Low stock</h3>
+                                        <p className="card-heading-sub">Parts at or below their reorder level</p>
                                     </div>
                                 </div>
                                 <span className="badge badge-error font-mono">
-                                    {lowStockParts.length} Items
+                                    {lowStockParts.length} parts
                                 </span>
                             </div>
 
                             <div className="stock-list">
                                 {lowStockParts.length === 0 ? (
                                     <div className="empty-widget-state" style={{ color: 'var(--status-success)' }}>
-                                        ✓ All spare parts stock levels are optimal.
+                                        Every part is above its reorder level.
                                     </div>
                                 ) : (
                                     lowStockParts.slice(0, 5).map((part) => {
@@ -626,7 +627,7 @@ export default function Dashboard() {
                             </div>
 
                             <button className="card-footer-btn outline-error" onClick={() => navigate('/inventory')}>
-                                Open Inventory & Restock
+                                Open inventory
                             </button>
                         </article>
                     </div>

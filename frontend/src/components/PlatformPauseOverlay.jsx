@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import './css/SystemScreens.css';
+import './css/StyledLoading.css';
 
 export default function PlatformPauseOverlay() {
     const { user } = useAuth();
@@ -19,7 +21,15 @@ export default function PlatformPauseOverlay() {
         return () => { active = false; window.clearInterval(timer); };
     }, []);
     if (!paused || user?.is_platform_admin) return null;
-    return <div role="alertdialog" aria-modal="true" aria-label="Platform maintenance" style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'grid', placeItems: 'center', padding: 24, background: 'rgba(22, 26, 23, 0.42)', color: '#1D221F', textAlign: 'center' }}>
-        <section style={{ maxWidth: 520 }}><span className="material-symbols-outlined" style={{ fontSize: 54 }}>construction</span><h1>Service temporarily paused</h1><p>{paused}</p><p style={{ opacity: .7 }}>This page will reopen automatically when service resumes.</p></section>
-    </div>;
+    return (
+        <div className="sys-screen is-overlay" role="alertdialog" aria-modal="true" aria-label="Platform maintenance">
+            <div className="sys-panel">
+                <span className="sys-mark"><span className="material-symbols-outlined">construction</span></span>
+                <span className="sys-eyebrow">Scheduled maintenance</span>
+                <h1 className="sys-title">Service is paused for now</h1>
+                <p className="sys-text">{paused}</p>
+                <span className="sys-wait"><span className="ld-gauge"><span className="ld-gauge-bar" /></span>This page reopens on its own when service resumes.</span>
+            </div>
+        </div>
+    );
 }

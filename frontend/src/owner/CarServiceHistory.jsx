@@ -198,9 +198,9 @@ export default function CarServiceHistory() {
 
                         {/* Error / Not Found State */}
                         {!isLoading && errorMsg && (
-                            <div className="empty-history-box" style={{ borderColor: 'rgba(204, 25, 25, 0.48)' }}>
-                                <DirectionsCarIcon style={{ fontSize: '48px', color: '#B61616' }} />
-                                <h3 style={{ color: '#B61616' }}>Vehicle Records Not Found</h3>
+                            <div className="empty-history-box" style={{ borderColor: 'rgba(180, 35, 24, 0.48)' }}>
+                                <DirectionsCarIcon style={{ fontSize: '48px', color: 'var(--danger)' }} />
+                                <h3 style={{ color: 'var(--danger)' }}>Vehicle Records Not Found</h3>
                                 <p>{errorMsg}</p>
                                 <Link to="/owner/cars" className="nav-link-btn" style={{ marginTop: '8px' }}>
                                     ← Return to Owner's Cars
@@ -243,7 +243,7 @@ export default function CarServiceHistory() {
                                                         VIN: {historyData.vehicle.vin}
                                                     </span>
                                                     <span className="hero-plate-badge">
-                                                        🚗 {historyData.vehicle.license_plate}
+                                                        {historyData.vehicle.license_plate}
                                                     </span>
                                                     <span className="hero-plate-badge">
                                                         ID: {historyData.vehicle.vehicle_id}
@@ -258,10 +258,10 @@ export default function CarServiceHistory() {
                                                 {historyData.vehicle.owner_name} {historyData.vehicle.is_vip ? '★ VIP' : ''}
                                             </span>
                                             <span className="owner-contact-sub">
-                                                📞 {historyData.vehicle.owner_phone || '--'}
+                                                {historyData.vehicle.owner_phone || '--'}
                                             </span>
                                             <span className="owner-contact-sub">
-                                                ✉️ {historyData.vehicle.owner_email || '--'}
+                                                {historyData.vehicle.owner_email || '--'}
                                             </span>
                                         </div>
                                     </div>
@@ -284,7 +284,7 @@ export default function CarServiceHistory() {
                                         </div>
                                         <div className="hero-stat-item">
                                             <span className="hero-stat-lbl">Current Garage Status</span>
-                                            <span className="hero-stat-val font-mono" style={{ color: historyData.hasActiveOrder ? '#967113' : '#129167', fontSize: '15px' }}>
+                                            <span className="hero-stat-val font-mono" style={{ color: historyData.hasActiveOrder ? 'var(--warning)' : 'var(--success)', fontSize: '15px' }}>
                                                 {historyData.hasActiveOrder ? `IN REPAIR (${(historyData.activeStatus || 'active').toUpperCase()})` : 'ALL JOBS COMPLETE'}
                                             </span>
                                         </div>
@@ -341,10 +341,10 @@ export default function CarServiceHistory() {
                                                                         {wo.work_order_id}
                                                                     </span>
                                                                 )}
-                                                                <span className="t-date-tag">📅 {dateStr}</span>
+                                                                <span className="t-date-tag">{dateStr}</span>
                                                                 {wo.bay_assigned && (
                                                                     <span className="hero-plate-badge" style={{ fontSize: '10px' }}>
-                                                                        📍 {wo.bay_assigned}
+                                                                        Bay {wo.bay_assigned}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -423,7 +423,7 @@ export default function CarServiceHistory() {
                                                                                 <div className="t-media-img-wrap">
                                                                                     <img src={m.file_url} alt="Vehicle Inspection Evidence" className="t-media-img" loading="lazy" />
                                                                                     <div className="t-media-zoom-overlay">
-                                                                                        <ZoomInIcon style={{ fontSize: '22px', color: '#1D221F' }} />
+                                                                                        <ZoomInIcon style={{ fontSize: '22px', color: 'var(--ink)' }} />
                                                                                         <span>Enlarge</span>
                                                                                     </div>
                                                                                 </div>
@@ -500,7 +500,7 @@ export default function CarServiceHistory() {
                                 type="button"
                                 className="modal-close"
                                 onClick={() => setActiveLightboxMedia(null)}
-                                style={{ color: '#1D221F' }}
+                                style={{ color: 'var(--ink)' }}
                                 title="Close fullscreen view"
                             >
                                 <CloseIcon style={{ fontSize: '24px' }} />

@@ -156,7 +156,7 @@ export default function WorkOrderDetails() {
                 showNotification(data.error || 'Failed to delete work order.', 'error');
                 return;
             }
-            showNotification(`🗑️ Work Order [${order.work_order_id}] was deleted successfully!`, 'success');
+            showNotification(`Work Order [${order.work_order_id}] was deleted successfully!`, 'success');
             setIsDeleteModalOpen(false);
             setTimeout(() => {
                 navigate('/work-orders');
@@ -367,7 +367,7 @@ export default function WorkOrderDetails() {
                     showNotification(json.error || 'Failed to update appointment', 'error');
                     return;
                 }
-                showNotification('🎉 Appointment schedule updated successfully!', 'success');
+                showNotification('Appointment schedule updated successfully!', 'success');
             } else {
                 const res = await fetch(`${API_BASE_URL}/appointments/admin-appoint`, {
                     method: 'POST',
@@ -394,7 +394,7 @@ export default function WorkOrderDetails() {
                         body: JSON.stringify({ assigned_staff_id: null }),
                     }).catch(() => {});
                 }
-                showNotification('🎉 Vehicle scheduled to bay successfully!', 'success');
+                showNotification('Vehicle scheduled to bay successfully!', 'success');
             }
             setIsEditScheduleModalOpen(false);
             fetchOrderDetails();
@@ -797,11 +797,15 @@ export default function WorkOrderDetails() {
                                         </Link>
                                         <h2 className="order-id">{order.work_order_id}</h2>
                                         <span className={`badge badge-${order.status === 'in_progress' ? 'warning' : order.status === 'ready' ? 'cyan' : order.status === 'completed' ? 'success' : order.status === 'cancelled' ? 'error' : 'info'} font-mono`}>
-                                            {(order.status === 'ready' ? 'READY FOR PICKUP' : order.status === 'completed' ? 'COMPLETED (PICKED UP)' : order.status || 'received').replace('_', ' ').toUpperCase()}
+                                            {(order.status === 'ready' ? 'Ready for pickup' : order.status === 'completed' ? 'Completed' : order.status || 'received').replace('_', ' ')}
                                         </span>
                                     </div>
                                     <p className="order-meta-desc">
-                                        {order.year} {order.make} {order.model} • Plate: <strong className="font-mono">{order.license_plate || 'N/A'}</strong> • Owner: <strong>{order.owner_name}</strong> ({order.owner_phone}) • VIN: <span className="font-mono">{order.vin}</span>
+
+                                        <span className="meta-item"><span className="meta-k">Vehicle</span>{order.year} {order.make} {order.model}</span>
+                                        <span className="meta-item"><span className="meta-k">Plate</span><span className="font-mono">{order.license_plate || 'N/A'}</span></span>
+                                        <span className="meta-item"><span className="meta-k">Owner</span>{order.owner_name}{order.owner_phone ? ` (${order.owner_phone})` : ''}</span>
+                                        <span className="meta-item"><span className="meta-k">VIN</span><span className="font-mono">{order.vin}</span></span>
                                     </p>
                                 </div>
                             </div>
@@ -813,7 +817,7 @@ export default function WorkOrderDetails() {
                                     onClick={() => navigate(`/staff/work-orders/${order.work_order_id}`)}
                                 >
                                     <span className="material-symbols-outlined">engineering</span>
-                                    <span>Staff Execution Hub</span>
+                                    <span>Open in staff view</span>
                                 </button>
 
                                 {/* Invoice Creation Button: ONLY AVAILABLE WHEN STATUS IS READY FOR PICKUP */}
@@ -823,15 +827,10 @@ export default function WorkOrderDetails() {
                                         className="primary-btn"
                                         onClick={handleCreateInvoice}
                                         disabled={isGeneratingInvoice}
-                                        style={{
-                                            backgroundColor: 'var(--accent-yellow)',
-                                            color: 'var(--bg-olive-dark)',
-                                            fontWeight: 700,
-                                        }}
                                         title="Create official Tax Invoice for this vehicle"
                                     >
                                         <span className="material-symbols-outlined">receipt_long</span>
-                                        <span>{isGeneratingInvoice ? 'Creating Invoice...' : 'Create Tax Invoice'}</span>
+                                        <span>{isGeneratingInvoice ? 'Creating invoice' : 'Create tax invoice'}</span>
                                     </button>
                                 )}
 
@@ -844,7 +843,7 @@ export default function WorkOrderDetails() {
                                         title="View & Print official Tax Invoice"
                                     >
                                         <span className="material-symbols-outlined">receipt_long</span>
-                                        <span>View Tax Invoice</span>
+                                        <span>View invoice</span>
                                     </button>
                                 )}
 
@@ -854,18 +853,17 @@ export default function WorkOrderDetails() {
                                         type="button"
                                         className="primary-btn"
                                         onClick={handleMarkInvoicePaid}
-                                        style={{ backgroundColor: 'var(--status-success)', color: '#FFFFFF', fontWeight: 700 }}
                                         title="Mark this invoice as settled and paid"
                                     >
                                         <span className="material-symbols-outlined">paid</span>
-                                        <span>Mark as Paid</span>
+                                        <span>Mark as paid</span>
                                     </button>
                                 )}
 
                                 {/* Invoice Paid Badge */}
                                 {invoiceData && invoiceData.status === 'paid' && (
-                                    <span className="badge badge-cyan font-mono" style={{ padding: '8px 12px', fontSize: '11px' }}>
-                                        ✓ INVOICE PAID
+                                    <span className="badge badge-success state-chip">
+                                        <span className="material-symbols-outlined">check</span>Invoice paid
                                     </span>
                                 )}
 
@@ -874,25 +872,11 @@ export default function WorkOrderDetails() {
                                     <button
                                         type="button"
                                         onClick={() => setIsDeleteModalOpen(true)}
-                                        style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            backgroundColor: 'rgba(227, 28, 28, 0.108)',
-                                            border: '1px solid rgba(204, 25, 25, 0.48)',
-                                            color: '#B61616',
-                                            padding: '8px 16px',
-                                            borderRadius: '8px',
-                                            fontFamily: "var(--font-mono)",
-                                            fontSize: '12px',
-                                            fontWeight: '700',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s ease',
-                                        }}
+                                        className="danger-btn"
                                         title="Delete this work order completely (Available in Received & Diagnosed phases only)"
                                     >
-                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
-                                        <span>Delete Order</span>
+                                        <span className="material-symbols-outlined">delete</span>
+                                        <span>Delete order</span>
                                     </button>
                                 )}
 
@@ -901,25 +885,11 @@ export default function WorkOrderDetails() {
                                     <button
                                         type="button"
                                         onClick={handleOpenEditSchedule}
-                                        style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            backgroundColor: 'rgba(45, 210, 150, 0.108)',
-                                            border: '1px solid rgba(41, 189, 135, 0.48)',
-                                            color: '#1D8660',
-                                            padding: '8px 16px',
-                                            borderRadius: '8px',
-                                            fontFamily: "var(--font-mono)",
-                                            fontSize: '12px',
-                                            fontWeight: '700',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s ease',
-                                        }}
+                                        className="secondary-btn"
                                         title="Edit bay assignment, date, time slot or assigned technician"
                                     >
-                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>edit_calendar</span>
-                                        <span>Edit Schedule</span>
+                                        <span className="material-symbols-outlined">edit_calendar</span>
+                                        <span>Edit schedule</span>
                                     </button>
                                 )}
 
@@ -931,7 +901,7 @@ export default function WorkOrderDetails() {
                                         title="Mark vehicle as repaired and ready for customer pickup"
                                     >
                                         <span className="material-symbols-outlined">task_alt</span>
-                                        <span>Mark Ready for Pickup</span>
+                                        <span>Mark ready for pickup</span>
                                     </button>
                                 )}
 
@@ -940,18 +910,17 @@ export default function WorkOrderDetails() {
                                         type="button"
                                         className="primary-btn"
                                         onClick={() => handleStatusChange('completed')}
-                                        style={{ backgroundColor: 'var(--status-success)', color: '#FFFFFF' }}
                                         title="Confirm customer has picked up their vehicle"
                                     >
                                         <span className="material-symbols-outlined">check_circle</span>
-                                        <span>Confirm Owner Pickup & Complete</span>
+                                        <span>Confirm pickup and close</span>
                                     </button>
                                 )}
 
                                 {order.status === 'completed' && (
-                                    <span className="badge badge-success font-mono" style={{ padding: '8px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                        <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>lock</span>
-                                        <span>✓ CAR PICKED UP — STATUS LOCKED</span>
+                                    <span className="badge badge-success state-chip">
+                                        <span className="material-symbols-outlined">lock</span>
+                                        <span>Picked up, job closed</span>
                                     </span>
                                 )}
                             </div>
@@ -961,22 +930,22 @@ export default function WorkOrderDetails() {
                         <section className="stepper-card">
                             <div className="stepper-header-row">
                                 <div className="stepper-title-group">
-                                    <h3 className="section-title">Repair Lifecycle Status</h3>
+                                    <h3 className="section-title">Job progress</h3>
                                     {order.booked_by === 'customer' && (
                                         <span className="customer-booking-badge">
-                                            🌐 Customer Online Booking
+                                            Customer Online Booking
                                         </span>
                                     )}
                                 </div>
                                 <div className="stepper-status-badge-group">
                                     {order.status === 'completed' ? (
                                         <span className="stepper-locked-badge">
-                                            <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>lock</span>
-                                            STATUS PERMANENTLY LOCKED (CAR PICKED UP)
+                                            <span className="material-symbols-outlined">lock</span>
+                                            Closed after pickup
                                         </span>
                                     ) : (
                                         <span className="stepper-current-stage-tag font-mono">
-                                            CURRENT STAGE: <strong className="text-accent">{statusSteps[currentStepIdx]?.label || (order.status || '').toUpperCase()}</strong>
+                                            Current stage <strong className="text-accent">{statusSteps[currentStepIdx]?.label || (order.status || '').toUpperCase()}</strong>
                                         </span>
                                     )}
                                 </div>
@@ -1028,7 +997,7 @@ export default function WorkOrderDetails() {
                                             {/* Stage Metadata / Label */}
                                             <div className="stage-meta">
                                                 <span className="stage-step-num font-mono">
-                                                    {isCompleted ? `STEP 0${idx + 1} ✓` : `STEP 0${idx + 1}`}
+                                                    {`Step 0${idx + 1}`}
                                                 </span>
                                                 <span className="stage-label">
                                                     <span className="label-full">{step.label}</span>
@@ -1048,13 +1017,13 @@ export default function WorkOrderDetails() {
                                 {/* Required Work / Observations Card */}
                                 <article className="info-card">
                                     <div className="card-header-row">
-                                        <h3>Required Work & Observations</h3>
+                                        <h3>Work requested</h3>
                                         <div className="badge-meta-row">
                                             {order.bay_assigned && (
-                                                <span className="meta-pill">📍 {order.bay_assigned}</span>
+                                                <span className="meta-pill">Bay {order.bay_assigned}</span>
                                             )}
                                             {order.assigned_staff_name && (
-                                                <span className="meta-pill">🔧 {order.assigned_staff_name}</span>
+                                                <span className="meta-pill">{order.assigned_staff_name}</span>
                                             )}
                                         </div>
                                     </div>
@@ -1066,7 +1035,7 @@ export default function WorkOrderDetails() {
                                 {/* Parts & Labor Breakdown Card */}
                                 <article className="info-card">
                                     <div className="card-header-row">
-                                        <h3>Parts & Labor (Bill of Materials)</h3>
+                                        <h3>Parts and labour</h3>
                                         {!isOrderLocked && (
                                             <div className="header-btn-group">
                                                 <button
@@ -1173,9 +1142,9 @@ export default function WorkOrderDetails() {
                                             <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--accent-yellow)' }}>
                                                 photo_camera
                                             </span>
-                                            <h3>Inspection Photos & Car Media</h3>
+                                            <h3>Photos</h3>
                                             {order.media && order.media.length > 0 && (
-                                                <span className="font-mono" style={{ backgroundColor: 'rgba(46, 91, 68, 0.128)', color: 'var(--accent-yellow)', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700 }}>
+                                                <span className="font-mono" style={{ backgroundColor: 'rgba(194, 65, 12, 0.128)', color: 'var(--accent-yellow)', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700 }}>
                                                     {order.media.length}
                                                 </span>
                                             )}
@@ -1233,7 +1202,7 @@ export default function WorkOrderDetails() {
                                             })}
                                         </div>
                                     ) : (
-                                        <div className="empty-media-box" style={{ padding: '24px 16px', textAlign: 'center', backgroundColor: 'rgba(29, 34, 31, 0.044)', borderRadius: '8px', border: '1px dashed var(--border-glass)' }}>
+                                        <div className="empty-media-box" style={{ padding: '24px 16px', textAlign: 'center', backgroundColor: 'rgba(16, 24, 32, 0.044)', borderRadius: '8px', border: '1px dashed var(--border-glass)' }}>
                                             <span className="material-symbols-outlined" style={{ fontSize: '36px', color: 'var(--text-muted)' }}>
                                                 no_photography
                                             </span>
@@ -1397,14 +1366,14 @@ export default function WorkOrderDetails() {
                             {itemType === 'part' && (
                                 <div className="form-group">
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                        <label style={{ margin: 0 }}>SELECT SPARE PART FROM INVENTORY</label>
-                                        <span style={{ fontSize: '11px', color: '#5E645D' }}>
+                                        <label style={{ margin: 0 }}>Select spare part from inventory</label>
+                                        <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
                                             {inventoryList.length} items loaded
                                         </span>
                                     </div>
                                     <input
                                         type="text"
-                                        placeholder="🔍 Filter parts by name or SKU..."
+                                        placeholder="Filter parts by name or SKU..."
                                         value={partSearchQuery}
                                         onChange={(e) => setPartSearchQuery(e.target.value)}
                                         className="modal-input"
@@ -1428,7 +1397,7 @@ export default function WorkOrderDetails() {
                                             })
                                             .map((inv) => {
                                                 const stock = parseInt(inv.stock_quantity ?? inv.stock, 10) || 0;
-                                                const stockBadge = stock <= 0 ? '🔴 Out of Stock' : stock <= 5 ? `⚠️ Low (${stock})` : `🟢 Stock: ${stock}`;
+                                                const stockBadge = stock <= 0 ? 'Out of stock' : stock <= 5 ? `Low: ${stock}` : `In stock: ${stock}`;
                                                 return (
                                                     <option key={inv.part_id} value={inv.part_id}>
                                                         {inv.part_name} ({inv.sku}) • {stockBadge} • {formatCurrency(inv.selling_price)}
@@ -1440,7 +1409,7 @@ export default function WorkOrderDetails() {
                             )}
 
                             <div className="form-group">
-                                <label>DESCRIPTION *</label>
+                                <label>Description *</label>
                                 <input
                                     type="text"
                                     placeholder={itemType === 'part' ? 'Part title' : 'e.g. Brake Caliper Replacement & Fluid Flush'}
@@ -1507,7 +1476,7 @@ export default function WorkOrderDetails() {
                     style={{
                         position: 'fixed',
                         inset: 0,
-                        backgroundColor: 'rgba(22, 26, 23, 0.42)',
+                        backgroundColor: 'rgba(13, 18, 23, 0.42)',
                         backdropFilter: 'blur(8px)',
                         display: 'flex',
                         alignItems: 'center',
@@ -1520,12 +1489,12 @@ export default function WorkOrderDetails() {
                     <div
                         style={{
                             backgroundColor: 'var(--bg-olive-card, #FFFFFF)',
-                            border: '1px solid rgba(204, 25, 25, 0.48)',
+                            border: '1px solid rgba(180, 35, 24, 0.48)',
                             borderRadius: '12px',
                             maxWidth: '480px',
                             width: '100%',
                             padding: '24px',
-                            boxShadow: '0 20px 40px rgba(29, 34, 31, 0.14)',
+                            boxShadow: '0 20px 40px rgba(16, 24, 32, 0.14)',
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
@@ -1535,8 +1504,8 @@ export default function WorkOrderDetails() {
                                     width: '40px',
                                     height: '40px',
                                     borderRadius: '8px',
-                                    backgroundColor: 'rgba(227, 28, 28, 0.135)',
-                                    color: '#B61616',
+                                    backgroundColor: 'rgba(180, 35, 24, 0.135)',
+                                    color: 'var(--danger)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -1545,10 +1514,10 @@ export default function WorkOrderDetails() {
                                 <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>warning</span>
                             </div>
                             <div>
-                                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-main, #1D221F)' }}>
+                                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-main, var(--ink))' }}>
                                     Delete Work Order
                                 </h3>
-                                <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted, #5E645D)' }}>
+                                <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted, var(--muted))' }}>
                                     Confirm complete removal from workshop queue
                                 </p>
                             </div>
@@ -1557,7 +1526,7 @@ export default function WorkOrderDetails() {
                         <div
                             style={{
                                 backgroundColor: 'rgba(255, 255, 255, 0.86)',
-                                border: '1px solid rgba(46, 91, 68, 0.225)',
+                                border: '1px solid rgba(194, 65, 12, 0.225)',
                                 borderRadius: '8px',
                                 padding: '14px',
                                 marginBottom: '16px',
@@ -1582,8 +1551,8 @@ export default function WorkOrderDetails() {
                                         textTransform: 'uppercase',
                                         fontSize: '11px',
                                         fontWeight: 700,
-                                        color: '#1685B6',
-                                        backgroundColor: 'rgba(28, 166, 227, 0.108)',
+                                        color: 'var(--info)',
+                                        backgroundColor: 'rgba(29, 95, 168, 0.108)',
                                         padding: '2px 8px',
                                         borderRadius: '4px',
                                     }}
@@ -1606,7 +1575,7 @@ export default function WorkOrderDetails() {
                                     height: '38px',
                                     padding: '0 16px',
                                     backgroundColor: 'transparent',
-                                    border: '1px solid var(--border-glass, rgba(46, 91, 68, 0.225))',
+                                    border: '1px solid var(--border-glass, rgba(194, 65, 12, 0.225))',
                                     color: 'var(--text-muted)',
                                     borderRadius: '6px',
                                     cursor: 'pointer',
@@ -1622,7 +1591,7 @@ export default function WorkOrderDetails() {
                                 style={{
                                     height: '38px',
                                     padding: '0 18px',
-                                    backgroundColor: '#992424',
+                                    backgroundColor: 'var(--danger)',
                                     border: 'none',
                                     color: '#FFFFFF',
                                     borderRadius: '6px',
@@ -1648,7 +1617,7 @@ export default function WorkOrderDetails() {
                     style={{
                         position: 'fixed',
                         inset: 0,
-                        backgroundColor: 'rgba(22, 26, 23, 0.42)',
+                        backgroundColor: 'rgba(13, 18, 23, 0.42)',
                         backdropFilter: 'blur(8px)',
                         zIndex: 9999,
                         display: 'flex',
@@ -1662,11 +1631,11 @@ export default function WorkOrderDetails() {
                         style={{
                             width: '100%',
                             maxWidth: '460px',
-                            backgroundColor: 'var(--bg-surface, #F4F1EC)',
-                            border: '1px solid rgba(204, 25, 25, 0.48)',
+                            backgroundColor: 'var(--bg-surface, var(--bg-page))',
+                            border: '1px solid rgba(180, 35, 24, 0.48)',
                             borderRadius: '12px',
                             padding: '24px',
-                            boxShadow: '0 20px 50px rgba(29, 34, 31, 0.14)',
+                            boxShadow: '0 20px 50px rgba(16, 24, 32, 0.14)',
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
@@ -1677,8 +1646,8 @@ export default function WorkOrderDetails() {
                                         width: '36px',
                                         height: '36px',
                                         borderRadius: '8px',
-                                        backgroundColor: 'rgba(227, 28, 28, 0.135)',
-                                        color: '#B61616',
+                                        backgroundColor: 'rgba(180, 35, 24, 0.135)',
+                                        color: 'var(--danger)',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -1687,7 +1656,7 @@ export default function WorkOrderDetails() {
                                     <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>warning</span>
                                 </div>
                                 <div>
-                                    <h3 style={{ margin: 0, fontSize: '17px', color: '#1D221F' }}>
+                                    <h3 style={{ margin: 0, fontSize: '17px', color: 'var(--ink)' }}>
                                         Remove Line Item
                                     </h3>
                                     <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -1713,8 +1682,8 @@ export default function WorkOrderDetails() {
                         {/* Item Details Box */}
                         <div
                             style={{
-                                backgroundColor: 'rgba(29, 34, 31, 0.06)',
-                                border: '1px solid rgba(46, 91, 68, 0.225)',
+                                backgroundColor: 'rgba(16, 24, 32, 0.06)',
+                                border: '1px solid rgba(194, 65, 12, 0.225)',
                                 borderRadius: '8px',
                                 padding: '14px',
                                 margin: '16px 0',
@@ -1732,7 +1701,7 @@ export default function WorkOrderDetails() {
                                     {formatCurrency(deleteItemTarget.total_price || ((Number(deleteItemTarget.quantity_or_hours) || 0) * (Number(deleteItemTarget.unit_price) || 0)) || 0)}
                                 </span>
                             </div>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main, #1D221F)', marginBottom: '4px' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main, var(--ink))', marginBottom: '4px' }}>
                                 {deleteItemTarget.description}
                             </div>
                             {deleteItemTarget.sku && (
@@ -1741,13 +1710,13 @@ export default function WorkOrderDetails() {
                                 </div>
                             )}
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', gap: '16px', marginTop: '6px' }}>
-                                <span>Quantity / Hours: <strong style={{ color: '#1D221F' }}>{(parseFloat(deleteItemTarget.quantity_or_hours) || 0).toFixed(2)}</strong></span>
-                                <span>Rate: <strong style={{ color: '#1D221F' }}>{formatCurrency(deleteItemTarget.unit_price)}</strong></span>
+                                <span>Quantity / Hours: <strong style={{ color: 'var(--ink)' }}>{(parseFloat(deleteItemTarget.quantity_or_hours) || 0).toFixed(2)}</strong></span>
+                                <span>Rate: <strong style={{ color: 'var(--ink)' }}>{formatCurrency(deleteItemTarget.unit_price)}</strong></span>
                             </div>
                         </div>
 
                         <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', margin: '0 0 20px 0' }}>
-                            🛡️ <strong>Stock Restoration:</strong> If this is an inventory spare part, the allocated quantity will be automatically returned to parts inventory stock.
+                            <strong>Stock Restoration:</strong> If this is an inventory spare part, the allocated quantity will be automatically returned to parts inventory stock.
                         </p>
 
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
@@ -1759,7 +1728,7 @@ export default function WorkOrderDetails() {
                                     height: '38px',
                                     padding: '0 16px',
                                     backgroundColor: 'transparent',
-                                    border: '1px solid var(--border-glass, rgba(46, 91, 68, 0.225))',
+                                    border: '1px solid var(--border-glass, rgba(194, 65, 12, 0.225))',
                                     color: 'var(--text-muted)',
                                     borderRadius: '6px',
                                     cursor: 'pointer',
@@ -1775,7 +1744,7 @@ export default function WorkOrderDetails() {
                                 style={{
                                     height: '38px',
                                     padding: '0 18px',
-                                    backgroundColor: '#992424',
+                                    backgroundColor: 'var(--danger)',
                                     border: 'none',
                                     color: '#FFFFFF',
                                     borderRadius: '6px',
@@ -1821,7 +1790,7 @@ export default function WorkOrderDetails() {
                                 type="button"
                                 className="modal-close"
                                 onClick={() => setActiveLightboxMedia(null)}
-                                style={{ color: '#1D221F' }}
+                                style={{ color: 'var(--ink)' }}
                                 title="Close fullscreen view"
                             >
                                 <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>close</span>
@@ -1850,7 +1819,7 @@ export default function WorkOrderDetails() {
                     style={{
                         position: 'fixed',
                         inset: 0,
-                        backgroundColor: 'rgba(22, 26, 23, 0.42)',
+                        backgroundColor: 'rgba(13, 18, 23, 0.42)',
                         backdropFilter: 'blur(8px)',
                         display: 'flex',
                         alignItems: 'center',
@@ -1864,18 +1833,18 @@ export default function WorkOrderDetails() {
                         style={{
                             width: '100%',
                             maxWidth: '560px',
-                            backgroundColor: '#F4F1EC',
+                            backgroundColor: 'var(--bg-page)',
                             border: '1px solid rgba(41, 189, 135, 0.36)',
                             borderRadius: '14px',
                             padding: '24px',
-                            boxShadow: '0 20px 50px rgba(29, 34, 31, 0.14)',
-                            color: '#1D221F',
+                            boxShadow: '0 20px 50px rgba(16, 24, 32, 0.14)',
+                            color: 'var(--ink)',
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <span className="material-symbols-outlined" style={{ fontSize: '26px', color: '#1D8660' }}>edit_calendar</span>
+                                <span className="material-symbols-outlined" style={{ fontSize: '26px', color: 'var(--success)' }}>edit_calendar</span>
                                 <div>
                                     <h3 style={{ margin: 0, fontSize: '18px' }}>Edit Workshop Schedule</h3>
                                     <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -1909,9 +1878,9 @@ export default function WorkOrderDetails() {
                                         width: '100%',
                                         padding: '10px 12px',
                                         background: '#FFFFFF',
-                                        border: '1px solid rgba(29, 34, 31, 0.165)',
+                                        border: '1px solid rgba(16, 24, 32, 0.165)',
                                         borderRadius: '8px',
-                                        color: '#1D221F',
+                                        color: 'var(--ink)',
                                     }}
                                     required
                                 >
@@ -1940,9 +1909,9 @@ export default function WorkOrderDetails() {
                                         width: '100%',
                                         padding: '10px 12px',
                                         background: '#FFFFFF',
-                                        border: '1px solid rgba(29, 34, 31, 0.165)',
+                                        border: '1px solid rgba(16, 24, 32, 0.165)',
                                         borderRadius: '8px',
-                                        color: '#1D221F',
+                                        color: 'var(--ink)',
                                         fontFamily: 'var(--font-mono)',
                                     }}
                                     required
@@ -1952,7 +1921,7 @@ export default function WorkOrderDetails() {
                             {/* Slot Selection */}
                             <div style={{ marginBottom: '14px' }}>
                                 <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase' }}>
-                                    Select Bay Time Slot * {editScheduleForm.start_time && <span style={{ color: '#1D8660' }}>({editScheduleForm.start_time} - {editScheduleForm.end_time})</span>}
+                                    Select Bay Time Slot * {editScheduleForm.start_time && <span style={{ color: 'var(--success)' }}>({editScheduleForm.start_time} - {editScheduleForm.end_time})</span>}
                                 </label>
                                 {isSlotsLoading ? (
                                     <StyledLoading
@@ -1964,7 +1933,7 @@ export default function WorkOrderDetails() {
                                         message="Loading open slots for selected bay & date..."
                                     />
                                 ) : (
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '8px', maxHeight: '140px', overflowY: 'auto', padding: '6px', background: 'rgba(29, 34, 31, 0.06)', borderRadius: '8px', border: '1px solid rgba(29, 34, 31, 0.088)' }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '8px', maxHeight: '140px', overflowY: 'auto', padding: '6px', background: 'rgba(16, 24, 32, 0.06)', borderRadius: '8px', border: '1px solid rgba(16, 24, 32, 0.088)' }}>
                                         {scheduleSlots.map((slot) => {
                                             const isSelected = editScheduleForm.start_time === slot.start_time && editScheduleForm.end_time === slot.end_time;
                                             return (
@@ -1984,9 +1953,9 @@ export default function WorkOrderDetails() {
                                                     style={{
                                                         padding: '6px 4px',
                                                         borderRadius: '6px',
-                                                        border: isSelected ? '1px solid #16B37F' : '1px solid rgba(29, 34, 31, 0.11)',
-                                                        background: isSelected ? '#249972' : slot.is_available ? 'rgba(22, 179, 127, 0.09)' : 'rgba(29, 34, 31, 0.03)',
-                                                        color: isSelected ? '#FFFFFF' : slot.is_available ? '#1D8660' : 'var(--text-muted)',
+                                                        border: isSelected ? '1px solid #16B37F' : '1px solid rgba(16, 24, 32, 0.11)',
+                                                        background: isSelected ? 'var(--success)' : slot.is_available ? 'rgba(22, 179, 127, 0.09)' : 'rgba(16, 24, 32, 0.03)',
+                                                        color: isSelected ? '#FFFFFF' : slot.is_available ? 'var(--success)' : 'var(--text-muted)',
                                                         fontWeight: isSelected ? 700 : 500,
                                                         cursor: slot.is_available || isSelected ? 'pointer' : 'not-allowed',
                                                         fontSize: '11px',
@@ -2013,9 +1982,9 @@ export default function WorkOrderDetails() {
                                         width: '100%',
                                         padding: '10px 12px',
                                         background: '#FFFFFF',
-                                        border: '1px solid rgba(29, 34, 31, 0.165)',
+                                        border: '1px solid rgba(16, 24, 32, 0.165)',
                                         borderRadius: '8px',
-                                        color: '#1D221F',
+                                        color: 'var(--ink)',
                                     }}
                                 >
                                     <option value="">Unassigned</option>
@@ -2027,15 +1996,15 @@ export default function WorkOrderDetails() {
                                 </select>
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(29, 34, 31, 0.11)', paddingTop: '16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(16, 24, 32, 0.11)', paddingTop: '16px' }}>
                                 <button
                                     type="button"
                                     onClick={handleFreeBaySchedule}
                                     disabled={isSavingSchedule}
                                     style={{
                                         background: 'none',
-                                        border: '1px solid rgba(204, 25, 25, 0.48)',
-                                        color: '#B61616',
+                                        border: '1px solid rgba(180, 35, 24, 0.48)',
+                                        color: 'var(--danger)',
                                         padding: '8px 14px',
                                         borderRadius: '6px',
                                         fontSize: '12px',
@@ -2053,7 +2022,7 @@ export default function WorkOrderDetails() {
                                         onClick={() => setIsEditScheduleModalOpen(false)}
                                         style={{
                                             background: 'none',
-                                            border: '1px solid rgba(29, 34, 31, 0.22)',
+                                            border: '1px solid rgba(16, 24, 32, 0.22)',
                                             color: 'var(--text-muted)',
                                             padding: '8px 16px',
                                             borderRadius: '6px',
@@ -2067,7 +2036,7 @@ export default function WorkOrderDetails() {
                                         type="submit"
                                         disabled={isSavingSchedule || !editScheduleForm.start_time}
                                         style={{
-                                            background: '#249972',
+                                            background: 'var(--success)',
                                             border: 'none',
                                             color: '#FFFFFF',
                                             fontWeight: 700,

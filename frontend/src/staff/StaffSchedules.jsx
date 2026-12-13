@@ -311,7 +311,7 @@ export default function StaffSchedules() {
                                         />
                                     ) : loadError ? (
                                         <div className="empty-sched-state">
-                                            <p style={{ color: '#B61616', fontWeight: 700 }}>{loadError}</p>
+                                            <p style={{ color: 'var(--danger)', fontWeight: 700 }}>{loadError}</p>
                                             <button type="button" className="nav-arrow-btn" onClick={fetchSchedules} style={{ marginTop: '10px' }}>
                                                 Retry Loading Schedules
                                             </button>
@@ -337,7 +337,7 @@ export default function StaffSchedules() {
 
                                                     {task.bay_assigned && (
                                                         <span className="bay-badge-pill font-mono">
-                                                            📍 {task.bay_assigned}
+                                                            Bay {task.bay_assigned}
                                                         </span>
                                                     )}
                                                 </div>
@@ -362,7 +362,7 @@ export default function StaffSchedules() {
                                                             </span>
                                                             <span className="vehicle-meta-tags" style={{ marginLeft: '8px' }}>
                                                                 {task.license_plate && `[${task.license_plate}]`}
-                                                                {task.owner_name && ` • 👤 ${task.owner_name}`}
+                                                                {task.owner_name && ` • ${task.owner_name}`}
                                                             </span>
                                                         </div>
 

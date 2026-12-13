@@ -1,4 +1,5 @@
 import React from 'react';
+import './css/SystemScreens.css';
 
 export class ErrorBoundary extends React.Component {
     constructor(props) {
@@ -22,82 +23,16 @@ export class ErrorBoundary extends React.Component {
     render() {
         if (this.state.hasError) {
             return (
-                <div style={{
-                    minHeight: '100vh',
-                    backgroundColor: '#F4F1EC',
-                    color: '#1D221F',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '24px',
-                    fontFamily: 'var(--font-sans)',
-                }}>
-                    <div style={{
-                        maxWidth: '520px',
-                        width: '100%',
-                        backgroundColor: '#FFFFFF',
-                        border: '1px solid rgba(29, 34, 31, 0.10)',
-                        borderRadius: '12px',
-                        padding: '32px',
-                        textAlign: 'center',
-                        boxShadow: '0 20px 25px -5px rgba(29, 34, 31, 0.14)',
-                    }}>
-                        <div style={{
-                            fontSize: '48px',
-                            marginBottom: '16px',
-                        }}>
-                            ⚙️
-                        </div>
-                        <h2 style={{
-                            fontSize: '20px',
-                            fontWeight: '700',
-                            color: '#B61616',
-                            marginBottom: '12px',
-                        }}>
-                            Application Error Occurred
-                        </h2>
-                        <p style={{
-                            fontSize: '14px',
-                            color: '#5E645D',
-                            lineHeight: '1.6',
-                            marginBottom: '24px',
-                        }}>
-                            A component encountered an unexpected error. Your data in the workshop database is safe.
-                        </p>
-                        {this.state.error && (
-                            <div style={{
-                                backgroundColor: 'rgba(227, 28, 28, 0.09)',
-                                border: '1px solid rgba(204, 25, 25, 0.36)',
-                                borderRadius: '6px',
-                                padding: '12px',
-                                fontSize: '12px',
-                                color: '#B61616',
-                                fontFamily: "var(--font-mono)",
-                                textAlign: 'left',
-                                marginBottom: '24px',
-                                wordBreak: 'break-word',
-                            }}>
-                                {this.state.error.toString()}
-                            </div>
-                        )}
-                        <button
-                            onClick={this.handleReload}
-                            style={{
-                                backgroundColor: '#2E5B44',
-                                color: '#FFFFFF',
-                                border: 'none',
-                                padding: '10px 24px',
-                                borderRadius: '8px',
-                                fontWeight: '600',
-                                fontSize: '14px',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s ease',
-                            }}
-                            onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#244A37')}
-                            onMouseOut={(e) => (e.currentTarget.style.backgroundColor = '#2E5B44')}
-                        >
-                            Reload Application
+                <div className="sys-screen" role="alert">
+                    <div className="sys-panel">
+                        <span className="sys-mark is-danger"><span className="material-symbols-outlined">report</span></span>
+                        <span className="sys-eyebrow">Something went wrong</span>
+                        <h1 className="sys-title">This screen stopped working</h1>
+                        <p className="sys-text">A part of the page hit an unexpected error. Your workshop records are saved on the server and have not been changed.</p>
+                        {this.state.error && <pre className="sys-code">{this.state.error.toString()}</pre>}
+                        <button type="button" className="primary-btn" onClick={this.handleReload}>
+                            <span className="material-symbols-outlined">refresh</span>
+                            Reload the app
                         </button>
                     </div>
                 </div>

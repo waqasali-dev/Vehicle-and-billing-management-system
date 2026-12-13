@@ -298,7 +298,7 @@ export default function VehicleIntake() {
             }
 
             setIntakeSuccessData(data.data);
-            showNotification(`🎉 Work Order ${data.data.work_order_id} created successfully!`, 'success');
+            showNotification(`Work Order ${data.data.work_order_id} created successfully!`, 'success');
         } catch (err) {
             showNotification(`Server error during intake: ${err.message}`, 'error');
         } finally {
@@ -417,7 +417,7 @@ export default function VehicleIntake() {
 
                                 {/* Make */}
                                 <div className="form-group col-span-6">
-                                    <label htmlFor="make">MAKE *</label>
+                                    <label htmlFor="make">Make *</label>
                                     <input
                                         type="text"
                                         id="make"
@@ -431,7 +431,7 @@ export default function VehicleIntake() {
 
                                 {/* Model */}
                                 <div className="form-group col-span-6">
-                                    <label htmlFor="model">MODEL *</label>
+                                    <label htmlFor="model">Model *</label>
                                     <input
                                         type="text"
                                         id="model"
@@ -445,7 +445,7 @@ export default function VehicleIntake() {
 
                                 {/* Year */}
                                 <div className="form-group col-span-6">
-                                    <label htmlFor="year">YEAR (1900 - 2100) *</label>
+                                    <label htmlFor="year">Year (1900 - 2100) *</label>
                                     <input
                                         type="number"
                                         id="year"
@@ -462,7 +462,7 @@ export default function VehicleIntake() {
 
                                 {/* License Plate */}
                                 <div className="form-group col-span-6">
-                                    <label htmlFor="licensePlate">LICENSE PLATE *</label>
+                                    <label htmlFor="licensePlate">License plate *</label>
                                     <input
                                         type="text"
                                         id="licensePlate"
@@ -478,7 +478,7 @@ export default function VehicleIntake() {
                                 {/* Car Body Type Selector */}
                                 <div className="form-group col-span-12 vehicle-type-selector-group">
                                     <div className="type-selector-header">
-                                        <label>VEHICLE BODY TYPE *</label>
+                                        <label>Vehicle body type *</label>
                                         <span className="type-selector-hint">Select matching body style for visual distinction across all garage queues</span>
                                     </div>
                                     <div className="vehicle-type-cards-grid">
@@ -531,7 +531,7 @@ export default function VehicleIntake() {
 
                             {/* Existing Owner Search Bar */}
                             <div className="form-group search-group" style={{ position: 'relative' }}>
-                                <label>QUICK LOOKUP EXISTING OWNER</label>
+                                <label>Quick lookup existing owner</label>
                                 <div className="search-input-wrapper">
                                     <span className={`material-symbols-outlined search-icon ${isSearchingOwners ? 'spinning-icon' : ''}`}>
                                         {isSearchingOwners ? 'sync' : 'search'}
@@ -584,7 +584,7 @@ export default function VehicleIntake() {
 
                             <div className="form-stack">
                                 <div className="form-group">
-                                    <label htmlFor="fullName">FULL NAME *</label>
+                                    <label htmlFor="fullName">Full name *</label>
                                     <input
                                         type="text"
                                         id="fullName"
@@ -597,7 +597,7 @@ export default function VehicleIntake() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="phone">PHONE NUMBER *</label>
+                                    <label htmlFor="phone">Phone number *</label>
                                     <input
                                         type="tel"
                                         id="phone"
@@ -611,7 +611,7 @@ export default function VehicleIntake() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="email">EMAIL ADDRESS</label>
+                                    <label htmlFor="email">Email address</label>
                                     <input
                                         type="email"
                                         id="email"
@@ -639,7 +639,7 @@ export default function VehicleIntake() {
                             <div className="media-grid">
                                 {/* Notes Column */}
                                 <div className="form-group notes-group">
-                                    <label htmlFor="notes">INITIAL OBSERVATIONS / CUSTOMER CONCERNS</label>
+                                    <label htmlFor="notes">Initial observations / customer concerns</label>
                                     <textarea
                                         id="notes"
                                         name="notes"

@@ -180,7 +180,7 @@ export default function AIChatReports() {
             const errorMsg = {
                 id: 'msg_err_' + Date.now(),
                 role: 'assistant',
-                content: `⚠️ **Error**: ${err.message || 'An unexpected error occurred while communicating with the AI assistant.'}`,
+                content: `**Error**: ${err.message || 'An unexpected error occurred while communicating with the AI assistant.'}`,
                 isSevere: false,
                 timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             };
@@ -257,7 +257,7 @@ export default function AIChatReports() {
                 <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
                 <div className="ai-chat-wrapper">
                     <div className="staff-blocked-card">
-                        <span className="material-symbols-outlined" style={{ fontSize: '48px', color: '#B61616' }}>
+                        <span className="material-symbols-outlined" style={{ fontSize: '48px', color: 'var(--danger)' }}>
                             lock_person
                         </span>
                         <h2>Access Restricted</h2>
@@ -338,20 +338,20 @@ export default function AIChatReports() {
                                 </p>
 
                                 <div className="welcome-security-pill">
-                                    <span className="material-symbols-outlined" style={{ fontSize: '16px', color: '#129167' }}>
+                                    <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--success)' }}>
                                         verified_user
                                     </span>
                                     <span>
                                         {isAdmin
-                                            ? '🛡️ Full Administrative Scope: Access live reports across work orders, inventory, billing, and scheduling.'
-                                            : `🔒 Strict Data Isolation: Queries are securely sandboxed to your customer account (${user?.owner_id || 'Verified Owner'}).`}
+                                            ? 'Full Administrative Scope: Access live reports across work orders, inventory, billing, and scheduling.'
+                                            : `Strict Data Isolation: Queries are securely sandboxed to your customer account (${user?.owner_id || 'Verified Owner'}).`}
                                     </span>
                                 </div>
 
                                 {/* Preset Suggestions Grid - Available for both Admin and Owner */}
                                 {suggestions.length > 0 && (
                                     <div className="welcome-suggestions-section">
-                                        <span className="suggestions-title">💡 Quick Start Prompt Recommendations:</span>
+                                        <span className="suggestions-title">Quick Start Prompt Recommendations:</span>
                                         <div className="suggestions-grid">
                                             {suggestions.map((item, idx) => (
                                                 <button
@@ -402,7 +402,7 @@ export default function AIChatReports() {
                                         {/* Severe Policy Warning Alert Box if triggered */}
                                         {msg.isSevere && (
                                             <div className="severe-alert-banner">
-                                                <span className="material-symbols-outlined" style={{ fontSize: '20px', color: '#B61616' }}>
+                                                <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--danger)' }}>
                                                     gpp_bad
                                                 </span>
                                                 <div className="severe-alert-txt">
@@ -497,7 +497,7 @@ export default function AIChatReports() {
 
                         <div className="input-footer-hints">
                             <span>Press <kbd>Enter</kbd> to send • <kbd>Shift + Enter</kbd> for new line</span>
-                            <span>🔒 Enterprise RBAC & Security Enforced</span>
+                            <span>Enterprise RBAC & Security Enforced</span>
                         </div>
                     </div>
                 </footer>

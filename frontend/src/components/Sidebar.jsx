@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -12,12 +12,24 @@ const getInitials = (name) => {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
+/**
+ * Masthead navigation. The component keeps its historical name and props
+ * (isOpen / onClose) so every page can keep rendering <Sidebar />, but it now
+ * draws a graphite bar across the top: brand, primary sections, a second row
+ * for the active section's pages, the quick action and the account menu.
+ * On small screens it becomes a full-screen menu.
+ */
 export default function Sidebar({ isOpen, onClose }) {
     const navigate = useNavigate();
     const location = useLocation();
     const { user, role, isAdmin, isSuperAdmin, isPlatformAdmin, isStaff, isOwner, logout } = useAuth();
     const { openSettingsModal, workshopName, settings } = useCurrency();
     const [logoPreview, setLogoPreview] = useState('');
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [accountOpen, setAccountOpen] = useState(false);
+    const accountRef = useRef(null);
+
+    const drawerOpen = Boolean(isOpen) || menuOpen;
 
     useEffect(() => {
         let objectUrl = '';
@@ -28,28 +40,43 @@ export default function Sidebar({ isOpen, onClose }) {
         return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
     }, [settings?.logo_path, user]);
 
-    const handleNavClick = () => {
+    useEffect(() => {
+        if (!accountOpen) return undefined;
+        const onDown = (e) => { if (accountRef.current && !accountRef.current.contains(e.target)) setAccountOpen(false); };
+        const onKey = (e) => { if (e.key === 'Escape') setAccountOpen(false); };
+        document.addEventListener('mousedown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+    }, [accountOpen]);
+
+    useEffect(() => {
+        document.body.style.overflow = drawerOpen ? 'hidden' : '';
+        return () => { document.body.style.overflow = ''; };
+    }, [drawerOpen]);
+
+    const closeAll = () => {
+        setMenuOpen(false);
+        setAccountOpen(false);
         if (onClose) onClose();
     };
 
     const handleLogout = () => {
-        handleNavClick();
+        closeAll();
         logout();
         navigate('/login');
     };
 
-    // Determine subtitle & role branding
     const roleTitle = isAdmin
-        ? 'Garage Administrator'
+        ? 'Garage administrator'
         : isSuperAdmin
-        ? 'Garage Portfolio Owner'
+        ? 'Portfolio owner'
         : isPlatformAdmin
-        ? 'Platform Administrator'
+        ? 'Platform administrator'
         : isStaff
-        ? 'Staff Workshop Hub'
+        ? 'Workshop staff'
         : isOwner
-        ? 'Customer Vehicle Portal'
-        : 'Precision Portal';
+        ? 'Vehicle owner'
+        : 'Guest';
 
     const roleBadgeClass = isAdmin || isSuperAdmin || isPlatformAdmin
         ? 'role-admin'
@@ -57,180 +84,259 @@ export default function Sidebar({ isOpen, onClose }) {
         ? 'role-staff'
         : 'role-owner';
 
-    const isNavItemActive = (to, routerIsActive) => {
+    // Navigation model, grouped into sections
+    const groups = useMemo(() => {
+        const g = [];
+        if (isAdmin) {
+            g.push({ id: 'floor', label: 'Shop floor', items: [
+                { to: '/dashboard', icon: 'space_dashboard', label: 'Dashboard', end: true },
+                { to: '/work-orders', icon: 'build', label: 'Work orders' },
+                { to: '/scheduling', icon: 'calendar_month', label: 'Scheduling', end: true },
+                { to: '/staff/dashboard', icon: 'engineering', label: 'Staff hub', end: true },
+                { to: '/inventory', icon: 'inventory_2', label: 'Inventory', end: true },
+            ] });
+            g.push({ id: 'customers', label: 'Customers', items: [
+                { to: '/owners', icon: 'group', label: 'Owners', end: true },
+                { to: '/owner/cars', icon: 'directions_car', label: 'Owner cars', end: true },
+                { to: '/invoices', icon: 'receipt_long', label: 'Invoices', end: true },
+                { to: '/referrals', icon: 'redeem', label: 'Referrals', end: true },
+            ] });
+            g.push({ id: 'team', label: 'Team', items: [
+                { to: '/staff', icon: 'badge', label: 'Staff directory', end: true },
+                { to: '/users', icon: 'admin_panel_settings', label: 'Users and roles', end: true },
+                { to: '/audit-log', icon: 'history', label: 'Audit log', end: true },
+            ] });
+            g.push({ id: 'insight', label: 'Insights', items: [
+                { to: '/ai-reports', icon: 'auto_awesome', label: 'AI reports', end: true },
+            ] });
+        }
+        if (isSuperAdmin) {
+            g.push({ id: 'portfolio', label: 'Portfolio', items: [
+                { to: '/owner/dashboard', icon: 'domain', label: 'My garages', end: true },
+                { to: '/company-settings', icon: 'business', label: 'Company profile', end: true },
+            ] });
+        }
+        if (isStaff) {
+            g.push({ id: 'staff', label: 'Workshop', items: [
+                { to: '/staff/dashboard', icon: 'engineering', label: 'My jobs', end: true },
+                { to: '/staff/schedules', icon: 'calendar_month', label: 'Schedules', end: true },
+                { to: '/inventory', icon: 'inventory_2', label: 'Parts', end: true },
+            ] });
+        }
+        if (isOwner) {
+            g.push({ id: 'owner', label: 'My garage', items: [
+                { to: '/owner/cars', icon: 'directions_car', label: 'My cars', end: true },
+                { to: '/owner/cars?book=true', icon: 'event_available', label: 'Book a service' },
+                { to: '/invoices', icon: 'receipt_long', label: 'Invoices', end: true },
+                { to: '/ai-reports', icon: 'auto_awesome', label: 'Car advisor', end: true },
+            ] });
+        }
+        if (user && !isAdmin && !isSuperAdmin) {
+            const last = g[g.length - 1];
+            const item = { to: '/referrals', icon: 'redeem', label: 'Referrals', end: true };
+            if (last) last.items.push(item); else g.push({ id: 'ref', label: 'Referrals', items: [item] });
+        }
+        if (isPlatformAdmin) {
+            g.push({ id: 'platform', label: 'Platform', items: [
+                { to: '/platform', icon: 'shield_person', label: 'Platform control', end: true },
+            ] });
+        }
+        if (!user) {
+            g.push({ id: 'guest', label: 'Account', items: [{ to: '/login', icon: 'login', label: 'Sign in', end: true }] });
+        }
+        return g;
+    }, [isAdmin, isSuperAdmin, isStaff, isOwner, isPlatformAdmin, user]);
+
+    const isItemActive = (to, end) => {
         if (to.includes('?')) {
             const [targetPath, targetSearch] = to.split('?');
             return location.pathname === targetPath && location.search === `?${targetSearch}`;
         }
-        return routerIsActive && !(to === '/owner/cars' && location.search.includes('book=true'));
+        if (to === '/owner/cars' && location.search.includes('book=true')) return false;
+        if (end) return location.pathname === to;
+        return location.pathname === to || location.pathname.startsWith(`${to}/`);
     };
 
-    const renderNavItem = (to, icon, label, shortcut = null, end = false, extraStyle = null) => (
-        <NavLink
-            to={to}
-            end={end}
-            onClick={handleNavClick}
-            className={({ isActive }) => `nav-item ${isNavItemActive(to, isActive) ? 'active' : ''}`}
-        >
-            {({ isActive }) => (
-                <>
-                    <span className="material-symbols-outlined" style={extraStyle || {}}>{icon}</span>
-                    <span className="nav-label" style={extraStyle || {}}>{label}</span>
-                    {shortcut && <span className="nav-shortcut-tag">{shortcut}</span>}
-                    {isNavItemActive(to, isActive) && <span className="nav-active-pip" />}
-                </>
-            )}
-        </NavLink>
+    // Small role sets show one flat row; larger ones get section tabs plus a page row
+    const allItems = groups.flatMap((g) => g.items);
+    const grouped = allItems.length > 7;
+    const activeGroup = groups.find((g) => g.items.some((i) => isItemActive(i.to, i.end)))
+        || (location.pathname.startsWith('/work-orders') ? groups.find((g) => g.id === 'floor') : null)
+        || (location.pathname.startsWith('/owners') ? groups.find((g) => g.id === 'customers') : null)
+        || (location.pathname.startsWith('/staff/') && isAdmin ? groups.find((g) => g.id === 'team') : null)
+        || (location.pathname === '/intake' ? groups[0] : null)
+        || groups[0];
+
+    useEffect(() => {
+        const offset = grouped ? 'calc(var(--masthead-h) + var(--subnav-h))' : 'var(--masthead-h)';
+        document.documentElement.style.setProperty('--nav-offset', offset);
+    }, [grouped]);
+
+    const renderLink = (item, className = 'nav-item') => {
+        const active = isItemActive(item.to, item.end);
+        return (
+            <NavLink
+                key={`${className}-${item.to}`}
+                to={item.to}
+                end={item.end}
+                onClick={closeAll}
+                className={() => `${className} ${active ? 'active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+            >
+                <span className="material-symbols-outlined">{item.icon}</span>
+                <span className="nav-label">{item.label}</span>
+            </NavLink>
+        );
+    };
+
+    const quickAction = (isAdmin || isStaff)
+        ? { to: '/intake', icon: 'add', label: 'Vehicle intake', title: 'Check a new vehicle into the workshop' }
+        : isOwner
+        ? { to: '/owner/cars?book=true', icon: 'event_available', label: 'Book service', title: 'Book a workshop appointment' }
+        : null;
+
+    const brand = (
+        <div className="mast-brand" onClick={() => { closeAll(); navigate('/'); }} role="link" tabIndex={0}
+             onKeyDown={(e) => { if (e.key === 'Enter') { closeAll(); navigate('/'); } }}>
+            <span className="mast-mark">
+                {logoPreview
+                    ? <img src={logoPreview} alt="Garage logo" />
+                    : <span className="material-symbols-outlined">car_repair</span>}
+            </span>
+            <span className="mast-brand-text">
+                <span className="mast-brand-name">{workshopName || 'Garage workshop'}</span>
+                <span className="mast-brand-role">{roleTitle}</span>
+            </span>
+        </div>
     );
 
     return (
         <>
-            {/* Mobile Backdrop Overlay */}
-            {isOpen && <div className="sidebar-backdrop" onClick={onClose} />}
+            <header className={`masthead ${grouped ? 'is-grouped' : ''}`}>
+                <div className="mast-row">
+                    {brand}
 
-            <nav className={`sidebar-nav ${isOpen ? 'is-open' : ''}`}>
-                {/* Brand Header */}
-                <div className="sidebar-brand">
-                    <div className="brand-logo-icon">
-                        {logoPreview ? <img src={logoPreview} alt="Garage logo" style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 6 }} /> : <span className="material-symbols-outlined">car_repair</span>}
-                    </div>
-                    <h1 className="brand-name">{workshopName || 'Garage Workshop'}</h1>
-                    <p className="brand-role">{roleTitle}</p>
-                </div>
+                    <nav className="mast-primary" aria-label="Main">
+                        {grouped
+                            ? groups.map((g) => (
+                                <button
+                                    key={g.id}
+                                    type="button"
+                                    className={`mast-section ${activeGroup && activeGroup.id === g.id ? 'active' : ''}`}
+                                    onClick={() => navigate(g.items[0].to)}
+                                >
+                                    {g.label}
+                                </button>
+                            ))
+                            : allItems.map((item) => renderLink(item, 'mast-link'))}
+                    </nav>
 
-                {/* Navigation Menu by User Role */}
-                <div className="sidebar-menu">
-                    {/* ==================================================== */}
-                    {/* 1. ADMIN NAVIGATION (Super Control over Everything) */}
-                    {/* ==================================================== */}
-                    {isAdmin && (
-                        <>
-                            {renderNavItem('/dashboard', 'dashboard', 'Dashboard', 'D', true)}
-                            {renderNavItem('/staff/dashboard', 'engineering', 'Staff Hub', null, true)}
-                            {renderNavItem('/work-orders', 'build', 'Work Orders', 'W')}
-                            {renderNavItem('/invoices', 'receipt_long', 'Invoices', null, true)}
-                            {renderNavItem('/inventory', 'inventory_2', 'Inventory', 'I', true)}
-                            {renderNavItem('/scheduling', 'calendar_month', 'Scheduling', 'S', true)}
-                            {renderNavItem('/owners', 'group', 'Owners Directory', null, true)}
-                            {renderNavItem('/owner/cars', 'directions_car', "Owner's Cars", null, true)}
-                            {renderNavItem('/staff', 'badge', 'Staff Directory', null, true)}
-                            {renderNavItem('/audit-log', 'assessment', 'Audit Log', null, true)}
-                            {renderNavItem('/users', 'admin_panel_settings', 'Users & Roles', null, true)}
-                            {renderNavItem('/referrals', 'redeem', 'Referral Program', null, true)}
-                            {renderNavItem('/ai-reports', 'auto_awesome', 'AI Reports & Chat', 'AI', true)}
-                            <button
-                                type="button"
-                                className="nav-item"
-                                onClick={() => {
-                                    if (onClose) onClose();
-                                    openSettingsModal();
-                                }}
-                                title="Configure workshop tax rate and currency"
-                                style={{ border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}
-                            >
-                                <span className="material-symbols-outlined">settings</span>
-                                <span className="nav-label">Workshop Settings</span>
+                    <div className="mast-actions">
+                        {isAdmin && (
+                            <button type="button" className="mast-icon" onClick={openSettingsModal} title="Workshop settings: tax rate, currency and hours" aria-label="Workshop settings">
+                                <span className="material-symbols-outlined">tune</span>
                             </button>
-                        </>
-                    )}
+                        )}
+                        {quickAction && (
+                            <NavLink to={quickAction.to} onClick={closeAll} className="mast-cta" title={quickAction.title}>
+                                <span className="material-symbols-outlined">{quickAction.icon}</span>
+                                <span>{quickAction.label}</span>
+                            </NavLink>
+                        )}
 
-                    {isSuperAdmin && <>
-                        {renderNavItem('/owner/dashboard', 'domain', 'My Garages', null, true)}
-                        {renderNavItem('/company-settings', 'business', 'Company Profile', null, true)}
-                    </>}
+                        {user ? (
+                            <div className="mast-account" ref={accountRef}>
+                                <button type="button" className={`mast-avatar ${roleBadgeClass}`} onClick={() => setAccountOpen((v) => !v)} aria-expanded={accountOpen} aria-label="Account menu">
+                                    {getInitials(user.full_name || user.email)}
+                                </button>
+                                {accountOpen && (
+                                    <div className="mast-account-menu" role="menu">
+                                        <div className="mast-account-head">
+                                            <span className="mast-account-name">{user.full_name || 'Signed in'}</span>
+                                            <span className="mast-account-email">{user.email}</span>
+                                            <span className={`mast-role-tag ${roleBadgeClass}`}>{(role || 'user').replace('_', ' ')}</span>
+                                        </div>
+                                        {isAdmin && (
+                                            <button type="button" className="mast-menu-item" onClick={() => { setAccountOpen(false); openSettingsModal(); }}>
+                                                <span className="material-symbols-outlined">tune</span>Workshop settings
+                                            </button>
+                                        )}
+                                        <button type="button" className="mast-menu-item danger" onClick={handleLogout}>
+                                            <span className="material-symbols-outlined">logout</span>Sign out
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <button type="button" className="mast-link" onClick={handleLogout}>
+                                <span className="material-symbols-outlined">login</span><span className="nav-label">Sign in</span>
+                            </button>
+                        )}
 
-                    {/* ==================================================== */}
-                    {/* 2. STAFF NAVIGATION (Dedicated to Staff & Mechanics) */}
-                    {/* ==================================================== */}
-                    {isStaff && (
-                        <>
-                            {renderNavItem('/staff/dashboard', 'engineering', 'Staff Dashboard', 'D', true)}
-                            {renderNavItem('/staff/schedules', 'calendar_month', 'Workshop Schedules', null, true)}
-                            {renderNavItem('/inventory', 'inventory_2', 'Inventory Parts', 'I', true)}
-                        </>
-                    )}
-
-                    {/* ==================================================== */}
-                    {/* 3. OWNER NAVIGATION (Customer Portal Only) */}
-                    {/* ==================================================== */}
-                    {isOwner && (
-                        <>
-                            {renderNavItem('/owner/cars', 'directions_car', 'My Garage / Cars', null, true)}
-                            {renderNavItem('/owner/cars?book=true', 'calendar_month', 'Book Appointment', 'B', false)}
-                            {renderNavItem('/invoices', 'receipt_long', 'Invoices & Billing', null, true)}
-                            {renderNavItem('/ai-reports', 'auto_awesome', 'AI Car Advisor', 'AI', true)}
-                        </>
-                    )}
-
-                    {user && !isAdmin && !isSuperAdmin && renderNavItem('/referrals', 'redeem', 'My Referrals', null, true)}
-                    {isPlatformAdmin && renderNavItem('/platform', 'shield_person', 'Platform Control', null, true)}
-
-                    {/* Fallback for unauthenticated guest preview */}
-                    {!user && (
-                        <>
-                            {renderNavItem('/login', 'login', 'Sign In', null, true)}
-                        </>
-                    )}
+                        <button type="button" className="mast-burger" aria-label="Open menu" aria-expanded={drawerOpen} onClick={() => setMenuOpen(true)}>
+                            <span className="material-symbols-outlined">menu</span>
+                        </button>
+                    </div>
                 </div>
 
-                    {/* Bottom Section: Vehicle Intake Quick Action, User Identity & Logout */}
-                <div className="sidebar-footer">
-                    {/* Prominent Vehicle Intake Quick Button */}
-                    {(isAdmin || isStaff) && (
-                        <NavLink to="/intake" end onClick={handleNavClick} className="sidebar-intake-btn" title="Intake new vehicle into workshop">
-                            <span className="material-symbols-outlined">add_circle</span>
-                            <span>Vehicle Intake</span>
-                            <span className="intake-key-badge">N</span>
-                        </NavLink>
-                    )}
-                    {isOwner && (
-                        <NavLink
-                            to="/owner/cars?book=true"
-                            onClick={handleNavClick}
-                            className={({ isActive }) =>
-                                `sidebar-intake-btn ${isNavItemActive('/owner/cars?book=true', isActive) ? 'active' : ''}`
-                            }
-                            title="Book a workshop appointment"
-                        >
-                            <span className="material-symbols-outlined">calendar_month</span>
-                            <span>Book Service</span>
-                            <span className="intake-key-badge">B</span>
-                        </NavLink>
-                    )}
+                {grouped && activeGroup && (
+                    <div className="mast-subrow">
+                        <nav className="mast-subnav" aria-label={`${activeGroup.label} pages`}>
+                            {activeGroup.items.map((item) => renderLink(item, 'mast-sublink'))}
+                        </nav>
+                    </div>
+                )}
+            </header>
 
+            {/* Small screens: full-screen menu */}
+            {drawerOpen && (
+                <div className="mast-drawer" role="dialog" aria-modal="true" aria-label="Menu">
+                    <div className="mast-drawer-top">
+                        {brand}
+                        <button type="button" className="mast-burger is-close" aria-label="Close menu" onClick={closeAll}>
+                            <span className="material-symbols-outlined">close</span>
+                        </button>
+                    </div>
+                    <div className="mast-drawer-body">
+                        {quickAction && (
+                            <NavLink to={quickAction.to} onClick={closeAll} className="mast-cta is-block">
+                                <span className="material-symbols-outlined">{quickAction.icon}</span>
+                                <span>{quickAction.label}</span>
+                            </NavLink>
+                        )}
+                        {groups.map((g) => (
+                            <div key={g.id} className="mast-drawer-group">
+                                <span className="mast-drawer-label">{g.label}</span>
+                                {g.items.map((item) => renderLink(item, 'nav-item'))}
+                            </div>
+                        ))}
+                        {isAdmin && (
+                            <div className="mast-drawer-group">
+                                <span className="mast-drawer-label">Workshop</span>
+                                <button type="button" className="nav-item" onClick={() => { closeAll(); openSettingsModal(); }}>
+                                    <span className="material-symbols-outlined">tune</span>
+                                    <span className="nav-label">Workshop settings</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
                     {user && (
-                        <div className="sidebar-user-card">
-                            <div className="sidebar-user-main">
-                                <div className={`sidebar-avatar-ring ${roleBadgeClass}`}>
-                                    <span>{getInitials(user.full_name || user.email)}</span>
-                                </div>
-                                <div className="sidebar-user-details">
-                                    <div className="sidebar-user-top">
-                                        <span className="sidebar-user-name" title={user.full_name || user.email}>
-                                            {user.full_name || 'Active User'}
-                                        </span>
-                                        <span className={`sidebar-role-pill ${roleBadgeClass}`}>
-                                            {(role || 'user').toUpperCase()}
-                                        </span>
-                                    </div>
-                                    <span className="sidebar-user-email" title={user.email}>
-                                        {user.email}
-                                    </span>
-                                </div>
+                        <div className="mast-drawer-foot">
+                            <div className="mast-drawer-user">
+                                <span className={`mast-avatar ${roleBadgeClass}`}>{getInitials(user.full_name || user.email)}</span>
+                                <span className="mast-drawer-user-text">
+                                    <span className="mast-account-name">{user.full_name || 'Signed in'}</span>
+                                    <span className="mast-account-email">{user.email}</span>
+                                </span>
                             </div>
-                            <div className="sidebar-status-telemetry">
-                                <span className="telemetry-ping-dot"></span>
-                                <span className="telemetry-text">Local garage account</span>
-                            </div>
+                            <button type="button" className="logout-btn-action" onClick={handleLogout}>
+                                <span className="material-symbols-outlined">logout</span>
+                                <span>Sign out</span>
+                            </button>
                         </div>
                     )}
-
-                    <button type="button" className="logout-btn-action" onClick={handleLogout}>
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>logout</span>
-                        <span>{user ? 'Sign Out' : 'Return to Login'}</span>
-                    </button>
                 </div>
-            </nav>
+            )}
         </>
     );
 }

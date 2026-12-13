@@ -177,16 +177,7 @@ export default function Invoices() {
                         >
                             <span className="material-symbols-outlined">menu</span>
                         </button>
-                        <div className="title-group">
-                            <h2 className="header-title">
-                                {isOwner ? 'My Invoices & Billing Statements' : 'Financial Overview & Tax Invoices'}
-                            </h2>
-                            <p className="header-subtitle">
-                                {isOwner
-                                    ? 'Review your official workshop tax invoices, payments, and PDF receipts.'
-                                    : `Official billing records, tax calculations (${taxPercentage}% VAT), and printable PDF statements.`}
-                            </p>
-                        </div>
+                        <h2 className="header-title">{isOwner ? 'Invoices' : 'Billing'}</h2>
                     </div>
 
                     <div className="header-actions">
@@ -196,7 +187,7 @@ export default function Invoices() {
                                 <SearchIcon className="search-icon" />
                                 <input
                                     type="text"
-                                    placeholder="Search by Invoice #, WO, Owner, Plate..."
+                                    placeholder="Search invoice, order, owner or plate"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 />
@@ -212,7 +203,7 @@ export default function Invoices() {
                                 title="Configure workshop tax percentage & currency type"
                             >
                                 <SettingsIcon fontSize="small" />
-                                <span className="hide-mobile">Tax & Currency</span>
+                                <span className="hide-mobile">Tax and currency</span>
                                 <span className="settings-pill-badge">{taxPercentage}% | {currency.code}</span>
                             </button>
                         )}
@@ -226,11 +217,22 @@ export default function Invoices() {
                 {/* Scrollable Main Area */}
                 <main className="invoices-main">
                     <div className="content-container">
+                        <div className="page-header">
+                            <div>
+                                <span className="page-eyebrow">{isOwner ? 'Your account' : 'Money in'}</span>
+                                <h1 className="page-title">{isOwner ? 'Invoices and receipts' : 'Invoices'}</h1>
+                                <p className="page-subtitle">
+                                    {isOwner
+                                        ? 'Your workshop tax invoices, payments and printable receipts.'
+                                        : `Every tax invoice, its status and the ${taxPercentage}% VAT charged.`}
+                                </p>
+                            </div>
+                        </div>
                         {/* Filters & Stats Bento Layout */}
                         <div className="bento-top-row">
                             {/* Filter By Status Panel */}
                             <div className="filter-card">
-                                <h3 className="filter-title">Filter by Status</h3>
+                                <h3 className="filter-title">Status</h3>
                                 <div className="radio-group">
                                     <label className="radio-label">
                                         <input
@@ -240,7 +242,7 @@ export default function Invoices() {
                                             checked={statusFilter === 'all'}
                                             onChange={() => setStatusFilter('all')}
                                         />
-                                        <span>All Invoices ({invoicesList.length})</span>
+                                        <span>All ({invoicesList.length})</span>
                                     </label>
                                     <label className="radio-label">
                                         <input
@@ -349,7 +351,7 @@ export default function Invoices() {
                                     <tbody>
                                         {isLoading ? (
                                             <tr>
-                                                <td colSpan={isOwner ? "9" : "10"} style={{ padding: '36px 16px', background: 'transparent' }}>
+                                                <td colSpan={isOwner ? "9" : "10"} className="loading-cell">
                                                     <StyledLoading
                                                         variant="table"
                                                         size="sm"
@@ -362,7 +364,7 @@ export default function Invoices() {
                                             </tr>
                                         ) : filteredInvoices.length === 0 ? (
                                             <tr>
-                                                <td colSpan={isOwner ? "9" : "10"} style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+                                                <td colSpan={isOwner ? "9" : "10"} className="empty-table-state">
                                                     {isOwner
                                                         ? 'No billing invoices found for your account. Once your vehicle service is ready for pickup, official tax invoices will be listed here.'
                                                         : 'No invoices found matching criteria. Invoices are generated automatically in Work Order Details once repairs are ready for pickup.'}
@@ -377,28 +379,18 @@ export default function Invoices() {
                                                     onClick={() => handleViewPdf(inv)}
                                                 >
                                                     <td className="font-mono inv-id">{inv.invoice_id}</td>
-                                                    <td className="font-mono" style={{ color: 'var(--accent-yellow)' }}>
+                                                    <td className="font-mono cell-wo">
                                                         {inv.work_order_id}
                                                     </td>
                                                     {!isOwner && (
                                                         <td>
                                                             <div className="owner-name font-bold">
-                                                                {inv.owner_name} {inv.owner_is_vip && <span style={{ color: 'var(--accent-yellow)' }}>★</span>}
+                                                                {inv.owner_name} {inv.owner_is_vip && <span className="vip-star" title="VIP customer">★</span>}
                                                             </div>
-                                                            <div className="text-muted font-mono" style={{ fontSize: '11px' }}>{inv.owner_phone}</div>
+                                                            <div className="font-mono cell-sub">{inv.owner_phone}</div>
                                                             {inv.customer_vat && (
                                                                 <div
-                                                                    className="font-mono"
-                                                                    style={{
-                                                                        fontSize: '10.5px',
-                                                                        color: '#165EB6',
-                                                                        background: 'rgba(28, 117, 227, 0.108)',
-                                                                        border: '1px solid rgba(25, 105, 204, 0.3)',
-                                                                        borderRadius: '4px',
-                                                                        padding: '1px 5px',
-                                                                        display: 'inline-block',
-                                                                        marginTop: '2px',
-                                                                    }}
+                                                                    className="font-mono inv-cust-vat"
                                                                     title={`Customer VAT: ${inv.customer_vat}`}
                                                                 >
                                                                     VAT: {inv.customer_vat}
@@ -407,7 +399,7 @@ export default function Invoices() {
                                                         </td>
                                                     )}
                                                     <td>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                        <div className="inv-vehicle">
                                                             <VehicleVisual
                                                                 type={inv.vehicle_type}
                                                                 make={inv.make}
@@ -419,40 +411,17 @@ export default function Invoices() {
                                                                 <div className="vehicle-desc">
                                                                     {inv.year} {inv.make} {inv.model}
                                                                 </div>
-                                                                <div className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                                                    🚗 {inv.license_plate}
+                                                                <div className="font-mono cell-sub">
+                                                                    {inv.license_plate}
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     </td>
                                                     <td className="font-mono">{formatCurrency(inv.subtotal)}</td>
                                                     <td className="font-mono">
-                                                        <div style={{ fontWeight: 600 }}>{formatCurrency(inv.tax_amount)}</div>
+                                                        <div className="cell-strong">{formatCurrency(inv.tax_amount)}</div>
                                                         <span
-                                                            className="inv-vat-rate-tag"
-                                                            style={{
-                                                                display: 'inline-block',
-                                                                fontSize: '10px',
-                                                                padding: '1px 6px',
-                                                                borderRadius: '4px',
-                                                                marginTop: '3px',
-                                                                background: (inv.status || '').toLowerCase() === 'paid'
-                                                                    ? 'rgba(22, 179, 127, 0.126)'
-                                                                    : parseFloat(inv.tax_percentage) !== parseFloat(taxPercentage)
-                                                                        ? 'rgba(46, 91, 68, 0.136)'
-                                                                        : 'rgba(29, 34, 31, 0.038)',
-                                                                color: (inv.status || '').toLowerCase() === 'paid'
-                                                                    ? '#129167'
-                                                                    : parseFloat(inv.tax_percentage) !== parseFloat(taxPercentage)
-                                                                        ? 'var(--accent-yellow)'
-                                                                        : 'var(--text-muted)',
-                                                                fontWeight: 700,
-                                                                border: (inv.status || '').toLowerCase() === 'paid'
-                                                                    ? '1px solid rgba(22, 179, 127, 0.42)'
-                                                                    : parseFloat(inv.tax_percentage) !== parseFloat(taxPercentage)
-                                                                        ? '1px solid rgba(46, 91, 68, 0.525)'
-                                                                        : '1px solid rgba(29, 34, 31, 0.088)',
-                                                            }}
+                                                            className={`inv-vat-rate-tag ${(inv.status || '').toLowerCase() === 'paid' ? 'is-locked' : parseFloat(inv.tax_percentage) !== parseFloat(taxPercentage) ? 'is-custom' : ''}`}
                                                             title={(() => {
                                                                 const resolvedTax = parseFloat(inv.tax_percentage ?? taxPercentage ?? 5);
                                                                 return (inv.status || '').toLowerCase() === 'paid'
@@ -460,11 +429,11 @@ export default function Invoices() {
                                                                     : `VAT rate: ${resolvedTax}%`;
                                                             })()}
                                                         >
-                                                            {(inv.status || '').toLowerCase() === 'paid' && <span style={{ marginRight: '3px' }}>🔒</span>}
+                                                            
                                                             {parseFloat(inv.tax_percentage ?? taxPercentage ?? 5)}% VAT
                                                         </span>
                                                     </td>
-                                                    <td className="font-mono amount-text" style={{ color: 'var(--accent-yellow)', fontWeight: 800 }}>
+                                                    <td className="font-mono amount-text">
                                                         {formatCurrency(inv.total_amount)}
                                                     </td>
                                                     <td className="text-muted font-mono">{inv.date_issued}</td>
@@ -477,15 +446,15 @@ export default function Invoices() {
                                                                 onChange={(e) => handleUpdateStatus(inv.invoice_id, e.target.value, e)}
                                                                 title="Admin: Change invoice payment status"
                                                             >
-                                                                <option value="pending">● PENDING</option>
-                                                                <option value="paid">● PAID</option>
-                                                                <option value="overdue">● OVERDUE</option>
-                                                                <option value="cancelled">● CANCELLED</option>
+                                                                <option value="pending">Pending</option>
+                                                                <option value="paid">Paid</option>
+                                                                <option value="overdue">Overdue</option>
+                                                                <option value="cancelled">Cancelled</option>
                                                             </select>
                                                         ) : (
                                                             /* Owner: Read-Only Status Badge */
                                                             <span className={`status-pill pill-${(inv.status || 'pending').toLowerCase()}`}>
-                                                                ● {(inv.status || 'pending').toUpperCase()}
+                                                                {(inv.status || 'pending')}
                                                             </span>
                                                         )}
                                                     </td>
@@ -494,9 +463,8 @@ export default function Invoices() {
                                                             {isAdmin && inv.status !== 'paid' && (
                                                                 <button
                                                                     type="button"
-                                                                    className="action-icon-btn"
-                                                                    style={{ color: 'var(--status-success)', borderColor: 'rgba(22, 179, 127, 0.36)' }}
-                                                                    title="Mark as Paid"
+                                                                    className="action-icon-btn is-pay"
+                                                                    title="Mark as paid"
                                                                     onClick={(e) => handleUpdateStatus(inv.invoice_id, 'paid', e)}
                                                                 >
                                                                     <CheckCircleIcon fontSize="small" />

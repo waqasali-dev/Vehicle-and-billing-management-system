@@ -237,7 +237,7 @@ export default function UserManagement() {
             }
 
             showNotification(
-                `🎉 Success: Created ${formData.role.toUpperCase()} account for [${data.user?.email || formData.email}] successfully!`,
+                `Success: Created ${formData.role.toUpperCase()} account for [${data.user?.email || formData.email}] successfully!`,
                 'success'
             );
             setIsModalOpen(false);
@@ -384,15 +384,13 @@ export default function UserManagement() {
                         {/* Page Header */}
                         <div className="page-header">
                             <div>
-                                <div className="badge-row">
-                                    <span className="security-tag">
-                                        <AdminPanelSettingsIcon fontSize="inherit" />
-                                        ACCESS CONTROL & PERMISSIONS
-                                    </span>
-                                </div>
-                                <h2 className="page-title">User Accounts & Role Management</h2>
+                                <span className="page-eyebrow">
+                                    <AdminPanelSettingsIcon fontSize="inherit" />
+                                    Access control
+                                </span>
+                                <h1 className="page-title">Users and roles</h1>
                                 <p className="page-subtitle">
-                                    Create, configure, and manage system roles, staff permissions, and customer accounts.
+                                    Who can sign in, what they can see, and whether their account is active.
                                 </p>
                             </div>
 
@@ -403,7 +401,7 @@ export default function UserManagement() {
                                     onClick={() => handleOpenModal('staff')}
                                 >
                                     <EngineeringIcon fontSize="small" />
-                                    <span>CREATE STAFF USER</span>
+                                    <span>New staff user</span>
                                 </button>
 
                                 <button
@@ -412,7 +410,7 @@ export default function UserManagement() {
                                     onClick={() => handleOpenModal('car_owner')}
                                 >
                                     <DirectionsCarIcon fontSize="small" />
-                                    <span>CREATE CAR OWNER USER</span>
+                                    <span>New owner user</span>
                                 </button>
                             </div>
                         </div>
@@ -424,9 +422,9 @@ export default function UserManagement() {
                                     <AdminPanelSettingsIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-title">Admin Accounts</div>
+                                    <div className="metric-title">Admins</div>
                                     <div className="metric-num text-yellow">{stats.admins}</div>
-                                    <div className="metric-sub">Full System Authority</div>
+                                    <div className="metric-sub">Full access</div>
                                 </div>
                             </div>
 
@@ -435,9 +433,9 @@ export default function UserManagement() {
                                     <EngineeringIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-title">Staff Members</div>
+                                    <div className="metric-title">Staff</div>
                                     <div className="metric-num text-emerald">{stats.staff}</div>
-                                    <div className="metric-sub">Technicians & Service Staff</div>
+                                    <div className="metric-sub">Technicians and advisors</div>
                                 </div>
                             </div>
 
@@ -446,9 +444,9 @@ export default function UserManagement() {
                                     <DirectionsCarIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-title">Car Owners</div>
+                                    <div className="metric-title">Owners</div>
                                     <div className="metric-num text-blue">{stats.carOwners}</div>
-                                    <div className="metric-sub">Registered Vehicle Owners</div>
+                                    <div className="metric-sub">Customer portal</div>
                                 </div>
                             </div>
 
@@ -457,9 +455,9 @@ export default function UserManagement() {
                                     <CheckCircleIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-title">Active Accounts</div>
+                                    <div className="metric-title">Active</div>
                                     <div className="metric-num text-success">{stats.active} / {stats.total}</div>
-                                    <div className="metric-sub">Operational Accounts</div>
+                                    <div className="metric-sub">Can sign in</div>
                                 </div>
                             </div>
                         </div>
@@ -468,13 +466,13 @@ export default function UserManagement() {
                         <div className="toolbar-row">
                             <div className="filter-chips">
                                 <span className="filter-label">
-                                    <FilterListIcon fontSize="small" /> Filter Role:
+                                    <FilterListIcon fontSize="small" /> Role
                                 </span>
                                 <button
                                     className={`filter-chip ${roleFilter === 'all' ? 'active' : ''}`}
                                     onClick={() => setRoleFilter('all')}
                                 >
-                                    All Users ({users.length})
+                                    All ({users.length})
                                 </button>
                                 <button
                                     className={`filter-chip chip-admin ${roleFilter === 'admin' ? 'active' : ''}`}
@@ -492,19 +490,14 @@ export default function UserManagement() {
                                     className={`filter-chip chip-owner ${roleFilter === 'car_owner' ? 'active' : ''}`}
                                     onClick={() => setRoleFilter('car_owner')}
                                 >
-                                    Car Owners ({stats.carOwners})
+                                    Owners ({stats.carOwners})
                                 </button>
                                 <button
                                     className={`filter-chip chip-disabled ${roleFilter === 'disabled' ? 'active' : ''}`}
                                     onClick={() => setRoleFilter('disabled')}
-                                    style={{
-                                        borderColor: roleFilter === 'disabled' ? 'var(--status-error)' : 'rgba(204, 25, 25, 0.36)',
-                                        color: roleFilter === 'disabled' ? '#1D221F' : '#B61616',
-                                        backgroundColor: roleFilter === 'disabled' ? 'rgba(227, 28, 28, 0.27)' : 'rgba(227, 28, 28, 0.072)'
-                                    }}
                                 >
-                                    <BlockIcon fontSize="inherit" style={{ marginRight: '4px' }} />
-                                    Disabled Accounts ({stats.disabled})
+                                    <BlockIcon fontSize="inherit" />
+                                    Disabled ({stats.disabled})
                                 </button>
                             </div>
                         </div>
@@ -514,19 +507,19 @@ export default function UserManagement() {
                             <table className="users-table">
                                 <thead>
                                     <tr>
-                                        <th>USER & EMAIL</th>
-                                        <th>ROLE</th>
-                                        <th>PROFILE & RECORD DETAILS</th>
-                                        <th>STATUS</th>
-                                        <th>LAST LOGIN</th>
-                                        <th>CREATED</th>
-                                        <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                                        <th>User & email</th>
+                                        <th>Role</th>
+                                        <th>Profile & record details</th>
+                                        <th>Status</th>
+                                        <th>Last login</th>
+                                        <th>Created</th>
+                                        <th className="text-right"><span className="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {isLoading ? (
                                         <tr>
-                                            <td colSpan="7" style={{ padding: '36px 16px', background: 'transparent' }}>
+                                            <td colSpan="7" className="loading-cell">
                                                 <StyledLoading
                                                     variant="table"
                                                     size="sm"
@@ -712,7 +705,7 @@ export default function UserManagement() {
                                     >
                                         <EngineeringIcon fontSize="small" />
                                         <div>
-                                            <div className="tab-title">STAFF</div>
+                                            <div className="tab-title">Staff</div>
                                             <div className="tab-desc">Workshop Staff</div>
                                         </div>
                                     </button>
@@ -730,7 +723,7 @@ export default function UserManagement() {
                                     >
                                         <DirectionsCarIcon fontSize="small" />
                                         <div>
-                                            <div className="tab-title">CAR OWNER</div>
+                                            <div className="tab-title">Car owner</div>
                                             <div className="tab-desc">Vehicle Owner</div>
                                         </div>
                                     </button>
@@ -896,8 +889,8 @@ export default function UserManagement() {
                                                     checked={isAlreadyCustomer}
                                                     onChange={handleToggleAlreadyCustomer}
                                                 />
-                                                <span style={{ fontWeight: 700, color: 'var(--accent-yellow)' }}>
-                                                    Existing Customer (Link Intake Profile)
+                                                <span className="vip-text">
+                                                    Existing customer (link intake profile)
                                                 </span>
                                             </label>
                                             <span className="already-customer-hint font-mono">
@@ -907,25 +900,25 @@ export default function UserManagement() {
 
                                         {formData.existing_owner_id && (
                                             <div className="form-group grid-full linked-pill-banner">
-                                                <CheckCircleIcon fontSize="small" style={{ color: 'var(--status-success)' }} />
+                                                <CheckCircleIcon fontSize="small" className="linked-pill-icon" />
                                                 <span>
-                                                    Linked to Existing Customer: <strong>{formData.existing_owner_id}</strong>
+                                                    Linked to existing customer: <strong>{formData.existing_owner_id}</strong>
                                                 </span>
                                                 <button
                                                     type="button"
                                                     className="unlink-btn font-mono"
                                                     onClick={() => setFormData((prev) => ({ ...prev, existing_owner_id: '' }))}
                                                 >
-                                                    Change / Unlink
+                                                    Change or unlink
                                                 </button>
                                             </div>
                                         )}
 
                                         {/* Email Address & Customer Dropdown placed at the TOP */}
-                                        <div className="form-group grid-full" ref={emailDropdownRef} style={{ position: 'relative' }}>
+                                        <div className="form-group grid-full" ref={emailDropdownRef}>
                                             <label className="form-label" htmlFor="email">
                                                 <span className="material-symbols-outlined label-icon">mail</span>
-                                                Customer Login Email *
+                                                Customer login email *
                                             </label>
                                             <input
                                                 type="email"
@@ -976,7 +969,7 @@ export default function UserManagement() {
                                                                         {owner.primary_vehicle && (
                                                                             <>
                                                                                 <span>•</span>
-                                                                                <span>🚗 {owner.primary_vehicle}</span>
+                                                                                <span>{owner.primary_vehicle}</span>
                                                                             </>
                                                                         )}
                                                                     </div>

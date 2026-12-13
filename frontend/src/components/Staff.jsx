@@ -262,7 +262,7 @@ export default function Staff() {
                 return;
             }
 
-            showNotification(`🎉 Staff account for ${formData.staff_name} created successfully!`, 'success');
+            showNotification(`Staff account for ${formData.staff_name} created successfully!`, 'success');
             setIsModalOpen(false);
             setFormData(INITIAL_STAFF_FORM);
             fetchStaff();
@@ -351,9 +351,10 @@ export default function Staff() {
                         {/* Header Section */}
                         <div className="page-header">
                             <div>
-                                <h2 className="page-title">Mechanics & Staff</h2>
+                                <span className="page-eyebrow">Team</span>
+                                <h1 className="page-title">Staff</h1>
                                 <p className="page-subtitle">
-                                    Manage workshop personnel, hourly rates, workloads, and terminal user accounts.
+                                    Mechanics and advisors: their rates, current workload and sign-in accounts.
                                 </p>
                             </div>
 
@@ -363,7 +364,7 @@ export default function Staff() {
                                 onClick={handleOpenModal}
                             >
                                 <PersonAddIcon fontSize="small" />
-                                <span>ADD STAFF MEMBER</span>
+                                <span>Add staff member</span>
                             </button>
                         </div>
 
@@ -466,7 +467,7 @@ export default function Staff() {
 
                                                     {suspended ? (
                                                         <div className="staff-rate-tag staff-suspended-tag font-mono">
-                                                            SUSPENDED
+                                                            Suspended
                                                         </div>
                                                     ) : (
                                                         <div className="staff-rate-tag font-mono">
@@ -476,14 +477,14 @@ export default function Staff() {
                                                 </div>
 
                                                 <div className="staff-contact-details font-mono">
-                                                    <span>📧 {member.email}</span>
-                                                    {member.phone && <span>📞 {member.phone}</span>}
+                                                    <span>{member.email}</span>
+                                                    {member.phone && <span>{member.phone}</span>}
                                                 </div>
 
                                                 <div className="metrics-row">
                                                     <div className="metric-box">
                                                         <span className="metric-label">
-                                                            {member.role.toLowerCase().includes('advisor') ? 'Queue Jobs' : 'Active Jobs'}
+                                                            {member.role.toLowerCase().includes('advisor') ? 'Queue jobs' : 'Active jobs'}
                                                         </span>
                                                         <span className="metric-value">{member.activeJobs}</span>
                                                     </div>
@@ -496,7 +497,7 @@ export default function Staff() {
 
                                                 <div className="card-bottom">
                                                     <div className="workload-info">
-                                                        <span className="text-muted">Garage Work Share</span>
+                                                        <span className="text-muted">Share of garage work</span>
                                                         <span
                                                             className={
                                                                 suspended
@@ -506,7 +507,7 @@ export default function Staff() {
                                                                     : 'text-success'
                                                             }
                                                         >
-                                                            {suspended ? 'Account Suspended' : member.workloadLabel}
+                                                            {suspended ? 'Account suspended' : member.workloadLabel}
                                                         </span>
                                                     </div>
 
@@ -534,7 +535,7 @@ export default function Staff() {
                                                         }}
                                                         title={`Open detailed employee profile for ${member.name}`}
                                                     >
-                                                        <span>Profile & Cars</span>
+                                                        <span>Profile</span>
                                                         <ArrowForwardIcon style={{ fontSize: 13 }} />
                                                     </button>
 
@@ -581,7 +582,7 @@ export default function Staff() {
                                 <div className="add-icon-circle">
                                     <AddIcon fontSize="medium" />
                                 </div>
-                                <span className="quick-add-text">Quick Add Staff Account</span>
+                                <span className="quick-add-text">Add staff member</span>
                             </button>
                         </div>
                     </div>
@@ -596,7 +597,7 @@ export default function Staff() {
                             <div className="modal-title-group">
                                 <EngineeringIcon className="modal-header-icon" />
                                 <div>
-                                    <h3 className="modal-title">Create Staff & Mechanic Account</h3>
+                                    <h3 className="modal-title">Add a staff member</h3>
                                     <p className="modal-subtitle">Creates <code>staff_data</code> profile and linked <code>users</code> terminal account</p>
                                 </div>
                             </div>
@@ -608,7 +609,7 @@ export default function Staff() {
                         <form onSubmit={handleCreateStaffAccount} className="staff-modal-form">
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="staff_name">FULL NAME *</label>
+                                    <label htmlFor="staff_name">Full name *</label>
                                     <input
                                         type="text"
                                         id="staff_name"
@@ -621,7 +622,7 @@ export default function Staff() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="staff_role">WORKSHOP ROLE *</label>
+                                    <label htmlFor="staff_role">Workshop role *</label>
                                     <select
                                         id="staff_role"
                                         name="staff_role"
@@ -636,7 +637,7 @@ export default function Staff() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="email">EMAIL ADDRESS (LOGIN) *</label>
+                                    <label htmlFor="email">Email address (login) *</label>
                                     <input
                                         type="email"
                                         id="email"
@@ -649,7 +650,7 @@ export default function Staff() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="password">ACCOUNT PASSWORD *</label>
+                                    <label htmlFor="password">Account password *</label>
                                     <div className="password-input-wrap">
                                         <input
                                             type={showPassword ? 'text' : 'password'}
@@ -671,7 +672,7 @@ export default function Staff() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="staff_phone">PHONE NUMBER</label>
+                                    <label htmlFor="staff_phone">Phone number</label>
                                     <input
                                         type="text"
                                         id="staff_phone"
@@ -699,7 +700,7 @@ export default function Staff() {
                                 </div>
 
                                 <div className="form-group grid-full">
-                                    <label htmlFor="staff_address">RESIDENTIAL ADDRESS</label>
+                                    <label htmlFor="staff_address">Residential address</label>
                                     <input
                                         type="text"
                                         id="staff_address"

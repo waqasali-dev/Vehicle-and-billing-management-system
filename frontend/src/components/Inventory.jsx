@@ -221,7 +221,7 @@ export default function Inventory() {
                 return;
             }
 
-            showNotification(`🎉 Part [${data.data.sku}] ${data.data.part_name} added to inventory!`, 'success');
+            showNotification(`Part [${data.data.sku}] ${data.data.part_name} added to inventory!`, 'success');
             setIsModalOpen(false);
             setFormData(INITIAL_FORM_STATE);
             loadInventoryData();
@@ -266,7 +266,7 @@ export default function Inventory() {
             }
 
             showNotification(
-                `📦 Restocked +${qty} units of [${restockTarget.sku}]! Added under new batch. Total stock: ${data.data.stock_quantity}`,
+                `Restocked +${qty} units of [${restockTarget.sku}]! Added under new batch. Total stock: ${data.data.stock_quantity}`,
                 'success'
             );
             setIsRestockModalOpen(false);
@@ -379,12 +379,7 @@ export default function Inventory() {
                         >
                             <span className="material-symbols-outlined">menu</span>
                         </button>
-                        <div className="title-group">
-                            <h2 className="header-title">Inventory Management</h2>
-                            <p className="header-subtitle">
-                                Manage stock levels, reorder alerts, and parts catalog.
-                            </p>
-                        </div>
+                        <h2 className="header-title">Inventory</h2>
                     </div>
 
                     <div className="header-actions">
@@ -394,7 +389,7 @@ export default function Inventory() {
                             </span>
                             <input
                                 type="text"
-                                placeholder="Search SKU, Part Name..."
+                                placeholder="Search by SKU or part name"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -407,27 +402,13 @@ export default function Inventory() {
                         {isAdmin ? (
                             <button type="button" className="primary-btn" onClick={handleOpenModal}>
                                 <span className="material-symbols-outlined">add</span>
-                                <span className="btn-text">Add Part</span>
+                                <span className="btn-text">Add part</span>
                             </button>
                         ) : (
-                            <div
-                                style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    backgroundColor: 'rgba(46, 91, 68, 0.085)',
-                                    border: '1px solid rgba(46, 91, 68, 0.375)',
-                                    color: 'var(--accent-yellow)',
-                                    padding: '6px 12px',
-                                    borderRadius: '6px',
-                                    fontFamily: "var(--font-mono)",
-                                    fontSize: '11px',
-                                    fontWeight: '700',
-                                }}
-                            >
-                                <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>visibility</span>
-                                <span>VIEW-ONLY CATALOG</span>
-                            </div>
+                            <span className="badge view-only-chip">
+                                <span className="material-symbols-outlined">visibility</span>
+                                <span>View only</span>
+                            </span>
                         )}
                     </div>
                 </header>
@@ -435,6 +416,13 @@ export default function Inventory() {
                 {/* Scrollable Main Area */}
                 <main className="inventory-main">
                     <div className="content-container">
+                        <div className="page-header">
+                            <div>
+                                <span className="page-eyebrow">Parts and stock</span>
+                                <h1 className="page-title">Inventory</h1>
+                                <p className="page-subtitle">Stock levels, reorder alerts and the parts catalogue, valued by batch.</p>
+                            </div>
+                        </div>
                         {/* Toast Alert */}
                         {notification && (
                             <div className={`inventory-toast toast-${notification.type}`}>
@@ -449,7 +437,7 @@ export default function Inventory() {
                         <div className="kpi-grid">
                             <div className="kpi-card">
                                 <div className="kpi-top">
-                                    <span className="kpi-title">Total Value</span>
+                                    <span className="kpi-title">Stock value</span>
                                     <span className="material-symbols-outlined icon-muted">
                                         account_balance_wallet
                                     </span>
@@ -463,7 +451,7 @@ export default function Inventory() {
 
                             <div className={`kpi-card ${kpi.lowStockAlerts > 0 ? 'warning-glow' : ''}`}>
                                 <div className="kpi-top">
-                                    <span className="kpi-title">Low Stock Alerts</span>
+                                    <span className="kpi-title">Low stock</span>
                                     <span className="material-symbols-outlined text-warning">
                                         warning
                                     </span>
@@ -474,7 +462,7 @@ export default function Inventory() {
 
                             <div className="kpi-card">
                                 <div className="kpi-top">
-                                    <span className="kpi-title">Total Parts Catalog</span>
+                                    <span className="kpi-title">Catalogue lines</span>
                                     <span className="material-symbols-outlined icon-muted">
                                         inventory_2
                                     </span>
@@ -485,7 +473,7 @@ export default function Inventory() {
 
                             <div className="kpi-card">
                                 <div className="kpi-top">
-                                    <span className="kpi-title">Total Stock Count</span>
+                                    <span className="kpi-title">Units in stock</span>
                                     <span className="material-symbols-outlined icon-muted">
                                         category
                                     </span>
@@ -498,18 +486,18 @@ export default function Inventory() {
                         {/* Main Table Card */}
                         <div className="table-card">
                             <div className="table-toolbar">
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                    <h3 className="toolbar-title">Parts Inventory</h3>
+                                <div className="toolbar-title-group">
+                                    <h3 className="toolbar-title">Parts</h3>
                                     <div
                                         className="valuation-toolbar-badge"
                                         title={isAdmin ? 'Click to view or change Valuation Strategy (FIFO / LIFO / Normal) in Settings' : `Active Valuation Strategy: ${(valuationMethod || 'fifo').toUpperCase()}`}
                                         onClick={isAdmin ? openSettingsModal : undefined}
                                         style={{ cursor: isAdmin ? 'pointer' : 'default' }}
                                     >
-                                        <span className="material-symbols-outlined" style={{ fontSize: '15px', color: '#2E5B44' }}>
+                                        <span className="material-symbols-outlined">
                                             {valuationMethod === 'fifo' ? 'trending_up' : valuationMethod === 'lifo' ? 'layers' : 'tune'}
                                         </span>
-                                        <span>METHOD: <strong>{valuationMethod ? valuationMethod.toUpperCase() : 'FIFO'}</strong></span>
+                                        <span>Valuation <strong>{valuationMethod ? valuationMethod.toUpperCase() : 'FIFO'}</strong></span>
                                     </div>
                                 </div>
                                 <div className="toolbar-actions">
@@ -599,7 +587,7 @@ export default function Inventory() {
                                                     <td className="text-right font-mono text-muted">
                                                         {item.unit_cost !== undefined ? formatCurrency(item.unit_cost) : item.unitCost}
                                                     </td>
-                                                    <td className="text-right font-mono" style={{ color: 'var(--accent-yellow)', fontWeight: 600 }}>
+                                                    <td className="text-right font-mono cell-price">
                                                         {item.selling_price !== undefined ? formatCurrency(item.selling_price) : item.sellingPrice}
                                                     </td>
                                                     <td className="text-center">
@@ -695,7 +683,7 @@ export default function Inventory() {
                             <div className="modal-title-group">
                                 <span className="material-symbols-outlined modal-header-icon">inventory_2</span>
                                 <div>
-                                    <h3 className="modal-title">Add Part to Inventory</h3>
+                                    <h3 className="modal-title">Add a part</h3>
                                     <p className="modal-subtitle">Add a new replacement part or fluid into the catalog.</p>
                                 </div>
                             </div>
@@ -832,7 +820,7 @@ export default function Inventory() {
                             <div className="modal-title-group">
                                 <span className="material-symbols-outlined modal-header-icon restock-icon">add_box</span>
                                 <div>
-                                    <h3 className="modal-title">Restock Inventory Part</h3>
+                                    <h3 className="modal-title">Restock part</h3>
                                     <p className="modal-subtitle">Add purchased units to existing inventory stock</p>
                                 </div>
                             </div>
@@ -849,7 +837,7 @@ export default function Inventory() {
                                 <span className="restock-category text-muted">Category: {restockTarget.category}</span>
                             </div>
                             <div className="restock-current-badge">
-                                <span className="badge-label">CURRENT STOCK</span>
+                                <span className="badge-label">Current stock</span>
                                 <span className="badge-val font-mono">{restockTarget.stock_quantity ?? restockTarget.stock ?? 0} units</span>
                             </div>
                         </div>
@@ -857,27 +845,27 @@ export default function Inventory() {
                         {/* Multi-Batch Valuation Info Card */}
                         <div style={{
                             padding: '10px 14px',
-                            background: 'rgba(46, 91, 68, 0.068)',
-                            border: '1px solid rgba(46, 91, 68, 0.375)',
+                            background: 'rgba(194, 65, 12, 0.068)',
+                            border: '1px solid rgba(194, 65, 12, 0.375)',
                             borderRadius: '8px',
                             marginBottom: '16px',
                             fontSize: '12px',
-                            color: '#1D221F',
+                            color: 'var(--ink)',
                             display: 'flex',
                             gap: '8px',
                             alignItems: 'flex-start'
                         }}>
-                            <span className="material-symbols-outlined" style={{ color: '#2E5B44', fontSize: '18px', flexShrink: 0 }}>info</span>
+                            <span className="material-symbols-outlined" style={{ color: 'var(--accent)', fontSize: '18px', flexShrink: 0 }}>info</span>
                             <div>
                                 <strong>Multi-Batch Price Retention:</strong> Earlier stock batches retain their older purchase & selling prices.
-                                This new batch will be added with its new price under SKU <code style={{ color: '#2E5B44' }}>{restockTarget.sku}</code> and sold according to <strong style={{ color: '#2E5B44' }}>{valuationMethod ? valuationMethod.toUpperCase() : 'FIFO'}</strong>.
+                                This new batch will be added with its new price under SKU <code style={{ color: 'var(--accent)' }}>{restockTarget.sku}</code> and sold according to <strong style={{ color: 'var(--accent)' }}>{valuationMethod ? valuationMethod.toUpperCase() : 'FIFO'}</strong>.
                             </div>
                         </div>
 
                         <form onSubmit={handleRestockSubmit} className="inventory-modal-form">
                             <div className="form-grid-2col">
                                 <div className="form-group">
-                                    <label htmlFor="restock_qty">QUANTITY TO ADD *</label>
+                                    <label htmlFor="restock_qty">Quantity to add *</label>
                                     <input
                                         type="number"
                                         id="restock_qty"
@@ -893,7 +881,7 @@ export default function Inventory() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="restock_batch_num">BATCH NUMBER / LOT (OPTIONAL)</label>
+                                    <label htmlFor="restock_batch_num">Batch number / lot (optional)</label>
                                     <input
                                         type="text"
                                         id="restock_batch_num"
@@ -938,7 +926,7 @@ export default function Inventory() {
                             </div>
 
                             <div className="form-group">
-                                <label htmlFor="restock_notes">SUPPLIER / BATCH NOTES (OPTIONAL)</label>
+                                <label htmlFor="restock_notes">Supplier / batch notes (optional)</label>
                                 <input
                                     type="text"
                                     id="restock_notes"
@@ -950,7 +938,7 @@ export default function Inventory() {
 
                             {/* Calculation Preview */}
                             <div className="restock-calc-preview">
-                                <span>NEW ESTIMATED TOTAL STOCK:</span>
+                                <span>Stock after restock</span>
                                 <strong className="font-mono text-yellow">
                                     {(parseInt(restockTarget.stock_quantity ?? restockTarget.stock, 10) || 0) + (parseInt(restockQty, 10) || 0)} units
                                 </strong>
@@ -975,9 +963,9 @@ export default function Inventory() {
                     <div className="inventory-modal-content" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <div className="modal-title-group">
-                                <span className="material-symbols-outlined modal-header-icon" style={{ color: '#1685B6' }}>edit_note</span>
+                                <span className="material-symbols-outlined modal-header-icon" style={{ color: 'var(--info)' }}>edit_note</span>
                                 <div>
-                                    <h3 className="modal-title">Edit Inventory Part</h3>
+                                    <h3 className="modal-title">Edit part</h3>
                                     <p className="modal-subtitle">Update pricing and catalog details for <code>{editTarget.sku}</code></p>
                                 </div>
                             </div>
@@ -1046,7 +1034,7 @@ export default function Inventory() {
                                         value={editFormData.selling_price}
                                         onChange={(e) => setEditFormData({ ...editFormData, selling_price: e.target.value })}
                                         className="font-mono"
-                                        style={{ borderColor: 'rgba(46, 91, 68, 0.6)', backgroundColor: 'rgba(46, 91, 68, 0.06)' }}
+                                        style={{ borderColor: 'rgba(194, 65, 12, 0.6)', backgroundColor: 'rgba(194, 65, 12, 0.06)' }}
                                         required
                                     />
                                 </div>
@@ -1125,7 +1113,7 @@ export default function Inventory() {
                             <div className="modal-title-group">
                                 <span className="material-symbols-outlined modal-header-icon delete-icon">warning</span>
                                 <div>
-                                    <h3 className="modal-title">Delete Inventory Part</h3>
+                                    <h3 className="modal-title">Delete part</h3>
                                     <p className="modal-subtitle">Confirm removal of part catalog record</p>
                                 </div>
                             </div>
@@ -1147,7 +1135,7 @@ export default function Inventory() {
                                 <span className="restock-category text-muted">Category: {deleteTarget.category}</span>
                             </div>
                             <div className="restock-current-badge">
-                                <span className="badge-label">CURRENT STOCK</span>
+                                <span className="badge-label">Current stock</span>
                                 <span className="badge-val font-mono">{deleteTarget.stock_quantity ?? deleteTarget.stock ?? 0} units</span>
                             </div>
                         </div>
@@ -1157,7 +1145,7 @@ export default function Inventory() {
                                 Are you sure you want to delete <strong>{deleteTarget.part_name || deleteTarget.name}</strong> (<code>{deleteTarget.sku}</code>) from the inventory catalog?
                             </p>
                             <p className="delete-note">
-                                🛡️ <strong>Preservation Note:</strong> Any existing work orders or tax invoices that used this part will safely preserve their billed line items and repair history.
+                                <strong>Preservation Note:</strong> Any existing work orders or tax invoices that used this part will safely preserve their billed line items and repair history.
                             </p>
                         </div>
 

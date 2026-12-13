@@ -202,7 +202,7 @@ export default function OwnersList() {
                 return;
             }
 
-            showNotification(`🎉 Car Owner account for ${formData.owner_name} created successfully!`, 'success');
+            showNotification(`Car Owner account for ${formData.owner_name} created successfully!`, 'success');
             setIsModalOpen(false);
             setFormData(INITIAL_OWNER_FORM);
             setIsAlreadyCustomer(false);
@@ -249,7 +249,7 @@ export default function OwnersList() {
                         <SearchIcon className="search-icon" fontSize="small" />
                         <input
                             type="text"
-                            placeholder="Search by owner name, phone, VIN, or vehicle..."
+                            placeholder="Search owners, phones, VINs or vehicles"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -271,7 +271,7 @@ export default function OwnersList() {
                     >
                         <MenuIcon fontSize="small" />
                     </button>
-                    <h1 className="mobile-title">Car Owners</h1>
+                    <h1 className="mobile-title">Owners</h1>
                     <div className="header-actions">
                         <button className="icon-btn" onClick={fetchOwners}>
                             <RefreshIcon fontSize="small" />
@@ -295,7 +295,7 @@ export default function OwnersList() {
                             <SearchIcon className="search-icon" fontSize="small" />
                             <input
                                 type="text"
-                                placeholder="Search by owner name, phone, VIN, or vehicle..."
+                                placeholder="Search owners, phones, VINs or vehicles"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -304,28 +304,29 @@ export default function OwnersList() {
                         {/* Page Header */}
                         <div className="page-header">
                             <div>
-                                <h2 className="page-title">Clients & Car Owners</h2>
+                                <span className="page-eyebrow">Customers</span>
+                                <h1 className="page-title">Owners</h1>
                                 <p className="page-subtitle">
-                                    Customer profiles, contact details, vehicle fleet records, and portal access accounts.
+                                    Everyone who brings a car in: contact details, vehicles, spend and portal access.
                                 </p>
                             </div>
 
                             <button className="primary-btn" onClick={handleOpenModal}>
                                 <PersonAddIcon fontSize="small" />
-                                <span>Register Car Owner</span>
+                                <span>Add owner</span>
                             </button>
                         </div>
 
                         {/* KPI Summary Cards */}
                         <div className="kpi-grid">
                             <div className="kpi-card">
-                                <span className="kpi-title font-mono">TOTAL CLIENTS</span>
+                                <span className="kpi-title font-mono">Owners</span>
                                 <span className="kpi-value">{owners.length}</span>
                                 <span className="kpi-subtext">Registered car owners</span>
                             </div>
 
                             <div className="kpi-card">
-                                <span className="kpi-title font-mono">IN-SHOP CLIENTS</span>
+                                <span className="kpi-title font-mono">Car in the shop</span>
                                 <span className="kpi-value text-yellow">
                                     {owners.filter((o) => o.isActive).length}
                                 </span>
@@ -333,8 +334,8 @@ export default function OwnersList() {
                             </div>
 
                             <div className="kpi-card">
-                                <span className="kpi-title font-mono">VIP CLIENTS</span>
-                                <span className="kpi-value" style={{ color: 'var(--accent-yellow)' }}>
+                                <span className="kpi-title font-mono">VIP</span>
+                                <span className="kpi-value">
                                     {owners.filter((o) => o.is_vip).length}
                                 </span>
                                 <span className="kpi-subtext">Priority service tier</span>
@@ -349,21 +350,21 @@ export default function OwnersList() {
                                     className={`filter-pill ${activeFilter === 'all' ? 'active' : ''}`}
                                     onClick={() => setActiveFilter('all')}
                                 >
-                                    All Clients ({owners.length})
+                                    All ({owners.length})
                                 </button>
                                 <button
                                     type="button"
                                     className={`filter-pill ${activeFilter === 'active' ? 'active' : ''}`}
                                     onClick={() => setActiveFilter('active')}
                                 >
-                                    In-Shop Active ({owners.filter((o) => o.isActive).length})
+                                    In the shop ({owners.filter((o) => o.isActive).length})
                                 </button>
                                 <button
                                     type="button"
                                     className={`filter-pill ${activeFilter === 'vip' ? 'active' : ''}`}
                                     onClick={() => setActiveFilter('vip')}
                                 >
-                                    VIP Tier ({owners.filter((o) => o.is_vip).length})
+                                    VIP ({owners.filter((o) => o.is_vip).length})
                                 </button>
                             </div>
                         </div>
@@ -386,7 +387,7 @@ export default function OwnersList() {
                                     <DirectionsCarIcon style={{ fontSize: '48px', opacity: 0.4 }} />
                                     <p style={{ marginTop: '12px' }}>No car owners found matching your criteria.</p>
                                     <button className="secondary-btn" onClick={handleOpenModal} style={{ marginTop: '8px' }}>
-                                        + Register First Car Owner
+                                        Add the first owner
                                     </button>
                                 </div>
                             ) : (
@@ -400,14 +401,11 @@ export default function OwnersList() {
                                             <div className="owner-avatar-group">
                                                 <div className="owner-avatar">{owner.initials}</div>
                                                 <div>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    <div className="owner-name-row">
                                                         <h3 className="owner-name">{owner.name}</h3>
                                                         {owner.is_vip && (
                                                             <StarIcon
-                                                                style={{
-                                                                    fontSize: '16px',
-                                                                    color: 'var(--accent-yellow)',
-                                                                }}
+                                                                className="vip-icon"
                                                                 titleAccess="VIP Client"
                                                             />
                                                         )}
@@ -445,18 +443,18 @@ export default function OwnersList() {
 
                                             <div className="contact-info">
                                                 <div className="contact-row">
-                                                    <span className="contact-label font-mono">PHONE:</span>
+                                                    <span className="contact-label font-mono">Phone</span>
                                                     <span className="contact-value font-mono">{owner.phone}</span>
                                                 </div>
                                                 {owner.email && (
                                                     <div className="contact-row">
-                                                        <span className="contact-label font-mono">EMAIL:</span>
+                                                        <span className="contact-label font-mono">Email</span>
                                                         <span className="contact-value">{owner.email}</span>
                                                     </div>
                                                 )}
                                                 <div className="contact-row">
-                                                    <span className="contact-label font-mono">LIFETIME SPENT:</span>
-                                                    <span className="contact-value font-mono text-yellow" style={{ fontWeight: 700 }}>
+                                                    <span className="contact-label font-mono">Spent</span>
+                                                    <span className="contact-value font-mono is-money">
                                                         {owner.lifetime_spent}
                                                     </span>
                                                 </div>
@@ -464,13 +462,13 @@ export default function OwnersList() {
                                         </div>
 
                                         <div className="owner-card-footer">
-                                            <span className="portal-status font-mono">
+                                            <span className={`portal-status font-mono ${(owner.has_user_account ?? Boolean(owner.user_id)) ? 'is-on' : ''}`}>
                                                 {(owner.has_user_account ?? Boolean(owner.user_id))
-                                                    ? '🔑 Portal Active'
-                                                    : '⚪ No Portal Account'}
+                                                    ? 'Portal active'
+                                                    : 'No portal account'}
                                             </span>
                                             <span className="view-detail-link">
-                                                <span>View Client Profile</span>
+                                                <span>Open</span>
                                                 <ArrowForwardIcon fontSize="inherit" />
                                             </span>
                                         </div>
@@ -490,7 +488,7 @@ export default function OwnersList() {
                             <div className="modal-title-group">
                                 <span className="material-symbols-outlined modal-icon">person_add</span>
                                 <div>
-                                    <h3 className="modal-title">Register Car Owner Account</h3>
+                                    <h3 className="modal-title">Add an owner</h3>
                                     <p className="modal-subtitle">
                                         Creates <code>car_owners</code> profile and customer login account
                                     </p>
@@ -537,7 +535,7 @@ export default function OwnersList() {
                                 )}
 
                                 <div className="form-group grid-full" ref={emailDropdownRef} style={{ position: 'relative' }}>
-                                    <label htmlFor="email">EMAIL ADDRESS (LOGIN) *</label>
+                                    <label htmlFor="email">Email address (login) *</label>
                                     <input
                                         type="email"
                                         id="email"
@@ -587,7 +585,7 @@ export default function OwnersList() {
                                                                 {owner.primary_vehicle && (
                                                                     <>
                                                                         <span>•</span>
-                                                                        <span>🚗 {owner.primary_vehicle}</span>
+                                                                        <span>{owner.primary_vehicle}</span>
                                                                     </>
                                                                 )}
                                                             </div>
@@ -599,7 +597,7 @@ export default function OwnersList() {
                                 </div>
 
                                 <div className="form-group grid-full">
-                                    <label htmlFor="owner_name">CLIENT FULL NAME *</label>
+                                    <label htmlFor="owner_name">Client full name *</label>
                                     <input
                                         type="text"
                                         id="owner_name"
@@ -612,7 +610,7 @@ export default function OwnersList() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="owner_phone">PHONE NUMBER *</label>
+                                    <label htmlFor="owner_phone">Phone number *</label>
                                     <input
                                         type="text"
                                         id="owner_phone"
@@ -626,7 +624,7 @@ export default function OwnersList() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label htmlFor="password">PORTAL PASSWORD *</label>
+                                    <label htmlFor="password">Portal password *</label>
                                     <div className="password-input-wrap">
                                         <input
                                             type={showPassword ? 'text' : 'password'}
@@ -648,7 +646,7 @@ export default function OwnersList() {
                                 </div>
 
                                 <div className="form-group grid-full">
-                                    <label htmlFor="owner_address">BILLING & RESIDENTIAL ADDRESS</label>
+                                    <label htmlFor="owner_address">Billing & residential address</label>
                                     <input
                                         type="text"
                                         id="owner_address"

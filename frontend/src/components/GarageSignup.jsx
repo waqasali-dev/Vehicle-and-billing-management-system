@@ -56,7 +56,7 @@ export default function GarageSignup() {
                     <div><b>02</b><span><strong>Add your first workshop</strong><small>Start with one location and grow later.</small></span></div>
                     <div><b>03</b><span><strong>Make it yours</strong><small>Choose your currency, tax, and working defaults.</small></span></div>
                 </div>
-                <div className="garage-signup-note"><span aria-hidden="true">✦</span> You can change these settings any time.</div>
+                <div className="garage-signup-note"><span aria-hidden="true"></span> You can change these settings any time.</div>
             </aside>
 
             <section className="garage-signup-card" aria-labelledby="garage-signup-title">

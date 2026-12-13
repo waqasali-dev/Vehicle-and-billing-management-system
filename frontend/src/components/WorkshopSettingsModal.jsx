@@ -567,7 +567,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                         </span>
                                         {breaks.length > 0 && (
                                             <span className="settings-section-badge badge-break font-mono">
-                                                ☕ {breaks.length} Break{breaks.length === 1 ? '' : 's'} ({formatDuration(totalBreakMinutes)})
+                                                {breaks.length} Break{breaks.length === 1 ? '' : 's'} ({formatDuration(totalBreakMinutes)})
                                             </span>
                                         )}
                                     </div>
@@ -588,7 +588,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                             onClick={() => handleApplySchedulePreset(preset)}
                                             title={preset.desc}
                                         >
-                                            <span>⚡</span>
+                                            <span></span>
                                             <span>{preset.name}</span>
                                         </button>
                                     ))}
@@ -669,7 +669,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                                 {/* Inter-Shift Break Banner */}
                                                 {matchingBreak && (
                                                     <div className="shift-break-banner">
-                                                        <div className="break-icon-wrap">☕</div>
+                                                        <div className="break-icon-wrap"></div>
                                                         <div className="break-info">
                                                             <div className="break-title font-mono">
                                                                 Workshop Break: {format12Hour(matchingBreak.start)} – {format12Hour(matchingBreak.end)} ({formatDuration(matchingBreak.durationMinutes)} break)
@@ -688,7 +688,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                 {/* Overlap Warning Notice */}
                                 {overlaps.length > 0 && (
                                     <div className="shift-overlap-alert">
-                                        <strong>⚠️ Timing Conflict:</strong> {overlaps[0].message}. Shifts must not overlap.
+                                        <strong>Timing Conflict:</strong> {overlaps[0].message}. Shifts must not overlap.
                                     </div>
                                 )}
 
@@ -758,7 +758,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                                     style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                                                     title={`Break: ${b.start} - ${b.end} (${formatDuration(b.durationMinutes)})`}
                                                 >
-                                                    <span>☕ Break</span>
+                                                    <span>Break</span>
                                                 </div>
                                             );
                                         })}
@@ -928,17 +928,17 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
 
                                 {/* Tax Calculation Live Breakdown */}
                                 <div className="settings-preview-banner" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#5E645D' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)' }}>
                                         <span>Sample Subtotal:</span>
                                         <span className="font-mono">{currencySymbol} {formattedSample}</span>
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#2E5B44' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--accent)' }}>
                                         <span>Calculated VAT ({numTax}%):</span>
                                         <span className="font-mono">{currencySymbol} {sampleTaxAmount}</span>
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, color: '#1D221F', borderTop: '1px solid rgba(29, 34, 31, 0.11)', paddingTop: '4px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, color: 'var(--ink)', borderTop: '1px solid rgba(16, 24, 32, 0.11)', paddingTop: '4px' }}>
                                         <span>Sample Gross Invoice Total:</span>
-                                        <span className="font-mono" style={{ color: '#2E5B44' }}>{currencySymbol} {sampleTotal}</span>
+                                        <span className="font-mono" style={{ color: 'var(--accent)' }}>{currencySymbol} {sampleTotal}</span>
                                     </div>
                                 </div>
 
@@ -968,7 +968,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                         <Inventory2Icon className="settings-section-icon" />
                                         <h4 className="settings-section-title">Inventory Valuation & Selling Strategy</h4>
                                     </div>
-                                    <span className="settings-section-badge font-mono" style={{ color: '#2E5B44', borderColor: 'rgba(46, 91, 68, 0.6)' }}>
+                                    <span className="settings-section-badge font-mono" style={{ color: 'var(--accent)', borderColor: 'rgba(194, 65, 12, 0.6)' }}>
                                         ACTIVE: {valuationMethod.toUpperCase()}
                                     </span>
                                 </div>
@@ -995,7 +995,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                                 </div>
                                             </div>
                                             <div className="valuation-radio">
-                                                {valuationMethod === 'fifo' && <CheckCircleIcon style={{ color: '#129167', fontSize: '18px' }} />}
+                                                {valuationMethod === 'fifo' && <CheckCircleIcon style={{ color: 'var(--success)', fontSize: '18px' }} />}
                                             </div>
                                         </div>
                                         <p className="valuation-card-desc">
@@ -1026,7 +1026,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                                 </div>
                                             </div>
                                             <div className="valuation-radio">
-                                                {valuationMethod === 'lifo' && <CheckCircleIcon style={{ color: '#129167', fontSize: '18px' }} />}
+                                                {valuationMethod === 'lifo' && <CheckCircleIcon style={{ color: 'var(--success)', fontSize: '18px' }} />}
                                             </div>
                                         </div>
                                         <p className="valuation-card-desc">
@@ -1057,7 +1057,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                                 </div>
                                             </div>
                                             <div className="valuation-radio">
-                                                {valuationMethod === 'normal' && <CheckCircleIcon style={{ color: '#129167', fontSize: '18px' }} />}
+                                                {valuationMethod === 'normal' && <CheckCircleIcon style={{ color: 'var(--success)', fontSize: '18px' }} />}
                                             </div>
                                         </div>
                                         <p className="valuation-card-desc">
@@ -1072,7 +1072,7 @@ export default function WorkshopSettingsModal({ isOpen, onClose, onSaved }) {
                                 {/* Live Simulation Callout */}
                                 <div className="valuation-sim-box">
                                     <div className="valuation-sim-head">
-                                        <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#2E5B44' }}>analytics</span>
+                                        <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--accent)' }}>analytics</span>
                                         <strong>How This Affects Repair Orders:</strong>
                                     </div>
                                     <div className="valuation-sim-content">

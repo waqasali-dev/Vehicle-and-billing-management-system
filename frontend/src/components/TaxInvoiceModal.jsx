@@ -311,8 +311,8 @@ Precision Garage Workshop Management System`;
                             >
                                 {copied ? (
                                     <>
-                                        <CheckIcon fontSize="small" style={{ color: '#129167' }} />
-                                        <span style={{ color: '#129167', fontWeight: 700 }}>Copied!</span>
+                                        <CheckIcon fontSize="small" style={{ color: 'var(--success)' }} />
+                                        <span style={{ color: 'var(--success)', fontWeight: 700 }}>Copied!</span>
                                     </>
                                 ) : (
                                     <>
@@ -338,11 +338,11 @@ Precision Garage Workshop Management System`;
                             {isPaid ? (
                                 <div className="toolbar-tax-strip tax-strip-locked">
                                     <div className="tax-strip-label">
-                                        <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#129167' }}>lock</span>
+                                        <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--success)' }}>lock</span>
                                         <span>VAT Tax Rate:</span>
                                     </div>
                                     <div className="tax-locked-chip font-mono">
-                                        🔒 {parseFloat(taxPercentage) || 0}% VAT (LOCKED - SETTLED)
+                                        {parseFloat(taxPercentage) || 0}% VAT (LOCKED - SETTLED)
                                     </div>
                                     <span className="tax-locked-hint">
                                         This invoice has been marked as <strong>PAID</strong>. Tax percentage is locked on settled invoices.
@@ -351,7 +351,7 @@ Precision Garage Workshop Management System`;
                             ) : (
                                 <div className="toolbar-tax-strip">
                                     <div className="tax-strip-label">
-                                        <span className="material-symbols-outlined" style={{ fontSize: '17px', color: '#2E5B44' }}>tune</span>
+                                        <span className="material-symbols-outlined" style={{ fontSize: '17px', color: 'var(--accent)' }}>tune</span>
                                         <span>VAT Tax Rate:</span>
                                     </div>
 
@@ -413,7 +413,7 @@ Precision Garage Workshop Management System`;
                                                 </>
                                             ) : (
                                                 <>
-                                                    <CheckIcon fontSize="small" style={{ color: '#129167' }} />
+                                                    <CheckIcon fontSize="small" style={{ color: 'var(--success)' }} />
                                                     <span>Saved ({savedTaxPercentage}%)</span>
                                                 </>
                                             )}
@@ -426,7 +426,7 @@ Precision Garage Workshop Management System`;
                                         )}
                                         {saveErrorMsg && (
                                             <span className="tax-save-feedback error-feedback">
-                                                ⚠️ {saveErrorMsg}
+                                                {saveErrorMsg}
                                             </span>
                                         )}
                                     </div>
@@ -436,7 +436,7 @@ Precision Garage Workshop Management System`;
                             {/* Customer VAT / TRN Management Strip */}
                             <div className="toolbar-vat-strip">
                                 <div className="vat-strip-label">
-                                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#165EB6' }}>badge</span>
+                                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--info)' }}>badge</span>
                                     <span>Customer VAT / TRN:</span>
                                 </div>
 
@@ -504,7 +504,7 @@ Precision Garage Workshop Management System`;
                                 )}
                                 {vatErrorMsg && (
                                     <span className="tax-save-feedback error-feedback">
-                                        ⚠️ {vatErrorMsg}
+                                        {vatErrorMsg}
                                     </span>
                                 )}
                             </div>

@@ -14,7 +14,7 @@ const types = [
     ['extra_access', 'Extra staff or location access'],
 ];
 const defaultProgram = { name: 'Garage referral program', is_active: true, qualification_rule: 'admin_confirmation', reward_type: 'fixed_service_credit', reward_value: 25, reward_currency: 'USD', reward_description: 'Credit toward the next qualifying service', minimum_invoice: 0, maximum_reward: 25, expires_after_days: 180, reward_referrer: true, reward_referred: false };
-const input = { padding: 10, borderRadius: 8, border: '1px solid #E5E0D7', background: '#F4F1EC', color: '#1D221F', width: '100%', boxSizing: 'border-box' };
+const input = { padding: 10, borderRadius: 8, border: '1px solid var(--line)', background: 'var(--bg-page)', color: 'var(--ink)', width: '100%', boxSizing: 'border-box' };
 
 function ReferralCenter() {
     const { user, isAdmin } = useAuth();
@@ -88,11 +88,11 @@ function ReferralCenter() {
         return `${terms.reward_description || reward.reward_type} · ${terms.reward_value ?? ''} ${terms.reward_currency || ''}`;
     };
     if (loading) return <main style={{ padding: 28 }}>Loading referral details…</main>;
-    return <main style={{ maxWidth: 1120, margin: '24px auto', padding: '0 20px', color: '#1D221F' }}>
+    return <main style={{ maxWidth: 1120, margin: '24px auto', padding: '0 20px', color: 'var(--ink)' }}>
         <h1>{isAdmin ? 'Referral program' : 'My referrals'}</h1>
         <p>Referrals are linked to account IDs inside this garage. An admin confirms both IDs so rewards go to the right customer.</p>
-        {message && <p role="status" style={{ color: '#2E5B44' }}>{message}</p>}{error && <p role="alert" style={{ color: '#B61616' }}>{error}</p>}
-        {myData && <section style={{ padding: 18, border: '1px solid #E5E0D7', borderRadius: 12, background: '#FFFFFF' }}>
+        {message && <p role="status" style={{ color: 'var(--accent)' }}>{message}</p>}{error && <p role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+        {myData && <section style={{ padding: 18, border: '1px solid var(--line)', borderRadius: 12, background: '#FFFFFF' }}>
             <h2 style={{ marginTop: 0 }}>Your referral details</h2>
             <p>Your user ID: <strong>{myData.user_id || user?.user_id}</strong></p>
             {myData.referral_code && <><p>Your referral code: <strong>{myData.referral_code}</strong></p>
@@ -101,10 +101,10 @@ function ReferralCenter() {
             {user?.role === 'car_owner' && <form onSubmit={claimCode} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}><input style={{ ...input, maxWidth: 260 }} placeholder="Referral code" value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} required /><button style={{ padding: 10, borderRadius: 8 }}>Claim a referral code</button></form>}
             {myData.referrals?.length > 0 ? <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><thead><tr><th align="left">Referral</th><th align="left">Status</th><th align="left">Added</th></tr></thead><tbody>{myData.referrals.map((r) => <tr key={r.referral_id}><td style={{ padding: 8 }}>{r.referrer_name} → {r.referred_name}</td><td>{r.status}</td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div> : <p>No referral has been recorded for your account yet.</p>}
             <h3>Reward history</h3>
-            {myData.rewards?.length ? myData.rewards.map((r) => <div key={r.reward_id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #E5E0D7' }}><span>{fmtReward(r)} — <strong>{r.status}</strong></span>{isAdmin && r.status === 'available' && <><input style={{ ...input, width: 180 }} placeholder="Pending invoice ID" value={redeem[r.reward_id] || ''} onChange={(e) => setRedeem((x) => ({ ...x, [r.reward_id]: e.target.value }))} /><button onClick={() => redeemReward(r.reward_id)}>Apply to invoice</button></>}</div>) : <p>No rewards are available yet.</p>}
+            {myData.rewards?.length ? myData.rewards.map((r) => <div key={r.reward_id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid var(--line)' }}><span>{fmtReward(r)} — <strong>{r.status}</strong></span>{isAdmin && r.status === 'available' && <><input style={{ ...input, width: 180 }} placeholder="Pending invoice ID" value={redeem[r.reward_id] || ''} onChange={(e) => setRedeem((x) => ({ ...x, [r.reward_id]: e.target.value }))} /><button onClick={() => redeemReward(r.reward_id)}>Apply to invoice</button></>}</div>) : <p>No rewards are available yet.</p>}
         </section>}
         {isAdmin && <>
-            <form onSubmit={saveProgram} style={{ marginTop: 20, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14, border: '1px solid #E5E0D7', borderRadius: 12, background: '#FFFFFF' }}>
+            <form onSubmit={saveProgram} style={{ marginTop: 20, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14, border: '1px solid var(--line)', borderRadius: 12, background: '#FFFFFF' }}>
                 <h2 style={{ gridColumn: '1/-1', margin: 0 }}>Choose the reward and when it is earned</h2>
                 <label style={{ gridColumn: '1/-1' }}>Program name<input style={{ ...input, marginTop: 6 }} value={program.name} onChange={(e) => update('name', e.target.value)} /></label>
                 <label>Reward<select style={input} value={program.reward_type} onChange={(e) => update('reward_type', e.target.value)}>{types.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -118,16 +118,16 @@ function ReferralCenter() {
                 <label><input type="checkbox" checked={program.is_active} onChange={(e) => update('is_active', e.target.checked)} /> Program enabled</label>
                 <label><input type="checkbox" checked={program.reward_referrer} onChange={(e) => update('reward_referrer', e.target.checked)} /> Reward the referring user</label>
                 <label><input type="checkbox" checked={program.reward_referred} onChange={(e) => update('reward_referred', e.target.checked)} /> Reward the new customer too</label>
-                <button className="plain-primary" style={{ gridColumn: '1/-1', padding: 12, borderRadius: 8, background: '#2E5B44', fontWeight: 700 }}>Save referral reward settings</button>
+                <button className="plain-primary" style={{ gridColumn: '1/-1', padding: 12, borderRadius: 8, background: 'var(--accent)', fontWeight: 700 }}>Save referral reward settings</button>
             </form>
-            <form onSubmit={confirmReferral} style={{ marginTop: 20, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 14, border: '1px solid #E5E0D7', borderRadius: 12, background: '#FFFFFF' }}>
+            <form onSubmit={confirmReferral} style={{ marginTop: 20, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 14, border: '1px solid var(--line)', borderRadius: 12, background: '#FFFFFF' }}>
                 <h2 style={{ gridColumn: '1/-1', margin: 0 }}>Confirm who referred a customer</h2>
                 <label>Referring user ID<input style={input} type="number" min="1" value={claim.referrer_user_id} onChange={(e) => setClaim((c) => ({ ...c, referrer_user_id: e.target.value }))} required /></label>
                 <label>Referred customer user ID<input style={input} type="number" min="1" value={claim.referred_user_id} onChange={(e) => setClaim((c) => ({ ...c, referred_user_id: e.target.value }))} required /></label>
                 <label>Note (optional)<input style={input} maxLength={500} value={claim.note} onChange={(e) => setClaim((c) => ({ ...c, note: e.target.value }))} /></label>
                 <button style={{ padding: 12, borderRadius: 8 }}>Confirm referral</button>
             </form>
-            <section style={{ marginTop: 20, padding: 20, border: '1px solid #E5E0D7', borderRadius: 12, background: '#FFFFFF' }}>
+            <section style={{ marginTop: 20, padding: 20, border: '1px solid var(--line)', borderRadius: 12, background: '#FFFFFF' }}>
                 <h2 style={{ marginTop: 0 }}>Garage referral history</h2>
                 {referrals.length ? <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><thead><tr><th align="left">Referrer</th><th align="left">New customer</th><th align="left">Account IDs</th><th align="left">Status</th><th align="left">Added</th></tr></thead><tbody>{referrals.map((r) => <tr key={r.referral_id}><td style={{ padding: 9 }}>{r.referrer_name}</td><td>{r.referred_name}</td><td>{r.referrer_user_id} → {r.referred_user_id}</td><td>{r.status} · {r.rewards_issued} reward(s)</td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div> : <p>No referrals recorded yet.</p>}
             </section>

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config/api';
 import './css/CompanySettings.css';
 
-const emptyCompany = { display_name: '', legal_name: '', country_code: '', support_email: '', support_phone: '', website: '', tax_identifier: '', brand_color: '#337035' };
+const emptyCompany = { display_name: '', legal_name: '', country_code: '', support_email: '', support_phone: '', website: '', tax_identifier: '', brand_color: 'var(--success)' };
 const emptyLocation = { location_name: '', address: '', phone: '', timezone: 'Asia/Karachi', booking_email: '' };
 
 export default function CompanySettings() {
@@ -113,10 +113,10 @@ export default function CompanySettings() {
                 <span className="company-settings-owner">{user?.email}</span>
             </header>
             <main className="company-settings-content">
-                <section className="company-settings-intro"><div><span className="company-settings-eyebrow">BRAND & WORKSHOP CONTROL</span><h2>Make each garage feel like its own business.</h2><p>Choose one of your garages to manage its public company details, brand, logo, and workshop locations.</p></div><div className="company-settings-intro-icon">✦</div></section>
+                <section className="company-settings-intro"><div><span className="company-settings-eyebrow">BRAND & WORKSHOP CONTROL</span><h2>Make each garage feel like its own business.</h2><p>Choose one of your garages to manage its public company details, brand, logo, and workshop locations.</p></div><div className="company-settings-intro-icon"></div></section>
                 {message && <div className="company-settings-notice" role="status">{message}</div>}
                 {error && <div className="company-settings-alert" role="alert">{error}</div>}
-                <section className="company-settings-picker"><label htmlFor="company-settings-garage">GARAGE TO CONFIGURE</label><select id="company-settings-garage" value={companyId} disabled={loading || garages.length === 0} onChange={(event) => { setCompanyId(event.target.value); setMessage(''); setError(''); }}><option value="">{loading ? 'Loading garages…' : 'Choose a garage'}</option>{garages.map((garage) => <option key={garage.company_id} value={garage.company_id}>{garage.display_name} · Garage #{garage.company_id}</option>)}</select><small>Changes on this page apply only to the selected garage.</small></section>
+                <section className="company-settings-picker"><label htmlFor="company-settings-garage">Garage to configure</label><select id="company-settings-garage" value={companyId} disabled={loading || garages.length === 0} onChange={(event) => { setCompanyId(event.target.value); setMessage(''); setError(''); }}><option value="">{loading ? 'Loading garages…' : 'Choose a garage'}</option>{garages.map((garage) => <option key={garage.company_id} value={garage.company_id}>{garage.display_name} · Garage #{garage.company_id}</option>)}</select><small>Changes on this page apply only to the selected garage.</small></section>
                 {!loading && !selectedGarage && <div className="company-settings-empty">No garage is available in your portfolio yet. Create a garage first, then return here to set its company profile.</div>}
                 {loading && selectedGarage && <div className="company-settings-empty">Loading settings for {selectedGarage.display_name}…</div>}
                 {selectedGarage && !loading && <>
@@ -124,7 +124,7 @@ export default function CompanySettings() {
                         <div className="company-settings-card-heading"><div><span>COMPANY PROFILE · #{companyId}</span><h2>Business identity</h2><p>These details appear on your garage workspace and customer-facing documents.</p></div><span className="company-settings-status">{company.status}</span></div>
                         <div className="company-settings-form-grid">
                             {field('display_name','Brand / trading name','text','Your garage name')}{field('legal_name','Legal company name','text','Registered legal name')}{field('country_code','Country code','text','PK')}{field('support_email','Support email','email','help@yourgarage.com')}{field('support_phone','Business phone','tel','Phone number')}{field('website','Website','url','https://')}{field('tax_identifier','Tax / registration ID','text','Optional registration number')}
-                            <label className="company-settings-field"><span>Brand color</span><div className="company-settings-color"><input type="color" value={company.brand_color || '#337035'} onChange={(event) => setCompany((current) => ({ ...current, brand_color: event.target.value }))} /><code>{company.brand_color || '#337035'}</code></div></label>
+                            <label className="company-settings-field"><span>Brand color</span><div className="company-settings-color"><input type="color" value={company.brand_color || 'var(--success)'} onChange={(event) => setCompany((current) => ({ ...current, brand_color: event.target.value }))} /><code>{company.brand_color || 'var(--success)'}</code></div></label>
                         </div>
                         <div className="company-settings-actions"><span>Changes apply only to Garage #{companyId}.</span><button type="submit" disabled={saving || loading}>{saving ? 'Saving…' : 'Save company profile'}</button></div>
                     </form>

@@ -11,19 +11,19 @@ import { API_BASE_URL } from '../config/api';
 const getStatusBadgeInfo = (status) => {
     switch (status) {
         case 'received':
-            return { label: 'RECEIVED', type: 'warning', icon: 'pending_actions' };
+            return { label: 'Received', type: 'received', icon: 'pending_actions' };
         case 'scheduled':
-            return { label: 'SCHEDULED', type: 'scheduled', icon: 'calendar_month' };
+            return { label: 'Scheduled', type: 'scheduled', icon: 'calendar_month' };
         case 'diagnosed':
-            return { label: 'DIAGNOSED', type: 'neutral', icon: 'handyman' };
+            return { label: 'Diagnosed', type: 'neutral', icon: 'handyman' };
         case 'in_progress':
-            return { label: 'IN PROGRESS', type: 'progress', icon: 'build' };
+            return { label: 'In progress', type: 'progress', icon: 'build' };
         case 'ready':
-            return { label: 'READY FOR PICKUP', type: 'info', icon: 'task_alt' };
+            return { label: 'Ready', type: 'ready', icon: 'task_alt' };
         case 'completed':
-            return { label: 'COMPLETED (PICKED UP)', type: 'success', icon: 'check_circle' };
+            return { label: 'Completed', type: 'success', icon: 'check_circle' };
         case 'cancelled':
-            return { label: 'CANCELLED', type: 'error', icon: 'cancel' };
+            return { label: 'Cancelled', type: 'error', icon: 'cancel' };
         default:
             return { label: (status || 'UNKNOWN').toUpperCase(), type: 'neutral', icon: 'schedule' };
     }
@@ -125,7 +125,7 @@ export default function WorkOrders() {
                 return;
             }
 
-            showNotification(`🗑️ Work order [${deleteTarget.work_order_id}] was deleted successfully!`, 'success');
+            showNotification(`Work order [${deleteTarget.work_order_id}] was deleted successfully!`, 'success');
             setDeleteTarget(null);
             fetchWorkOrders();
         } catch (err) {
@@ -203,7 +203,7 @@ export default function WorkOrders() {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-        showNotification(`📥 Exported ${filteredOrders.length} orders to CSV successfully!`, 'success');
+        showNotification(`Exported ${filteredOrders.length} orders to CSV successfully!`, 'success');
     };
 
     return (
@@ -258,8 +258,9 @@ export default function WorkOrders() {
                         {/* Page Title & Action Buttons */}
                         <div className="page-header">
                             <div>
-                                <h2 className="page-title">Active Work Orders</h2>
-                                <p className="page-subtitle">Manage and track live in-progress vehicle repairs and bill of materials.</p>
+                                <span className="page-eyebrow">Shop floor</span>
+                                <h1 className="page-title">Work orders</h1>
+                                <p className="page-subtitle">Every job from check-in to pickup. Pick a stage to narrow the list.</p>
                             </div>
 
                             <div className="action-buttons">
@@ -273,7 +274,7 @@ export default function WorkOrders() {
                                 </button>
                                 <Link to="/intake" className="primary-btn" style={{ textDecoration: 'none' }}>
                                     <span className="material-symbols-outlined">add</span>
-                                    <span>New Vehicle Intake</span>
+                                    <span>Check in vehicle</span>
                                 </Link>
                             </div>
                         </div>
@@ -283,18 +284,18 @@ export default function WorkOrders() {
                             <div className="pipeline-header">
                                 <span className="pipeline-title">
                                     <span className="material-symbols-outlined">timeline</span>
-                                    <span>Workshop Repair Lifecycle Flow</span>
+                                    <span>Job stages</span>
                                 </span>
-                                <span className="pipeline-hint">Click any stage to isolate queue</span>
+                                <span className="pipeline-hint">Select a stage to filter</span>
                             </div>
                             <div className="pipeline-steps-grid">
                                 {[
-                                    { key: 'received', step: '01', label: 'Received', icon: 'pending_actions', count: receivedCount, color: '#1685B6' },
-                                    { key: 'scheduled', step: '02', label: 'Scheduled', icon: 'calendar_month', count: scheduledCount, color: '#1D8660' },
-                                    { key: 'diagnosed', step: '03', label: 'Diagnosed', icon: 'handyman', count: diagnosedCount, color: '#2744A5' },
-                                    { key: 'in_progress', step: '04', label: 'In Progress', icon: 'build', count: inProgressCount, color: '#967113' },
-                                    { key: 'ready', step: '05', label: 'Ready for Pickup', icon: 'task_alt', count: readyPickupCount, color: '#23A998' },
-                                    { key: 'completed', step: '06', label: 'Completed', icon: 'check_circle', count: completedCount, color: '#129167' },
+                                    { key: 'received', step: '01', label: 'Received', icon: 'pending_actions', count: receivedCount, color: 'var(--info)' },
+                                    { key: 'scheduled', step: '02', label: 'Scheduled', icon: 'calendar_month', count: scheduledCount, color: 'var(--success)' },
+                                    { key: 'diagnosed', step: '03', label: 'Diagnosed', icon: 'handyman', count: diagnosedCount, color: 'var(--info)' },
+                                    { key: 'in_progress', step: '04', label: 'In progress', icon: 'build', count: inProgressCount, color: 'var(--warning)' },
+                                    { key: 'ready', step: '05', label: 'Ready', icon: 'task_alt', count: readyPickupCount, color: 'var(--success)' },
+                                    { key: 'completed', step: '06', label: 'Completed', icon: 'check_circle', count: completedCount, color: 'var(--success)' },
                                 ].map((s) => (
                                     <div
                                         key={s.key}
@@ -330,7 +331,7 @@ export default function WorkOrders() {
                                     <span className="material-symbols-outlined">search</span>
                                     <input
                                         type="text"
-                                        placeholder="Filter this view..."
+                                        placeholder="Filter this list"
                                         value={filterTerm}
                                         onChange={(e) => setFilterTerm(e.target.value)}
                                     />
@@ -355,21 +356,21 @@ export default function WorkOrders() {
                                 <table className="orders-table">
                                     <thead>
                                         <tr>
-                                            <th>WO #</th>
+                                            <th>Order</th>
                                             <th>Vehicle</th>
                                             <th>Owner</th>
                                             <th>Status</th>
-                                            <th>Lead Tech</th>
+                                            <th>Technician</th>
                                             <th>Bay</th>
-                                            <th>Total Cost ({currency?.code || currency?.symbol || '$'})</th>
-                                            <th>Date In</th>
-                                            <th className="text-right">Action</th>
+                                            <th className="text-right">Total ({currency?.code || currency?.symbol || '$'})</th>
+                                            <th>Checked in</th>
+                                            <th className="text-right"><span className="sr-only">Actions</span></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {isLoading ? (
                                             <tr>
-                                                <td colSpan="9" style={{ padding: '36px 16px', background: 'transparent' }}>
+                                                <td colSpan="9" className="loading-cell">
                                                     <StyledLoading
                                                         variant="table"
                                                         size="sm"
@@ -383,7 +384,7 @@ export default function WorkOrders() {
                                         ) : filteredOrders.length === 0 ? (
                                             <tr>
                                                 <td colSpan="9" className="empty-table-state">
-                                                    No work orders found matching the criteria. Click <Link to="/intake" style={{ color: 'var(--accent-yellow)', fontWeight: 700 }}>"New Vehicle Intake"</Link> to create one.
+                                                    No work orders match this view. <Link to="/intake">Check in a vehicle</Link> to open one.
                                                 </td>
                                             </tr>
                                         ) : (
@@ -442,7 +443,7 @@ export default function WorkOrders() {
                                                             >
                                                                 <div className="avatar-circle">{getInitials(order.owner_name)}</div>
                                                                 <span>
-                                                                    {order.owner_name} {order.owner_is_vip && <span style={{ color: 'var(--accent-yellow)' }}>★</span>}
+                                                                    {order.owner_name} {order.owner_is_vip && <span className="vip-star" title="VIP customer">★</span>}
                                                                 </span>
                                                             </div>
                                                         </td>
@@ -459,20 +460,20 @@ export default function WorkOrders() {
                                                         </td>
                                                         <td className="text-muted">
                                                             {order.assigned_staff_name || (
-                                                                <span style={{ fontStyle: 'italic', opacity: 0.6 }}>Unassigned</span>
+                                                                <span className="cell-unassigned">Unassigned</span>
                                                             )}
                                                         </td>
-                                                        <td className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                                        <td className="font-mono cell-bay">
                                                             {order.bay_assigned || '--'}
                                                         </td>
-                                                        <td className="font-mono" style={{ color: 'var(--accent-yellow)', fontWeight: 700 }}>
+                                                        <td className="font-mono cell-money">
                                                             {formatCurrency(resolveOrderAmount(order))}
                                                         </td>
-                                                        <td className="text-muted font-mono" style={{ fontSize: '11px' }}>
+                                                        <td className="font-mono cell-date">
                                                             {formattedDate}
                                                         </td>
                                                         <td className="text-right">
-                                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
+                                                            <div className="row-actions">
                                                                 {(order.status === 'received' || order.status === 'diagnosed') && (
                                                                     <button
                                                                         type="button"
@@ -481,30 +482,9 @@ export default function WorkOrders() {
                                                                             e.stopPropagation();
                                                                             setDeleteTarget(order);
                                                                         }}
-                                                                        style={{
-                                                                            background: 'none',
-                                                                            border: '1px solid rgba(204, 25, 25, 0.42)',
-                                                                            color: '#B61616',
-                                                                            width: '32px',
-                                                                            height: '32px',
-                                                                            borderRadius: '6px',
-                                                                            display: 'inline-flex',
-                                                                            alignItems: 'center',
-                                                                            justifyContent: 'center',
-                                                                            cursor: 'pointer',
-                                                                            transition: 'all 0.2s ease',
-                                                                            backgroundColor: 'rgba(227, 28, 28, 0.072)',
-                                                                        }}
-                                                                        onMouseEnter={(e) => {
-                                                                            e.currentTarget.style.backgroundColor = 'rgba(180, 35, 24, 0.16)';
-                                                                            e.currentTarget.style.borderColor = '#B42318';
-                                                                        }}
-                                                                        onMouseLeave={(e) => {
-                                                                            e.currentTarget.style.backgroundColor = 'rgba(227, 28, 28, 0.072)';
-                                                                            e.currentTarget.style.borderColor = 'rgba(180, 35, 24, 0.35)';
-                                                                        }}
+                                                                        className="row-delete-btn"
                                                                     >
-                                                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
+                                                                        <span className="material-symbols-outlined">delete</span>
                                                                     </button>
                                                                 )}
 
@@ -541,139 +521,31 @@ export default function WorkOrders() {
 
             {/* Modal Overlay: Delete Work Order Confirmation */}
             {deleteTarget && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        backgroundColor: 'rgba(22, 26, 23, 0.42)',
-                        backdropFilter: 'blur(8px)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        zIndex: 9999,
-                        padding: '16px',
-                    }}
-                    onClick={() => !isDeleting && setDeleteTarget(null)}
-                >
-                    <div
-                        style={{
-                            backgroundColor: 'var(--bg-olive-card, #FFFFFF)',
-                            border: '1px solid rgba(204, 25, 25, 0.48)',
-                            borderRadius: '12px',
-                            maxWidth: '480px',
-                            width: '100%',
-                            padding: '24px',
-                            boxShadow: '0 20px 40px rgba(29, 34, 31, 0.14)',
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-                            <div
-                                style={{
-                                    width: '40px',
-                                    height: '40px',
-                                    borderRadius: '8px',
-                                    backgroundColor: 'rgba(227, 28, 28, 0.135)',
-                                    color: '#B61616',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                }}
-                            >
-                                <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>warning</span>
-                            </div>
-                            <div>
-                                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-main, #1D221F)' }}>
-                                    Delete Work Order
-                                </h3>
-                                <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted, #5E645D)' }}>
-                                    Confirm complete removal from workshop queue
-                                </p>
+                <div className="modal-overlay" onClick={() => !isDeleting && setDeleteTarget(null)}>
+                    <div className="modal-content confirm-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="wo-delete-title">
+                        <div className="modal-header">
+                            <div className="modal-title-group">
+                                <span className="modal-icon is-danger"><span className="material-symbols-outlined">delete</span></span>
+                                <div>
+                                    <h3 className="modal-title" id="wo-delete-title">Delete this work order?</h3>
+                                    <p className="modal-subtitle">It will be removed from the workshop queue.</p>
+                                </div>
                             </div>
                         </div>
-
-                        <div
-                            style={{
-                                backgroundColor: 'rgba(255, 255, 255, 0.86)',
-                                border: '1px solid rgba(46, 91, 68, 0.225)',
-                                borderRadius: '8px',
-                                padding: '14px',
-                                marginBottom: '16px',
-                            }}
-                        >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Work Order ID:</span>
-                                <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-yellow)' }}>{deleteTarget.work_order_id}</strong>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Vehicle:</span>
-                                <strong>{deleteTarget.year} {deleteTarget.make} {deleteTarget.model}</strong>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Owner:</span>
-                                <span>{deleteTarget.owner_name}</span>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Current Phase:</span>
-                                <span
-                                    style={{
-                                        textTransform: 'uppercase',
-                                        fontSize: '11px',
-                                        fontWeight: 700,
-                                        color: '#1685B6',
-                                        backgroundColor: 'rgba(28, 166, 227, 0.108)',
-                                        padding: '2px 8px',
-                                        borderRadius: '4px',
-                                    }}
-                                >
-                                    {deleteTarget.status}
-                                </span>
-                            </div>
+                        <div className="modal-body">
+                            <dl className="confirm-facts">
+                                <dt>Order</dt><dd className="font-mono">{deleteTarget.work_order_id}</dd>
+                                <dt>Vehicle</dt><dd>{deleteTarget.year} {deleteTarget.make} {deleteTarget.model}</dd>
+                                <dt>Owner</dt><dd>{deleteTarget.owner_name}</dd>
+                                <dt>Stage</dt><dd><span className={`badge ${deleteTarget.status}`}>{String(deleteTarget.status || '').replace('_', ' ')}</span></dd>
+                            </dl>
+                            <p className="confirm-note">Parts allocated to this job go back into inventory stock.</p>
                         </div>
-
-                        <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.5', margin: '0 0 20px 0' }}>
-                            Are you sure you want to delete this work order? Any allocated parts will be automatically returned back to inventory stock.
-                        </p>
-
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                            <button
-                                type="button"
-                                onClick={() => setDeleteTarget(null)}
-                                disabled={isDeleting}
-                                style={{
-                                    height: '38px',
-                                    padding: '0 16px',
-                                    backgroundColor: 'transparent',
-                                    border: '1px solid var(--border-glass, rgba(46, 91, 68, 0.225))',
-                                    color: 'var(--text-muted)',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '13px',
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmDelete}
-                                disabled={isDeleting}
-                                style={{
-                                    height: '38px',
-                                    padding: '0 18px',
-                                    backgroundColor: '#992424',
-                                    border: 'none',
-                                    color: '#FFFFFF',
-                                    borderRadius: '6px',
-                                    fontWeight: 700,
-                                    cursor: 'pointer',
-                                    fontSize: '13px',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                }}
-                            >
-                                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
-                                {isDeleting ? 'Deleting...' : 'Delete Work Order'}
+                        <div className="modal-footer-actions">
+                            <button type="button" className="btn-modal-cancel" onClick={() => setDeleteTarget(null)} disabled={isDeleting}>Cancel</button>
+                            <button type="button" className="danger-btn is-solid" onClick={handleConfirmDelete} disabled={isDeleting}>
+                                <span className="material-symbols-outlined">delete</span>
+                                {isDeleting ? 'Deleting' : 'Delete work order'}
                             </button>
                         </div>
                     </div>

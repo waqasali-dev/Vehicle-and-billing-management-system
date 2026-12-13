@@ -155,7 +155,7 @@ export default function OwnerDetail() {
                         >
                             <MenuIcon fontSize="small" />
                         </button>
-                        <h2 className="header-title">Client & Vehicle Portfolio</h2>
+                        <h2 className="header-title">Owner profile</h2>
                     </div>
 
                     <div className="header-actions">
@@ -179,12 +179,12 @@ export default function OwnerDetail() {
                         <div className="desktop-context-bar">
                             <Link to="/owners" className="back-link">
                                 <ArrowBackIcon fontSize="small" />
-                                <span>Back to Owners Directory</span>
+                                <span>All owners</span>
                             </Link>
 
                             <Link to="/intake" className="primary-btn" style={{ textDecoration: 'none' }}>
                                 <AddIcon fontSize="small" />
-                                <span>New Vehicle Intake</span>
+                                <span>Check in a vehicle</span>
                             </Link>
                         </div>
 
@@ -206,9 +206,9 @@ export default function OwnerDetail() {
                                             <span className="badge-tier">{owner.tier}</span>
                                             <span>• Member Since {owner.joinedDate}</span>
                                             {(owner.has_user_account ?? Boolean(owner.user_id)) ? (
-                                                <span className="account-tag tag-active">Portal Account Active</span>
+                                                <span className="account-tag tag-active">Portal active</span>
                                             ) : (
-                                                <span className="account-tag tag-none">No Portal Login</span>
+                                                <span className="account-tag tag-none">No portal login</span>
                                             )}
                                         </p>
                                     </div>
@@ -220,7 +220,7 @@ export default function OwnerDetail() {
                                             <PhoneIcon fontSize="small" />
                                         </div>
                                         <div className="contact-text-stack">
-                                            <span className="item-label">PHONE:</span>
+                                            <span className="item-label">Phone</span>
                                             <span className="item-value font-mono">{owner.phone_number || 'None'}</span>
                                         </div>
                                     </div>
@@ -230,18 +230,18 @@ export default function OwnerDetail() {
                                             <EmailIcon fontSize="small" />
                                         </div>
                                         <div className="contact-text-stack">
-                                            <span className="item-label">EMAIL ADDRESS:</span>
+                                            <span className="item-label">Email</span>
                                             <span className="item-value font-mono">{owner.email_address || 'None'}</span>
                                         </div>
                                     </div>
 
                                     <div className="contact-detail-item">
                                         <div className="icon-box">
-                                            <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#165EB6' }}>badge</span>
+                                            <span className="material-symbols-outlined">badge</span>
                                         </div>
                                         <div className="contact-text-stack">
-                                            <span className="item-label">VAT / TRN NUMBER:</span>
-                                            <span className="item-value font-mono" style={{ color: owner.vat_number ? '#165EB6' : 'inherit' }}>
+                                            <span className="item-label">VAT / TRN</span>
+                                            <span className="item-value font-mono">
                                                 {owner.vat_number || 'Not Registered'}
                                             </span>
                                         </div>
@@ -252,7 +252,7 @@ export default function OwnerDetail() {
                                             <LocationOnIcon fontSize="small" />
                                         </div>
                                         <div className="contact-text-stack">
-                                            <span className="item-label">BILLING ADDRESS:</span>
+                                            <span className="item-label">Billing address</span>
                                             <span className="item-value">{owner.billing_address || 'No billing address on file'}</span>
                                         </div>
                                     </div>
@@ -261,7 +261,7 @@ export default function OwnerDetail() {
 
                             {/* Financial Summary Metric */}
                             <div className="profile-lifetime-box">
-                                <span className="lifetime-label">LIFETIME SERVICE SPENT</span>
+                                <span className="lifetime-label">Lifetime spend</span>
                                 <span className="lifetime-value font-mono text-yellow">{owner.lifetimeValue}</span>
                                 <span className="lifetime-sub">Across {workOrders.length} service orders</span>
                             </div>
@@ -275,7 +275,7 @@ export default function OwnerDetail() {
                                     <div className="section-header">
                                         <div className="section-title-wrap">
                                             <DirectionsCarIcon className="section-icon" />
-                                            <h3>Registered Vehicles ({vehicles.length})</h3>
+                                            <h3>Vehicles ({vehicles.length})</h3>
                                         </div>
                                         <Link to="/intake" className="small-action-link">
                                             + Intake New Vehicle
@@ -337,7 +337,7 @@ export default function OwnerDetail() {
                                     <div className="section-header">
                                         <div className="section-title-wrap">
                                             <BuildIcon className="section-icon" />
-                                            <h3>Work Order History ({workOrders.length})</h3>
+                                            <h3>Service history ({workOrders.length})</h3>
                                         </div>
                                     </div>
 
@@ -363,7 +363,7 @@ export default function OwnerDetail() {
                                                         className="owner-wo-item"
                                                         onClick={() => navigate(`/work-orders/${wo.work_order_id}`)}
                                                     >
-                                                        <div className="wo-item-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                        <div className="wo-item-left">
                                                             <VehicleVisual
                                                                 type={wo.vehicle_type}
                                                                 make={wo.make}

@@ -565,7 +565,7 @@ export default function WorkOrderExecution() {
                 }),
             });
             if (res.ok) {
-                showNotification('📸 Inspection photo attached successfully!', 'success');
+                showNotification('Inspection photo attached successfully!', 'success');
                 handleCloseMediaModal();
                 fetchOrderDetails();
             } else {
@@ -592,7 +592,7 @@ export default function WorkOrderExecution() {
                 method: 'DELETE',
             });
             if (res.ok) {
-                showNotification('🗑️ Inspection photo removed successfully', 'info');
+                showNotification('Inspection photo removed successfully', 'info');
                 setDeleteMediaTarget(null);
                 if (activeLightboxMedia?.media_id === deleteMediaTarget.media_id) {
                     setActiveLightboxMedia(null);
@@ -708,15 +708,15 @@ export default function WorkOrderExecution() {
                         {/* Interactive Status Pipeline Stepper */}
                         <div className="pipeline-stepper-card">
                             <div className="stepper-title-row">
-                                <span className="stepper-tag" style={{ color: order.status === 'completed' ? '#1D8660' : order.status === 'cancelled' ? '#B61616' : undefined, fontWeight: (order.status === 'completed' || order.status === 'cancelled') ? 700 : undefined }}>
+                                <span className="stepper-tag" style={{ color: order.status === 'completed' ? 'var(--success)' : order.status === 'cancelled' ? 'var(--danger)' : undefined, fontWeight: (order.status === 'completed' || order.status === 'cancelled') ? 700 : undefined }}>
                                     {order.status === 'completed'
-                                        ? '🔒 CAR PICKED UP — STATUS PERMANENTLY LOCKED'
+                                        ? 'CAR PICKED UP — STATUS PERMANENTLY LOCKED'
                                         : order.status === 'cancelled'
-                                          ? '🚫 WORK ORDER CANCELLED — EDITS LOCKED'
+                                          ? 'WORK ORDER CANCELLED — EDITS LOCKED'
                                           : 'WORK ORDER REPAIR LIFECYCLE'}
                                 </span>
                                 <span className="current-status-text">
-                                    CURRENT STAGE: <strong style={{ color: order.status === 'completed' ? '#1D8660' : order.status === 'cancelled' ? '#B61616' : undefined }}>{(order.status || 'received').toUpperCase()}</strong>
+                                    CURRENT STAGE: <strong style={{ color: order.status === 'completed' ? 'var(--success)' : order.status === 'cancelled' ? 'var(--danger)' : undefined }}>{(order.status || 'received').toUpperCase()}</strong>
                                 </span>
                             </div>
 
@@ -842,7 +842,7 @@ export default function WorkOrderExecution() {
 
                                     <div className="form-stack">
                                         <div className="form-group">
-                                            <label>ASSIGNED REPAIR BAY</label>
+                                            <label>Assigned repair bay</label>
                                             <select
                                                 value={assignmentData.bay_assigned}
                                                 onChange={(e) => setAssignmentData({ ...assignmentData, bay_assigned: e.target.value })}
@@ -865,7 +865,7 @@ export default function WorkOrderExecution() {
                                         </div>
 
                                         <div className="form-group">
-                                            <label>LEAD TECHNICIAN</label>
+                                            <label>Lead technician</label>
                                             <select
                                                 value={assignmentData.assigned_staff_id}
                                                 onChange={(e) => setAssignmentData({ ...assignmentData, assigned_staff_id: e.target.value })}
@@ -882,7 +882,7 @@ export default function WorkOrderExecution() {
                                         </div>
 
                                         <div className="form-group">
-                                            <label>INITIAL OBSERVATIONS / CONCERNS</label>
+                                            <label>Initial observations / concerns</label>
                                             <textarea
                                                 rows={3}
                                                 value={assignmentData.initial_observations}
@@ -1010,7 +1010,7 @@ export default function WorkOrderExecution() {
                                             <AddPhotoAlternateIcon className="card-icon" />
                                             <h3>Inspection Media & Vehicle Photos</h3>
                                             {order.media && order.media.length > 0 && (
-                                                <span className="count-pill font-mono" style={{ backgroundColor: 'rgba(46, 91, 68, 0.128)', color: 'var(--accent-yellow)', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700 }}>
+                                                <span className="count-pill font-mono" style={{ backgroundColor: 'rgba(194, 65, 12, 0.128)', color: 'var(--accent-yellow)', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700 }}>
                                                     {order.media.length}
                                                 </span>
                                             )}
@@ -1145,7 +1145,7 @@ export default function WorkOrderExecution() {
                                                                 <h4 className="task-heading">{task.task_title}</h4>
                                                             </div>
                                                             {task.bay_assigned && (
-                                                                <span className="bay-badge font-mono">📍 {task.bay_assigned}</span>
+                                                                <span className="bay-badge font-mono">Bay {task.bay_assigned}</span>
                                                             )}
                                                         </div>
 
@@ -1220,14 +1220,14 @@ export default function WorkOrderExecution() {
                             {itemType === 'part' && (
                                 <div className="form-group">
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                        <label style={{ margin: 0 }}>SELECT FROM INVENTORY</label>
-                                        <span style={{ fontSize: '11px', color: '#5E645D' }}>
+                                        <label style={{ margin: 0 }}>Select from inventory</label>
+                                        <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
                                             {inventoryItems.length} items available
                                         </span>
                                     </div>
                                     <input
                                         type="text"
-                                        placeholder="🔍 Filter parts by name or SKU..."
+                                        placeholder="Filter parts by name or SKU..."
                                         value={partSearchQuery}
                                         onChange={(e) => setPartSearchQuery(e.target.value)}
                                         className="exec-input"
@@ -1247,7 +1247,7 @@ export default function WorkOrderExecution() {
                                             })
                                             .map((inv) => {
                                                 const stock = parseInt(inv.stock_quantity ?? inv.stock, 10) || 0;
-                                                const stockBadge = stock <= 0 ? '🔴 Out of Stock' : stock <= 5 ? `⚠️ Low (${stock})` : `🟢 Stock: ${stock}`;
+                                                const stockBadge = stock <= 0 ? 'Out of stock' : stock <= 5 ? `Low: ${stock}` : `In stock: ${stock}`;
                                                 return (
                                                     <option key={inv.part_id} value={inv.part_id}>
                                                         {inv.part_name} ({inv.sku}) • {stockBadge} • {formatCurrency(inv.selling_price)}
@@ -1259,7 +1259,7 @@ export default function WorkOrderExecution() {
                             )}
 
                             <div className="form-group">
-                                <label>DESCRIPTION *</label>
+                                <label>Description *</label>
                                 <input
                                     type="text"
                                     placeholder={itemType === 'part' ? 'Part description' : 'e.g. Brake Caliper Replacement & Bleeding'}
@@ -1380,7 +1380,7 @@ export default function WorkOrderExecution() {
                             {/* File Upload Mode (Dropzone) */}
                             {mediaUploadMode === 'file' ? (
                                 <div className="form-group">
-                                    <label>PHOTO FILE (CAMERA / LOCAL STORAGE) *</label>
+                                    <label>Photo file (camera / local storage) *</label>
 
                                     <input
                                         type="file"
@@ -1424,7 +1424,7 @@ export default function WorkOrderExecution() {
                                             />
                                             <div className="preview-badge-overlay">
                                                 <span>
-                                                    📸 {mediaFile?.name || 'Selected Image'} ({mediaFileSize})
+                                                    {mediaFile?.name || 'Selected Image'} ({mediaFileSize})
                                                 </span>
                                                 <button
                                                     type="button"
@@ -1444,15 +1444,15 @@ export default function WorkOrderExecution() {
                                     )}
 
                                     {mediaFileError && (
-                                        <div style={{ color: '#B61616', fontSize: '11.5px', marginTop: '6px', fontFamily: 'var(--font-mono)' }}>
-                                            ⚠️ {mediaFileError}
+                                        <div style={{ color: 'var(--danger)', fontSize: '11.5px', marginTop: '6px', fontFamily: 'var(--font-mono)' }}>
+                                            {mediaFileError}
                                         </div>
                                     )}
                                 </div>
                             ) : (
                                 /* URL Mode */
                                 <div className="form-group">
-                                    <label>DIRECT PHOTO / IMAGE URL *</label>
+                                    <label>Direct photo / image URL *</label>
                                     <input
                                         type="url"
                                         placeholder="https://images.unsplash.com/... or hosted image URL"
@@ -1475,8 +1475,8 @@ export default function WorkOrderExecution() {
                                         </div>
                                     )}
                                     {mediaFileError && (
-                                        <div style={{ color: '#B61616', fontSize: '11.5px', marginTop: '6px', fontFamily: 'var(--font-mono)' }}>
-                                            ⚠️ {mediaFileError}
+                                        <div style={{ color: 'var(--danger)', fontSize: '11.5px', marginTop: '6px', fontFamily: 'var(--font-mono)' }}>
+                                            {mediaFileError}
                                         </div>
                                     )}
                                 </div>
@@ -1484,7 +1484,7 @@ export default function WorkOrderExecution() {
 
                             {/* Media Category Selection */}
                             <div className="form-group">
-                                <label>MEDIA CATEGORY (SELECT ONE)</label>
+                                <label>Media category (select one)</label>
                                 <div className="category-picker-grid">
                                     {Object.entries(MEDIA_TYPE_META).map(([typeKey, meta]) => {
                                         const isSelected = mediaFormData.file_type === typeKey;
@@ -1574,7 +1574,7 @@ export default function WorkOrderExecution() {
                                     type="button"
                                     className="modal-close"
                                     onClick={() => setActiveLightboxMedia(null)}
-                                    style={{ color: '#1D221F' }}
+                                    style={{ color: 'var(--ink)' }}
                                     title="Close fullscreen view"
                                 >
                                     <CloseIcon style={{ fontSize: '24px' }} />
@@ -1606,7 +1606,7 @@ export default function WorkOrderExecution() {
                 >
                     <div
                         className="modal-content"
-                        style={{ maxWidth: '440px', borderColor: 'rgba(204, 25, 25, 0.48)' }}
+                        style={{ maxWidth: '440px', borderColor: 'rgba(180, 35, 24, 0.48)' }}
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="modal-header">
@@ -1616,8 +1616,8 @@ export default function WorkOrderExecution() {
                                         width: '36px',
                                         height: '36px',
                                         borderRadius: '8px',
-                                        backgroundColor: 'rgba(227, 28, 28, 0.135)',
-                                        color: '#B61616',
+                                        backgroundColor: 'rgba(180, 35, 24, 0.135)',
+                                        color: 'var(--danger)',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -1626,7 +1626,7 @@ export default function WorkOrderExecution() {
                                     <WarningAmberIcon style={{ fontSize: '22px' }} />
                                 </div>
                                 <div>
-                                    <h3 style={{ margin: 0, fontSize: '17px', color: '#1D221F' }}>
+                                    <h3 style={{ margin: 0, fontSize: '17px', color: 'var(--ink)' }}>
                                         Remove Attached Photo
                                     </h3>
                                     <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -1649,7 +1649,7 @@ export default function WorkOrderExecution() {
                                 display: 'flex',
                                 gap: '12px',
                                 alignItems: 'center',
-                                backgroundColor: 'rgba(29, 34, 31, 0.06)',
+                                backgroundColor: 'rgba(16, 24, 32, 0.06)',
                                 border: '1px solid var(--border-glass)',
                                 borderRadius: '8px',
                                 padding: '10px',
@@ -1715,7 +1715,7 @@ export default function WorkOrderExecution() {
                 >
                     <div
                         className="modal-content"
-                        style={{ maxWidth: '460px', borderColor: 'rgba(204, 25, 25, 0.48)' }}
+                        style={{ maxWidth: '460px', borderColor: 'rgba(180, 35, 24, 0.48)' }}
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="modal-header">
@@ -1725,8 +1725,8 @@ export default function WorkOrderExecution() {
                                         width: '36px',
                                         height: '36px',
                                         borderRadius: '8px',
-                                        backgroundColor: 'rgba(227, 28, 28, 0.135)',
-                                        color: '#B61616',
+                                        backgroundColor: 'rgba(180, 35, 24, 0.135)',
+                                        color: 'var(--danger)',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -1735,7 +1735,7 @@ export default function WorkOrderExecution() {
                                     <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>warning</span>
                                 </div>
                                 <div>
-                                    <h3 style={{ margin: 0, fontSize: '17px', color: '#1D221F' }}>
+                                    <h3 style={{ margin: 0, fontSize: '17px', color: 'var(--ink)' }}>
                                         Remove Line Item
                                     </h3>
                                     <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -1756,8 +1756,8 @@ export default function WorkOrderExecution() {
                         {/* Item Details Box */}
                         <div
                             style={{
-                                backgroundColor: 'rgba(29, 34, 31, 0.06)',
-                                border: '1px solid rgba(46, 91, 68, 0.225)',
+                                backgroundColor: 'rgba(16, 24, 32, 0.06)',
+                                border: '1px solid rgba(194, 65, 12, 0.225)',
                                 borderRadius: '8px',
                                 padding: '14px',
                                 margin: '16px 0',
@@ -1771,7 +1771,7 @@ export default function WorkOrderExecution() {
                                     {formatCurrency(deleteItemTarget.total_price || ((Number(deleteItemTarget.quantity_or_hours) || 0) * (Number(deleteItemTarget.unit_price) || 0)) || 0)}
                                 </span>
                             </div>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main, #1D221F)', marginBottom: '4px' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main, var(--ink))', marginBottom: '4px' }}>
                                 {deleteItemTarget.description}
                             </div>
                             {deleteItemTarget.sku && (
@@ -1780,13 +1780,13 @@ export default function WorkOrderExecution() {
                                 </div>
                             )}
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', gap: '16px', marginTop: '6px' }}>
-                                <span>Quantity / Hours: <strong style={{ color: '#1D221F' }}>{(parseFloat(deleteItemTarget.quantity_or_hours) || 0).toFixed(2)}</strong></span>
-                                <span>Rate: <strong style={{ color: '#1D221F' }}>{formatCurrency(deleteItemTarget.unit_price)}</strong></span>
+                                <span>Quantity / Hours: <strong style={{ color: 'var(--ink)' }}>{(parseFloat(deleteItemTarget.quantity_or_hours) || 0).toFixed(2)}</strong></span>
+                                <span>Rate: <strong style={{ color: 'var(--ink)' }}>{formatCurrency(deleteItemTarget.unit_price)}</strong></span>
                             </div>
                         </div>
 
                         <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', margin: '0 0 20px 0' }}>
-                            🛡️ <strong>Stock Restoration:</strong> If this is an inventory spare part, the allocated quantity will be automatically returned to parts inventory stock.
+                            <strong>Stock Restoration:</strong> If this is an inventory spare part, the allocated quantity will be automatically returned to parts inventory stock.
                         </p>
 
                         <div className="modal-actions">
@@ -1805,7 +1805,7 @@ export default function WorkOrderExecution() {
                                 style={{
                                     height: '38px',
                                     padding: '0 18px',
-                                    backgroundColor: '#992424',
+                                    backgroundColor: 'var(--danger)',
                                     border: 'none',
                                     color: '#FFFFFF',
                                     borderRadius: '6px',

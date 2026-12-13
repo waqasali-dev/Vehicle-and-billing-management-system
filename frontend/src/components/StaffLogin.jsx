@@ -8,7 +8,7 @@ const DEMO_ACCOUNTS = [
     {
         roleKey: 'admin',
         roleBadge: 'ADMINISTRATOR',
-        badgeColor: '#1E64B4',
+        badgeColor: 'var(--info)',
         badgeBg: 'rgba(30, 100, 180, 0.08)',
         icon: 'admin_panel_settings',
         name: 'System Admin',
@@ -19,7 +19,7 @@ const DEMO_ACCOUNTS = [
     {
         roleKey: 'staff',
         roleBadge: 'MASTER TECHNICIAN',
-        badgeColor: '#9A6A0C',
+        badgeColor: 'var(--warning)',
         badgeBg: 'rgba(214, 150, 20, 0.10)',
         icon: 'construction',
         name: 'Marcus Vance',
@@ -30,7 +30,7 @@ const DEMO_ACCOUNTS = [
     {
         roleKey: 'owner',
         roleBadge: 'CAR OWNER',
-        badgeColor: '#1D7A55',
+        badgeColor: 'var(--success)',
         badgeBg: 'rgba(29, 122, 85, 0.09)',
         icon: 'directions_car',
         name: 'Kashif Ali (VIP)',

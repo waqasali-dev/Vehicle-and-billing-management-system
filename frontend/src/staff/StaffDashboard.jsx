@@ -220,8 +220,8 @@ export default function StaffDashboard() {
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: '6px',
-                                        backgroundColor: 'rgba(46, 91, 68, 0.085)',
-                                        border: '1px solid rgba(46, 91, 68, 0.45)',
+                                        backgroundColor: 'rgba(194, 65, 12, 0.085)',
+                                        border: '1px solid rgba(194, 65, 12, 0.45)',
                                         color: 'var(--accent-yellow)',
                                         padding: '10px 16px',
                                         borderRadius: '8px',
@@ -282,12 +282,12 @@ export default function StaffDashboard() {
                             </div>
 
                             <div className="metric-card card-ready" onClick={() => setStatusFilter('ready')} style={{ borderColor: 'rgba(39, 190, 171, 0.36)', cursor: 'pointer' }}>
-                                <div className="metric-icon-wrap" style={{ color: '#23A998', backgroundColor: 'rgba(43, 212, 190, 0.09)', borderColor: 'rgba(39, 190, 171, 0.36)' }}>
+                                <div className="metric-icon-wrap" style={{ color: 'var(--success)', backgroundColor: 'rgba(43, 212, 190, 0.09)', borderColor: 'rgba(39, 190, 171, 0.36)' }}>
                                     <CheckCircleIcon />
                                 </div>
                                 <div>
                                     <div className="metric-label">Ready for Pickup</div>
-                                    <div className="metric-val" style={{ color: '#23A998' }}>{metrics.ready}</div>
+                                    <div className="metric-val" style={{ color: 'var(--success)' }}>{metrics.ready}</div>
                                     <div className="metric-hint">Ready for Customer (Click to view)</div>
                                 </div>
                             </div>
@@ -312,7 +312,7 @@ export default function StaffDashboard() {
                                 <button
                                     className={`tab-btn ${statusFilter === 'scheduled' ? 'active' : ''}`}
                                     onClick={() => setStatusFilter('scheduled')}
-                                    style={statusFilter === 'scheduled' ? { backgroundColor: 'rgba(45, 210, 150, 0.18)', color: '#1D8660', borderColor: '#29BD87' } : {}}
+                                    style={statusFilter === 'scheduled' ? { backgroundColor: 'rgba(45, 210, 150, 0.18)', color: 'var(--success)', borderColor: 'var(--success)' } : {}}
                                 >
                                     Scheduled ({metrics.scheduled})
                                 </button>
@@ -331,7 +331,7 @@ export default function StaffDashboard() {
                                 <button
                                     className={`tab-btn ${statusFilter === 'ready' ? 'active' : ''}`}
                                     onClick={() => setStatusFilter('ready')}
-                                    style={statusFilter === 'ready' ? { backgroundColor: 'rgba(43, 212, 190, 0.18)', color: '#23A998', borderColor: '#27BEAB' } : {}}
+                                    style={statusFilter === 'ready' ? { backgroundColor: 'rgba(43, 212, 190, 0.18)', color: 'var(--success)', borderColor: 'var(--success)' } : {}}
                                 >
                                     Ready for Pickup ({metrics.ready})
                                 </button>
@@ -372,7 +372,7 @@ export default function StaffDashboard() {
                                                 </span>
                                             </div>
                                             <div className="bay-badge">
-                                                {order.bay_assigned ? `📍 ${order.bay_assigned}` : '⚠️ No Bay Assigned'}
+                                                {order.bay_assigned ? `${order.bay_assigned}` : 'No Bay Assigned'}
                                             </div>
                                         </div>
 

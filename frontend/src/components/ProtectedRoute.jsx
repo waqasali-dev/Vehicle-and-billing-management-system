@@ -9,22 +9,14 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
     if (loading) {
         return (
-            <div style={{
-                minHeight: '100vh',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: 'var(--bg-olive-dark, #F4F1EC)',
-            }}>
-                <StyledLoading
-                    message="VERIFYING WORKSHOP SESSION..."
-                    subtitle="Checking authentication and portal permissions"
-                    icon="verified_user"
-                    badge="Auth Check"
-                    variant="fullscreen"
-                    size="lg"
-                />
-            </div>
+            <StyledLoading
+                message="Checking your session"
+                subtitle="Confirming your sign-in and access"
+                icon="verified_user"
+                badge="Secure session"
+                variant="fullscreen"
+                size="lg"
+            />
         );
     }
 

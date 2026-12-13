@@ -20,9 +20,9 @@ import { describeLogEntry, formatEventType } from '../utils/activityLog';
 const PAGE_LIMIT = 10;
 const FILTER_LABELS = {
     all: 'Filter Events',
-    status_change: 'Status Transitions',
-    inventory: 'Inventory Allocations',
-    critical: 'Critical & Auth Failures',
+    status_change: 'Status changes',
+    inventory: 'Parts movements',
+    critical: 'Critical and sign-in failures',
 };
 
 export default function AuditLog() {
@@ -148,7 +148,7 @@ export default function AuditLog() {
                         <SearchIcon className="search-icon" fontSize="small" />
                         <input
                             type="text"
-                            placeholder="Search event stream, action, or work order ID..."
+                            placeholder="Search events, actions or job IDs"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -164,7 +164,7 @@ export default function AuditLog() {
                     </div>
 
                     <div className="header-actions">
-                        <button className="icon-btn" onClick={() => fetchLogs(0, false)} title="Refresh Stream">
+                        <button className="icon-btn" onClick={() => fetchLogs(0, false)} title="Refresh" aria-label="Refresh">
                             <RefreshIcon fontSize="small" />
                         </button>
                     </div>
@@ -179,7 +179,7 @@ export default function AuditLog() {
                     >
                         <MenuIcon fontSize="small" />
                     </button>
-                    <h1 className="mobile-title">Audit Log</h1>
+                    <h1 className="mobile-title">Audit log</h1>
                     <div className="header-actions">
                         <button className="icon-btn" onClick={() => fetchLogs(0, false)}>
                             <RefreshIcon fontSize="small" />
@@ -195,7 +195,7 @@ export default function AuditLog() {
                             <SearchIcon className="search-icon" fontSize="small" />
                             <input
                                 type="text"
-                                placeholder="Search event stream, action, or work order ID..."
+                                placeholder="Search events, actions or job IDs"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -214,9 +214,10 @@ export default function AuditLog() {
                         {/* Header Title & Filter Actions */}
                         <div className="page-header">
                             <div>
-                                <h2 className="page-title">Audit Trail & Event Stream</h2>
+                                <span className="page-eyebrow">Compliance</span>
+                                <h1 className="page-title">Audit log</h1>
                                 <p className="page-subtitle">
-                                    Real-time tracking of work order state transitions, inventory allocations, and system events.
+                                    Every job status change, parts movement and sign-in event, newest first.
                                 </p>
                             </div>
 
@@ -256,7 +257,7 @@ export default function AuditLog() {
                                                     setIsFilterDropdownOpen(false);
                                                 }}
                                             >
-                                                All Events
+                                                All events
                                             </button>
                                             <button
                                                 type="button"
@@ -266,7 +267,7 @@ export default function AuditLog() {
                                                     setIsFilterDropdownOpen(false);
                                                 }}
                                             >
-                                                Status Transitions
+                                                Status changes
                                             </button>
                                             <button
                                                 type="button"
@@ -276,7 +277,7 @@ export default function AuditLog() {
                                                     setIsFilterDropdownOpen(false);
                                                 }}
                                             >
-                                                Inventory Allocations
+                                                Parts movements
                                             </button>
                                             <button
                                                 type="button"
@@ -286,7 +287,7 @@ export default function AuditLog() {
                                                     setIsFilterDropdownOpen(false);
                                                 }}
                                             >
-                                                Critical & Auth Failures
+                                                Critical and sign-in failures
                                             </button>
                                         </div>
                                     )}
@@ -307,31 +308,31 @@ export default function AuditLog() {
                         {/* KPI Stats Bento Row */}
                         <div className="kpi-grid">
                             <div className="kpi-card">
-                                <span className="kpi-title font-mono">EVENTS (24H)</span>
+                                <span className="kpi-title font-mono">Events, last 24 h</span>
                                 <span className="kpi-value font-mono">
                                     {(stats?.events24h || 0).toLocaleString()}
                                 </span>
                                 <div className="kpi-trend text-success">
                                     <TrendingUpIcon fontSize="small" />
-                                    <span>Live stream continuous</span>
+                                    <span>Recording</span>
                                 </div>
                             </div>
 
                             <div className="kpi-card error-glow">
-                                <span className="kpi-title font-mono">CRITICAL ALERTS</span>
+                                <span className="kpi-title font-mono">Critical alerts</span>
                                 <span className="kpi-value text-error font-mono">
                                     {stats?.criticalAlerts || 0}
                                 </span>
                                 <span className="kpi-subtext">
-                                    {(stats?.criticalAlerts || 0) > 0 ? 'Requires immediate review' : 'No critical alerts'}
+                                    {(stats?.criticalAlerts || 0) > 0 ? 'Needs review' : 'Nothing to review'}
                                 </span>
                             </div>
 
                             <div className="kpi-card">
-                                <span className="kpi-title font-mono">ACTIVE OPERATORS</span>
+                                <span className="kpi-title font-mono">Most active people</span>
                                 <div className="actors-stack">
                                     {(stats?.topActors || []).length === 0 ? (
-                                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automated System</span>
+                                        <span className="kpi-subtext">System only</span>
                                     ) : (
                                         (stats?.topActors || []).map((actor, idx) => (
                                             <div
@@ -351,14 +352,14 @@ export default function AuditLog() {
                         <div className="stream-card">
                             <div className="stream-header">
                                 <div>
-                                    <h3>Event Stream ({total} Total Logs)</h3>
-                                    <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>
-                                        Showing {logs.length} of {total} recorded events
+                                    <h3>Events</h3>
+                                    <p className="stream-count font-mono">
+                                        {logs.length} of {total} shown
                                     </p>
                                 </div>
                                 <div className="live-status">
                                     <span className="pulse-dot"></span>
-                                    <span>Live Event Stream</span>
+                                    <span>Live</span>
                                 </div>
                             </div>
 
@@ -367,14 +368,14 @@ export default function AuditLog() {
                                     <StyledLoading
                                         variant="card"
                                         size="md"
-                                        message="Loading audit activity trail..."
-                                        subtitle="Aggregating compliance events, security checkpoints & transaction logs"
+                                        message="Loading the audit log"
+                                        subtitle="Fetching recent events"
                                         icon="shield"
-                                        badge="Compliance Audit"
+                                        badge="Audit log"
                                     />
                                 ) : logs.length === 0 ? (
                                     <div className="empty-stream-box">
-                                        No audit events found matching the filter criteria.
+                                        No events match these filters.
                                     </div>
                                 ) : (
                                     logs.map((event) => {
@@ -450,12 +451,12 @@ export default function AuditLog() {
                                         onClick={handleLoadMore}
                                         disabled={isLoadingMore}
                                     >
-                                        {isLoadingMore ? 'Loading Next Batch...' : `Load More Events (${total - logs.length} remaining)`}
+                                        {isLoadingMore ? 'Loading…' : `Load older events (${total - logs.length} more)`}
                                     </button>
                                 ) : (
                                     logs.length > 0 && (
                                         <span className="end-stream-text font-mono">
-                                            ✓ Reached beginning of event stream ({logs.length} events loaded)
+                                            Start of the log. {logs.length} events loaded.
                                         </span>
                                     )
                                 )}
