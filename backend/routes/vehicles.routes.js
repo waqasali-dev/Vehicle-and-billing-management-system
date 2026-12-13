@@ -50,12 +50,20 @@ router.get(["/", "/vehicles"], async (req, res) => {
         if (search && search.trim()) {
             queryParams.push(`%${search.trim()}%`);
             const sIdx = queryParams.length;
+            // Phone numbers also match on digits only, so "+968 9123-4567" finds "96891234567".
+            const digits = search.replace(/[^0-9]/g, "");
+            let phoneClause = "";
+            if (digits.length >= 4) {
+                queryParams.push(`%${digits}%`);
+                phoneClause = ` OR regexp_replace(o.phone_number, '[^0-9]', '', 'g') LIKE $${queryParams.length}`;
+            }
             whereClause += ` AND (
                 v.vin ILIKE $${sIdx} OR
                 v.make ILIKE $${sIdx} OR
                 v.model ILIKE $${sIdx} OR
                 v.license_plate ILIKE $${sIdx} OR
-                o.full_name ILIKE $${sIdx}
+                o.full_name ILIKE $${sIdx} OR
+                o.phone_number ILIKE $${sIdx}${phoneClause}
             )`;
         }
 

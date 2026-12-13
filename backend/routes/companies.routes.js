@@ -5,6 +5,7 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pool from "../db.js";
+import { saveLogoForPortfolio } from "../utils/portfolioLogo.js";
 import { authenticateToken, requireRole, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { deleteCachePattern } from "../redis.js";
@@ -98,17 +99,12 @@ router.post("/logo", authenticateToken, requireSuperAdmin, async (req, res) => {
         : bytes.subarray(0,4).toString("ascii") === "RIFF" && bytes.subarray(8,12).toString("ascii") === "WEBP";
     if (!signatureOk) return res.status(400).json({ error: "The selected file content does not match its image type." });
     const extension = match[1] === "jpeg" ? "jpg" : match[1];
-    const fileName = `${crypto.randomBytes(16).toString("hex")}.${extension}`;
-    const companyDir = path.join(__dirname, "..", "uploads", "companies", String(req.user.company_id));
     try {
         const owned = await pool.query("SELECT 1 FROM companies WHERE company_id=$1 AND owner_user_id=$2", [req.user.company_id, req.user.user_id]);
         if (!owned.rowCount) return res.status(403).json({ error: "Only this garage's super-admin can change its company logo." });
-        await mkdir(companyDir, { recursive: true });
-        await writeFile(path.join(companyDir, fileName), bytes, { flag: "wx" });
-        const relativePath = `uploads/companies/${req.user.company_id}/${fileName}`;
-        await pool.query("UPDATE companies SET logo_path=$1,updated_at=CURRENT_TIMESTAMP WHERE company_id=$2 AND owner_user_id=$3", [relativePath, req.user.company_id, req.user.user_id]);
+        const saved = await saveLogoForPortfolio(req.user.user_id, bytes, extension);
         await deleteCachePattern("garage:cache:settings:*");
-        return res.json({ success: true, logo_path: relativePath });
+        return res.json({ success: true, logo_path: `uploads/companies/${req.user.company_id}/${saved.fileName}`, applied_to: saved.companyIds });
     } catch (error) {
         console.error("Company logo upload failed:", error.message);
         return res.status(500).json({ error: "Logo could not be saved." });
@@ -127,7 +123,7 @@ router.get("/logo", authenticateToken, async (req, res) => {
         const ext = path.extname(absolutePath).toLowerCase();
         res.setHeader("Content-Type", ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg");
         res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Cache-Control", "private, max-age=300");
+        res.setHeader("Cache-Control", "private, no-cache");
         return res.send(image);
     } catch (error) {
         if (error.code === "ENOENT") return res.status(404).json({ error: "Company logo not found." });

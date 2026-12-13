@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import pool from "../db.js";
 import { authenticateToken, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
+import { saveLogoForPortfolio, inheritPortfolioLogo } from "../utils/portfolioLogo.js";
+import { deleteCachePattern } from "../redis.js";
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -148,6 +150,7 @@ router.post("/garages", async (req, res) => {
         );
         await client.query("INSERT INTO referral_programs(company_id) VALUES($1) ON CONFLICT(company_id) DO NOTHING", [companyId]);
         await client.query("COMMIT");
+        await inheritPortfolioLogo(req.user.user_id, companyId).catch((error) => console.error("Logo inherit failed:", error.message));
         return res.status(201).json({ success: true, garage: { company_id: companyId, display_name: name, location_id: locationId, admin_email: null } });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
@@ -275,15 +278,11 @@ router.post("/garages/:companyId/logo", async (req, res) => {
         : bytes.subarray(0,4).toString("ascii") === "RIFF" && bytes.subarray(8,12).toString("ascii") === "WEBP";
     if (!valid) return res.status(400).json({ error: "The image content does not match its file type." });
     const extension = match[1] === "jpeg" ? "jpg" : match[1];
-    const filename = `${crypto.randomBytes(16).toString("hex")}.${extension}`;
-    const relativePath = `uploads/companies/${companyId}/${filename}`;
     try {
         if (!await getOwnedCompanyProfile(req.user.user_id, companyId)) return res.status(404).json({ error: "This garage is not part of your portfolio." });
-        const directory = path.join(__dirname, "..", "uploads", "companies", String(companyId));
-        await mkdir(directory, { recursive: true });
-        await writeFile(path.join(directory, filename), bytes, { flag: "wx" });
-        await pool.query("UPDATE companies SET logo_path=$1,updated_at=CURRENT_TIMESTAMP WHERE company_id=$2 AND owner_user_id=$3", [relativePath, companyId, req.user.user_id]);
-        return res.json({ success: true, logo_path: relativePath });
+        const saved = await saveLogoForPortfolio(req.user.user_id, bytes, extension);
+        await deleteCachePattern("garage:cache:settings:*").catch(() => {});
+        return res.json({ success: true, logo_path: `uploads/companies/${companyId}/${saved.fileName}`, applied_to: saved.companyIds });
     } catch (error) {
         console.error("Garage logo upload failed:", error.message);
         return res.status(500).json({ error: "Garage logo could not be saved." });
@@ -303,7 +302,7 @@ router.get("/garages/:companyId/logo", async (req, res) => {
         const extension = path.extname(absolutePath).toLowerCase();
         res.setHeader("Content-Type", extension === ".png" ? "image/png" : extension === ".webp" ? "image/webp" : "image/jpeg");
         res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Cache-Control", "private, max-age=300");
+        res.setHeader("Cache-Control", "private, no-cache");
         return res.send(image);
     } catch (error) {
         if (error.code === "ENOENT") return res.status(404).json({ error: "Garage logo not found." });

@@ -408,7 +408,11 @@ export default function OwnerCars() {
         const make = (v.make || '').toLowerCase();
         const model = (v.model || '').toLowerCase();
         const year = String(v.year || '').toLowerCase();
+        const qDigits = q.replace(/[^0-9]/g, '');
+        const phone = String(v.owner_phone || '');
+        const phoneMatch = phone.toLowerCase().includes(q) || (qDigits.length >= 4 && phone.replace(/[^0-9]/g, '').includes(qDigits));
         return (
+            phoneMatch ||
             plate.includes(q) ||
             vin.includes(q) ||
             owner.includes(q) ||
@@ -446,7 +450,7 @@ export default function OwnerCars() {
                         <SearchIcon className="search-icon" />
                         <input
                             type="text"
-                            placeholder="Search owner, plate or VIN"
+                            placeholder="Search phone, VIN, plate or owner"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -646,7 +650,7 @@ export default function OwnerCars() {
                                     <DirectionsCarIcon className="empty-vehicles-icon" />
                                     <h3>No matches</h3>
                                     <p>
-                                        Nothing matches "{searchTerm}". Try an owner name, plate or VIN.
+                                        Nothing matches "{searchTerm}". Try a phone number, VIN, plate or owner name.
                                     </p>
                                     <button
                                         type="button"

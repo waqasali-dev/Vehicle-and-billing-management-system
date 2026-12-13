@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config/api';
 import './css/CompanySettings.css';
 
-const emptyCompany = { display_name: '', legal_name: '', country_code: '', support_email: '', support_phone: '', website: '', tax_identifier: '', brand_color: 'var(--success)' };
+const emptyCompany = { display_name: '', legal_name: '', country_code: '', support_email: '', support_phone: '', website: '', tax_identifier: '', brand_color: '#129167' };
 const emptyLocation = { location_name: '', address: '', phone: '', timezone: 'Asia/Karachi', booking_email: '' };
 
 export default function CompanySettings() {
@@ -97,7 +97,7 @@ export default function CompanySettings() {
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Garage logo could not be uploaded.');
             setCompany((current) => ({ ...current, logo_path: data.logo_path }));
-            setMessage('Garage logo updated.');
+            setMessage(data.applied_to?.length > 1 ? `Logo updated for all ${data.applied_to.length} garages.` : 'Logo updated.');
         } catch (e) { setError(e.message); } finally { setLogoLoading(false); event.target.value = ''; }
     };
 
@@ -124,14 +124,14 @@ export default function CompanySettings() {
                         <div className="company-settings-card-heading"><div><span>Company profile · #{companyId}</span><h2>Business identity</h2><p>These details appear on your garage workspace and customer-facing documents.</p></div><span className="company-settings-status">{company.status}</span></div>
                         <div className="company-settings-form-grid">
                             {field('display_name','Brand / trading name','text','Your garage name')}{field('legal_name','Legal company name','text','Registered legal name')}{field('country_code','Country code','text','PK')}{field('support_email','Support email','email','help@yourgarage.com')}{field('support_phone','Business phone','tel','Phone number')}{field('website','Website','url','https://')}{field('tax_identifier','Tax / registration ID','text','Optional registration number')}
-                            <label className="company-settings-field"><span>Brand color</span><div className="company-settings-color"><input type="color" value={company.brand_color || 'var(--success)'} onChange={(event) => setCompany((current) => ({ ...current, brand_color: event.target.value }))} /><code>{company.brand_color || 'var(--success)'}</code></div></label>
+                            <label className="company-settings-field"><span>Brand color</span><div className="company-settings-color"><input type="color" value={company.brand_color || '#129167'} onChange={(event) => setCompany((current) => ({ ...current, brand_color: event.target.value }))} /><code>{company.brand_color || '#129167'}</code></div></label>
                         </div>
                         <div className="company-settings-actions"><span>Changes apply only to Garage #{companyId}.</span><button type="submit" disabled={saving || loading}>{saving ? 'Saving…' : 'Save company profile'}</button></div>
                     </form>
 
                     <section className="company-settings-card company-settings-logo">
                         <div className="company-settings-card-heading"><div><span>Garage branding</span><h2>Company logo</h2><p>Upload a PNG, JPEG, or WebP image smaller than 2 MB.</p></div></div>
-                        <div className="company-settings-logo-row"><div className="company-settings-logo-preview">{logoPreview ? <img src={logoPreview} alt={`${company.display_name} logo`} /> : <span>Logo</span>}</div><label className="company-settings-upload">{logoLoading ? 'Uploading…' : 'Choose logo'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={logoLoading} onChange={uploadLogo} /></label><small>This logo belongs to {company.display_name || 'the selected garage'}.</small></div>
+                        <div className="company-settings-logo-row"><div className="company-settings-logo-preview">{logoPreview ? <img src={logoPreview} alt={`${company.display_name} logo`} /> : <span>Logo</span>}</div><label className="company-settings-upload">{logoLoading ? 'Uploading…' : 'Choose logo'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={logoLoading} onChange={uploadLogo} /></label><small>One logo for your whole company. It shows in every garage you own, including ones you add later.</small></div>
                     </section>
 
                     <section className="company-settings-locations"><div className="company-settings-section-heading"><div><span>Workshop network</span><h2>Locations</h2><p>{locations.length} workshop {locations.length === 1 ? 'location' : 'locations'} assigned to this garage.</p></div></div>
