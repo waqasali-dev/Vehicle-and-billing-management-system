@@ -44,6 +44,13 @@ const instrumentClient = (client) => {
     let transactionOpen = false;
     let tenantApplied = false;
     client.query = async (...args) => {
+        // Callback style: run it as a promise so the tenant transaction is
+        // committed before the caller is told the query is done.
+        if (typeof args[args.length - 1] === 'function') {
+            const callback = args.pop();
+            client.query(...args).then((res) => callback(undefined, res), (error) => callback(error));
+            return undefined;
+        }
         const tenant = getTenantContext();
         if (!tenant) return originalQuery(...args);
         const command = String(typeof args[0] === 'string' ? args[0] : args[0]?.text || '').trim().toUpperCase();
@@ -97,6 +104,40 @@ pool.connect = (...args) => {
         return originalConnect((error, client, release) => callback(error, client ? instrumentClient(client) : client, release));
     }
     return originalConnect().then(instrumentClient);
+};
+
+// pg-pool's own pool.query() runs the query inside a pool.connect() callback,
+// which can fire in the async context of whoever last released that client.
+// The tenant (company) would then be read from the wrong request, or be
+// missing so the row policies hide everything. It also hands the client back
+// before the wrapper's COMMIT. Run it on a checked-out client in the caller's
+// own context instead.
+const originalPoolQuery = pool.query.bind(pool);
+pool.query = (text, values, callback) => {
+    if (typeof text === 'function') return originalPoolQuery(text, values, callback);
+    if (typeof values === 'function') {
+        callback = values;
+        values = undefined;
+    }
+    const run = async () => {
+        const client = await pool.connect();
+        let failure;
+        try {
+            return await client.query(text, values);
+        } catch (error) {
+            failure = error;
+            throw error;
+        } finally {
+            // A connection-level failure must not go back into the pool.
+            client.release(failure && !failure.code ? failure : undefined);
+        }
+    };
+    const result = run();
+    if (typeof callback === 'function') {
+        result.then((res) => callback(undefined, res), (error) => callback(error));
+        return undefined;
+    }
+    return result;
 };
 
 // Test database connection on startup
