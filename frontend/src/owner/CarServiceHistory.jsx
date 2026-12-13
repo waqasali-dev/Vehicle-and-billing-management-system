@@ -145,25 +145,25 @@ export default function CarServiceHistory() {
 
                         <Link to="/owner/cars" className="nav-link-btn">
                             <ArrowBackIcon fontSize="small" />
-                            <span>Owner's Cars</span>
+                            <span>My cars</span>
                         </Link>
 
                         <div className="header-title-badge">
                             <HistoryIcon fontSize="small" />
-                            <span>CAR SERVICE HISTORY</span>
+                            <span>Service history</span>
                         </div>
 
                         {/* Search by VIN Form */}
                         <form onSubmit={handleSearchSubmit} className="vin-search-form">
-                            <SearchIcon fontSize="small" style={{ color: 'var(--text-muted)' }} />
+                            <SearchIcon fontSize="small" className="vin-search-icon" />
                             <input
                                 type="text"
-                                placeholder="LOOKUP ANOTHER VIN..."
+                                placeholder="Look up another VIN"
                                 value={vinInput}
                                 onChange={(e) => setVinInput(e.target.value.toUpperCase())}
                             />
                             <button type="submit" className="vin-search-submit-btn">
-                                SEARCH
+                                Search
                             </button>
                         </form>
                     </div>
@@ -174,7 +174,7 @@ export default function CarServiceHistory() {
                             className="icon-btn"
                             onClick={() => fetchHistoryForVin(vinInput)}
                             disabled={isLoading || !vinInput.trim()}
-                            title="Refresh History Data"
+                            title="Refresh" aria-label="Refresh"
                         >
                             <RefreshIcon className={isLoading ? 'refresh-spin' : ''} fontSize="small" />
                         </button>
@@ -189,21 +189,21 @@ export default function CarServiceHistory() {
                             <StyledLoading
                                 variant="card"
                                 size="md"
-                                message="Loading Vehicle Service Records..."
-                                subtitle={`Querying maintenance records, itemized parts, labor hours, and inspection photos for VIN ${vinInput || ''}`}
+                                message="Loading service history"
+                                subtitle={`VIN ${vinInput || ''}`}
                                 icon="history"
-                                badge="VIN History Audit"
+                                badge="Service history"
                             />
                         )}
 
                         {/* Error / Not Found State */}
                         {!isLoading && errorMsg && (
-                            <div className="empty-history-box" style={{ borderColor: 'rgba(180, 35, 24, 0.48)' }}>
-                                <DirectionsCarIcon style={{ fontSize: '48px', color: 'var(--danger)' }} />
-                                <h3 style={{ color: 'var(--danger)' }}>Vehicle Records Not Found</h3>
+                            <div className="empty-history-box is-error">
+                                <DirectionsCarIcon className="empty-history-icon" />
+                                <h3>No records for this VIN</h3>
                                 <p>{errorMsg}</p>
-                                <Link to="/owner/cars" className="nav-link-btn" style={{ marginTop: '8px' }}>
-                                    ← Return to Owner's Cars
+                                <Link to="/owner/cars" className="nav-link-btn">
+                                    Back to my cars
                                 </Link>
                             </div>
                         )}
@@ -211,11 +211,11 @@ export default function CarServiceHistory() {
                         {/* Empty / Search Prompt State for /owner/history */}
                         {!isLoading && !errorMsg && !historyData && (
                             <div className="empty-history-box">
-                                <HistoryIcon style={{ fontSize: '48px', color: 'var(--accent-yellow)' }} />
-                                <h3>Lookup Vehicle Service History by VIN</h3>
-                                <p>Enter a 17-character VIN in the search bar above or choose one of your registered vehicles.</p>
-                                <Link to="/owner/cars" className="nav-link-btn" style={{ marginTop: '8px' }}>
-                                    ← Return to Owner's Cars
+                                <HistoryIcon className="empty-history-icon" />
+                                <h3>Look up a car by VIN</h3>
+                                <p>Enter a 17-character VIN above, or open one of your cars.</p>
+                                <Link to="/owner/cars" className="nav-link-btn">
+                                    Back to my cars
                                 </Link>
                             </div>
                         )}
@@ -240,28 +240,28 @@ export default function CarServiceHistory() {
                                                 </h1>
                                                 <div className="hero-meta-pills">
                                                     <span className="hero-vin-badge">
-                                                        VIN: {historyData.vehicle.vin}
+                                                        {historyData.vehicle.vin}
                                                     </span>
                                                     <span className="hero-plate-badge">
                                                         {historyData.vehicle.license_plate}
                                                     </span>
                                                     <span className="hero-plate-badge">
-                                                        ID: {historyData.vehicle.vehicle_id}
+                                                        {historyData.vehicle.vehicle_id}
                                                     </span>
                                                 </div>
                                             </div>
                                         </div>
 
                                         <div className="hero-owner-box">
-                                            <span className="owner-title">REGISTERED OWNER</span>
+                                            <span className="owner-title">Registered owner</span>
                                             <span className="owner-name-val">
-                                                {historyData.vehicle.owner_name} {historyData.vehicle.is_vip ? '★ VIP' : ''}
+                                                {historyData.vehicle.owner_name} {historyData.vehicle.is_vip ? <span className="vip-tag">VIP</span> : null}
                                             </span>
                                             <span className="owner-contact-sub">
-                                                {historyData.vehicle.owner_phone || '--'}
+                                                {historyData.vehicle.owner_phone || '—'}
                                             </span>
                                             <span className="owner-contact-sub">
-                                                {historyData.vehicle.owner_email || '--'}
+                                                {historyData.vehicle.owner_email || '—'}
                                             </span>
                                         </div>
                                     </div>
@@ -269,23 +269,23 @@ export default function CarServiceHistory() {
                                     {/* High-Level Stats Bar */}
                                     <div className="hero-stats-grid">
                                         <div className="hero-stat-item">
-                                            <span className="hero-stat-lbl">Total Service Visits</span>
+                                            <span className="hero-stat-lbl">Visits</span>
                                             <span className="hero-stat-val font-mono">{historyData.totalVisits}</span>
                                         </div>
                                         <div className="hero-stat-item">
-                                            <span className="hero-stat-lbl">Lifetime Maintenance Spend</span>
-                                            <span className="hero-stat-val font-mono" style={{ color: 'var(--accent-yellow)' }}>
+                                            <span className="hero-stat-lbl">Spent to date</span>
+                                            <span className="hero-stat-val font-mono">
                                                 {formatCurrency(historyData.totalSpent || 0)}
                                             </span>
                                         </div>
                                         <div className="hero-stat-item">
-                                            <span className="hero-stat-lbl">Total Parts Replaced</span>
+                                            <span className="hero-stat-lbl">Parts replaced</span>
                                             <span className="hero-stat-val font-mono">{historyData.totalPartsReplaced}</span>
                                         </div>
                                         <div className="hero-stat-item">
-                                            <span className="hero-stat-lbl">Current Garage Status</span>
-                                            <span className="hero-stat-val font-mono" style={{ color: historyData.hasActiveOrder ? 'var(--warning)' : 'var(--success)', fontSize: '15px' }}>
-                                                {historyData.hasActiveOrder ? `IN REPAIR (${(historyData.activeStatus || 'active').toUpperCase()})` : 'ALL JOBS COMPLETE'}
+                                            <span className="hero-stat-lbl">Right now</span>
+                                            <span className={`hero-stat-val is-status ${historyData.hasActiveOrder ? 'is-active' : 'is-clear'}`}>
+                                                {historyData.hasActiveOrder ? `In the workshop · ${(historyData.activeStatus || 'active').replace(/_/g, ' ')}` : 'Nothing open'}
                                             </span>
                                         </div>
                                     </div>
@@ -294,17 +294,17 @@ export default function CarServiceHistory() {
                                 {/* Chronological Service Timeline Section */}
                                 <section className="timeline-section">
                                     <div className="timeline-section-title">
-                                        <h2>Chronological Maintenance & Repair Timeline</h2>
+                                        <h2>Service log</h2>
                                         <span className="events-count-tag">
-                                            {historyData.workOrders.length} {historyData.workOrders.length === 1 ? 'Service Event' : 'Service Events'}
+                                            {historyData.workOrders.length} {historyData.workOrders.length === 1 ? 'visit' : 'visits'}
                                         </span>
                                     </div>
 
                                     {historyData.workOrders.length === 0 ? (
                                         <div className="empty-history-box">
-                                            <CalendarMonthIcon style={{ fontSize: '48px', color: 'var(--text-muted)' }} />
-                                            <h3>No Work Orders Recorded Yet</h3>
-                                            <p>This vehicle is registered in the precision fleet system, but has not completed any maintenance orders yet.</p>
+                                            <CalendarMonthIcon className="empty-history-icon" />
+                                            <h3>No visits yet</h3>
+                                            <p>This car is registered but has no work orders yet.</p>
                                         </div>
                                     ) : (
                                         <div className="timeline-cards-list">
@@ -315,7 +315,7 @@ export default function CarServiceHistory() {
                                                           day: 'numeric',
                                                           year: 'numeric',
                                                       })
-                                                    : 'Recorded Intake';
+                                                    : 'Date not recorded';
 
                                                 return (
                                                     <article key={wo.work_order_id} className="timeline-card">
@@ -332,32 +332,32 @@ export default function CarServiceHistory() {
                                                                                 : `/staff/work-orders/${wo.work_order_id}`
                                                                         }
                                                                         className="t-wo-id font-mono"
-                                                                        title="View Work Order details"
+                                                                        title="Open work order"
                                                                     >
                                                                         {wo.work_order_id}
                                                                     </Link>
                                                                 ) : (
-                                                                    <span className="t-wo-id font-mono" style={{ cursor: 'default' }}>
+                                                                    <span className="t-wo-id is-static font-mono">
                                                                         {wo.work_order_id}
                                                                     </span>
                                                                 )}
                                                                 <span className="t-date-tag">{dateStr}</span>
                                                                 {wo.bay_assigned && (
-                                                                    <span className="hero-plate-badge" style={{ fontSize: '10px' }}>
+                                                                    <span className="t-bay-tag font-mono">
                                                                         Bay {wo.bay_assigned}
                                                                     </span>
                                                                 )}
                                                             </div>
 
                                                             <span className={`t-status-pill status-${(wo.status || 'received').replace(/_/g, '-')}`}>
-                                                                {(wo.status || 'RECEIVED').replace(/_/g, ' ')}
+                                                                {(wo.status || 'received').replace(/_/g, ' ')}
                                                             </span>
                                                         </div>
 
                                                         {/* Customer Observations / Diagnostics Notes */}
                                                         {(wo.initial_observations || wo.notes) && (
                                                             <div className="t-complaint-box">
-                                                                <span className="t-complaint-lbl">CUSTOMER CONCERN / OBSERVATIONS:</span>
+                                                                <span className="t-complaint-lbl">What was reported</span>
                                                                 <p className="t-complaint-txt">{wo.initial_observations || wo.notes}</p>
                                                             </div>
                                                         )}
@@ -368,11 +368,11 @@ export default function CarServiceHistory() {
                                                                 <table className="t-items-table font-mono">
                                                                     <thead>
                                                                         <tr>
-                                                                            <th style={{ width: '80px' }}>Type</th>
-                                                                            <th>Description / Part</th>
-                                                                            <th style={{ width: '90px' }}>Qty / Hrs</th>
-                                                                            <th style={{ width: '100px' }}>Rate</th>
-                                                                            <th style={{ width: '110px', textAlign: 'right' }}>Total</th>
+                                                                            <th className="col-type">Type</th>
+                                                                            <th>Item</th>
+                                                                            <th className="col-num">Qty / hrs</th>
+                                                                            <th className="col-num">Rate</th>
+                                                                            <th className="col-num">Total</th>
                                                                         </tr>
                                                                     </thead>
                                                                     <tbody>
@@ -385,12 +385,12 @@ export default function CarServiceHistory() {
                                                                                 </td>
                                                                                 <td>
                                                                                     {item.item_type === 'part'
-                                                                                        ? `${item.part_name || item.description || 'Replacement Part'} (${item.sku || 'N/A'})`
-                                                                                        : (item.description || 'Mechanic Labor Service')}
+                                                                                        ? `${item.part_name || item.description || 'Replacement part'} (${item.sku || 'N/A'})`
+                                                                                        : (item.description || 'Labour')}
                                                                                 </td>
                                                                                 <td>{parseFloat(item.quantity_or_hours ?? item.quantity ?? 1).toFixed(item.item_type === 'part' ? 0 : 1)}</td>
                                                                                 <td>{formatCurrency(item.unit_price || 0)}</td>
-                                                                                <td style={{ textAlign: 'right', fontWeight: '700' }}>
+                                                                                <td className="col-num is-total">
                                                                                     {formatCurrency(item.total_price || 0)}
                                                                                 </td>
                                                                             </tr>
@@ -404,8 +404,8 @@ export default function CarServiceHistory() {
                                                         {wo.media && wo.media.length > 0 && (
                                                             <div className="t-media-section">
                                                                 <div className="t-media-header">
-                                                                    <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--accent-yellow)' }}>photo_camera</span>
-                                                                    <span className="t-media-title">Inspection Photos & Visual Evidence ({wo.media.length})</span>
+                                                                    <span className="material-symbols-outlined">photo_camera</span>
+                                                                    <span className="t-media-title">Photos ({wo.media.length})</span>
                                                                 </div>
                                                                 <div className="t-media-grid">
                                                                     {wo.media.map((m) => {
@@ -418,18 +418,18 @@ export default function CarServiceHistory() {
                                                                                 key={m.media_id}
                                                                                 className="t-media-card"
                                                                                 onClick={() => setActiveLightboxMedia({ ...m, work_order_id: wo.work_order_id, vehicle: historyData.vehicle })}
-                                                                                title="Click to view full-size photo"
+                                                                                title="Open photo"
                                                                             >
                                                                                 <div className="t-media-img-wrap">
-                                                                                    <img src={m.file_url} alt="Vehicle Inspection Evidence" className="t-media-img" loading="lazy" />
+                                                                                    <img src={m.file_url} alt="Inspection" className="t-media-img" loading="lazy" />
                                                                                     <div className="t-media-zoom-overlay">
-                                                                                        <ZoomInIcon style={{ fontSize: '22px', color: 'var(--ink)' }} />
-                                                                                        <span>Enlarge</span>
+                                                                                        <ZoomInIcon />
+                                                                                        <span>Open</span>
                                                                                     </div>
                                                                                 </div>
                                                                                 <div className="t-media-info">
                                                                                     <span className={`t-media-pill ${meta.tagClass}`}>
-                                                                                        <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>{meta.icon}</span>
+                                                                                        <span className="material-symbols-outlined">{meta.icon}</span>
                                                                                         <span>{meta.label}</span>
                                                                                     </span>
                                                                                     {dateFormatted && <span className="t-media-date">{dateFormatted}</span>}
@@ -444,8 +444,8 @@ export default function CarServiceHistory() {
                                                         {/* Footer: Tech & Total Billing Cost */}
                                                         <div className="t-card-footer">
                                                             <div className="t-footer-tech">
-                                                                <span>Lead Technician: <strong>{wo.assigned_staff_name || 'Assigned Lead Mechanic'}</strong></span>
-                                                                {wo.service_advisor_name && <span> • Advisor: {wo.service_advisor_name}</span>}
+                                                                <span>Technician <strong>{wo.assigned_staff_name || 'Not recorded'}</strong></span>
+                                                                {wo.service_advisor_name && <span> · Advisor {wo.service_advisor_name}</span>}
                                                             </div>
 
                                                             {(() => {
@@ -456,7 +456,7 @@ export default function CarServiceHistory() {
                                                                     : baseSubtotal * (1 + effectiveTaxRate / 100);
                                                                 return (
                                                                     <div className="t-cost-total">
-                                                                        <span>TOTAL SERVICE INVOICE ({effectiveTaxRate > 0 ? `INCL. ${effectiveTaxRate}% TAX` : 'NO TAX APPLIED'}): </span>
+                                                                        <span className="t-cost-label">Invoice total {effectiveTaxRate > 0 ? `incl. ${effectiveTaxRate}% tax` : 'no tax'}</span>
                                                                         <span>{formatCurrency(computedTotal)}</span>
                                                                     </div>
                                                                 );
@@ -479,20 +479,20 @@ export default function CarServiceHistory() {
                 <div className="lightbox-overlay" onClick={() => setActiveLightboxMedia(null)}>
                     <div className="lightbox-content-box" onClick={(e) => e.stopPropagation()}>
                         <div className="lightbox-header-bar">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <div className="lightbox-meta">
                                 {(() => {
                                     const meta = MEDIA_TYPE_META[activeLightboxMedia.file_type] || MEDIA_TYPE_META.vehicle_condition;
                                     return (
-                                        <span className={`t-media-pill ${meta.tagClass}`} style={{ fontSize: '12px', padding: '4px 10px' }}>
-                                            <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>{meta.icon}</span>
+                                        <span className={`t-media-pill ${meta.tagClass}`}>
+                                            <span className="material-symbols-outlined">{meta.icon}</span>
                                             <span>{meta.label}</span>
                                         </span>
                                     );
                                 })()}
-                                <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                                <span className="lightbox-date font-mono">
                                     {activeLightboxMedia.uploaded_at
                                         ? new Date(activeLightboxMedia.uploaded_at).toLocaleString('en-US')
-                                        : 'Inspection Record'}
+                                        : 'Inspection photo'}
                                 </span>
                             </div>
 
@@ -500,10 +500,9 @@ export default function CarServiceHistory() {
                                 type="button"
                                 className="modal-close"
                                 onClick={() => setActiveLightboxMedia(null)}
-                                style={{ color: 'var(--ink)' }}
-                                title="Close fullscreen view"
+                                title="Close" aria-label="Close"
                             >
-                                <CloseIcon style={{ fontSize: '24px' }} />
+                                <CloseIcon />
                             </button>
                         </div>
 
@@ -514,10 +513,10 @@ export default function CarServiceHistory() {
                         />
 
                         <div className="lightbox-footer-bar">
-                            <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                                Work Order: <strong>{activeLightboxMedia.work_order_id}</strong>
+                            <span className="lightbox-date font-mono">
+                                Work order <strong>{activeLightboxMedia.work_order_id}</strong>
                                 {activeLightboxMedia.vehicle && (
-                                    <span> • Vehicle: <strong>{activeLightboxMedia.vehicle.year} {activeLightboxMedia.vehicle.make} {activeLightboxMedia.vehicle.model} ({activeLightboxMedia.vehicle.license_plate})</strong></span>
+                                    <span> · <strong>{activeLightboxMedia.vehicle.year} {activeLightboxMedia.vehicle.make} {activeLightboxMedia.vehicle.model} ({activeLightboxMedia.vehicle.license_plate})</strong></span>
                                 )}
                             </span>
                         </div>

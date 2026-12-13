@@ -94,17 +94,17 @@ export default function GarageOwnerDashboard() {
         <div className="garage-owner-main">
             <header className="garage-owner-header">
                 <button type="button" className="garage-owner-menu" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}>☰</button>
-                <div><span className="garage-owner-kicker">PORTFOLIO CONTROL</span><h1>My garages</h1></div>
-                <button className="garage-owner-primary" type="button" disabled={loading} onClick={() => { setError(''); setShowCreate((open) => !open); }}>＋ Add a garage</button>
+                <div><span className="garage-owner-kicker">Portfolio</span><h1>My garages</h1></div>
+                <button className="garage-owner-primary" type="button" disabled={loading} onClick={() => { setError(''); setShowCreate((open) => !open); }}><span className="material-symbols-outlined">add</span>Add a garage</button>
             </header>
 
             <main className="garage-owner-content">
-                <div className="garage-owner-welcome"><div><p>SUPER ADMIN WORKSPACE</p><h2>One view across every garage.</h2><span>Choose a garage to see its operations. Each garage keeps its own admin, team, parts, and work orders.</span></div><div className="garage-owner-welcome-icon">⌂</div></div>
+                <div className="garage-owner-welcome"><div><p>Super admin workspace</p><h2>One view across every garage.</h2><span>Choose a garage to see its operations. Each garage keeps its own admin, team, parts, and work orders.</span></div><div className="garage-owner-welcome-icon"><span className="material-symbols-outlined">garage_home</span></div></div>
                 {error && <div className="garage-owner-alert" role="alert">{error}</div>}
                 {notice && <div className="garage-owner-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
 
                 {showCreate && <section className="garage-owner-form-card">
-                    <div className="garage-owner-section-title"><div><span>NEW GARAGE · STEP 1</span><h2>Create a garage workspace</h2><p>Set up the garage first. You will add its admin account as a separate step.</p></div><button type="button" onClick={() => setShowCreate(false)} aria-label="Close">×</button></div>
+                    <div className="garage-owner-section-title"><div><span>New garage</span><h2>Create a garage workspace</h2><p>Set up the garage first. You will add its admin account as a separate step.</p></div><button type="button" onClick={() => setShowCreate(false)} aria-label="Close">×</button></div>
                     <form onSubmit={createGarage} className="garage-owner-form">
                         <fieldset><legend>Garage and workshop</legend><div className="garage-owner-form-grid">
                             <label>Company name<input name="company_name" required minLength="2" maxLength="180" defaultValue={ownerBrand?.display_name || blankGarage.company_name} placeholder="e.g. Kashif Motor Works" /></label>
@@ -122,21 +122,21 @@ export default function GarageOwnerDashboard() {
                 </section>}
 
                 <section className="garage-owner-stats">
-                    <article><span>GARAGES · ALL PORTFOLIO</span><strong>{loading ? '—' : number(garages.length)}</strong><small>Under your ownership</small></article>
-                    <article><span>ACTIVE WORK ORDERS · ALL GARAGES</span><strong>{loading ? '—' : number(activeOrders)}</strong><small>Combined open orders across every garage</small></article>
-                    <article><span>PARTS IN STOCK · ALL GARAGES</span><strong>{loading ? '—' : number(partsInStock)}</strong><small>{number(lowStock)} combined low stock alerts</small></article>
-                    <article><span>GARAGE ADMINS · ALL PORTFOLIO</span><strong>{loading ? '—' : number(garages.filter((garage) => garage.admin_email).length)}</strong><small>One account per garage</small></article>
+                    <article><span>Garages</span><strong>{loading ? '—' : number(garages.length)}</strong><small>Under your ownership</small></article>
+                    <article><span>Open work orders</span><strong>{loading ? '—' : number(activeOrders)}</strong><small>Combined open orders across every garage</small></article>
+                    <article><span>Parts in stock</span><strong>{loading ? '—' : number(partsInStock)}</strong><small>{number(lowStock)} combined low stock alerts</small></article>
+                    <article><span>Garage admins</span><strong>{loading ? '—' : number(garages.filter((garage) => garage.admin_email).length)}</strong><small>One account per garage</small></article>
                 </section>
 
-                <section className="garage-owner-section-title garage-owner-list-heading"><div><span>YOUR PORTFOLIO</span><h2>Garage accounts</h2></div><button type="button" className="garage-owner-refresh" onClick={loadPortfolio}>↻ Refresh</button></section>
+                <section className="garage-owner-section-title garage-owner-list-heading"><div><span>Your portfolio</span><h2>Garage accounts</h2></div><button type="button" className="garage-owner-refresh" onClick={loadPortfolio}>Refresh</button></section>
                 {loading ? <div className="garage-owner-empty">Loading your garage portfolio…</div> : garages.length === 0 ? <div className="garage-owner-empty">No garages yet. Add your first garage to get started.</div> : <div className="garage-owner-garage-grid">
                     {garages.map((garage) => <article key={garage.company_id} className={`garage-owner-garage-card ${String(selectedId) === String(garage.company_id) ? 'selected' : ''}`}>
-                        <div className="garage-owner-card-top"><span className="garage-owner-garage-icon">⌂</span><span className={`garage-owner-status ${garage.status}`}>{garage.status}</span></div>
+                        <div className="garage-owner-card-top"><span className="garage-owner-garage-icon"><span className="material-symbols-outlined">garage</span></span><span className={`garage-owner-status ${garage.status}`}>{garage.status}</span></div>
                         <h3>{garage.display_name}</h3><p>Garage ID <b>#{garage.company_id}</b> · {garage.location_name || 'No workshop location'}</p>
-                        <div className="garage-owner-card-admin">{garage.admin_email ? <>ADMIN <strong>{garage.admin_email}</strong></> : <span className="admin-missing">ADMIN NOT SET UP</span>}</div>
+                        <div className="garage-owner-card-admin">{garage.admin_email ? <>Admin <strong>{garage.admin_email}</strong></> : <span className="admin-missing">Admin not set up</span>}</div>
                         <div className="garage-owner-card-actions">
                             <button type="button" className="garage-owner-card-open" onClick={() => { setSelectedId(String(garage.company_id)); setError(''); }}>View garage details <b aria-hidden="true">→</b></button>
-                            {!garage.admin_email && <button type="button" className="garage-owner-secondary" onClick={() => { setAdminTargetId((current) => current === String(garage.company_id) ? '' : String(garage.company_id)); setError(''); }}>{adminTargetId === String(garage.company_id) ? 'Cancel setup' : '＋ Set up admin'}</button>}
+                            {!garage.admin_email && <button type="button" className="garage-owner-secondary" onClick={() => { setAdminTargetId((current) => current === String(garage.company_id) ? '' : String(garage.company_id)); setError(''); }}>{adminTargetId === String(garage.company_id) ? 'Cancel setup' : 'Set up admin'}</button>}
                         </div>
                         {adminTargetId === String(garage.company_id) && !garage.admin_email && <form className="garage-owner-inline-admin" onSubmit={createAdmin}>
                             <label>Admin name<input name="admin_name" required minLength="2" maxLength="150" /></label><label>Admin email<input name="admin_email" type="email" required /></label><label>Password<input name="admin_password" type="password" required minLength="10" maxLength="72" /></label>
@@ -146,24 +146,24 @@ export default function GarageOwnerDashboard() {
                 </div>}
 
                 {selected && <section className="garage-owner-detail">
-                    <div className="garage-owner-section-title"><div><span>GARAGE DETAILS · ID #{selected.company_id}</span><h2>{selected.display_name}</h2><p>{selected.address || selected.location_name || 'Garage workspace overview'}</p></div><span className={`garage-owner-status ${selected.status}`}>{selected.status}</span></div>
+                    <div className="garage-owner-section-title"><div><span>Garage #{selected.company_id}</span><h2>{selected.display_name}</h2><p>{selected.address || selected.location_name || 'Garage workspace overview'}</p></div><span className={`garage-owner-status ${selected.status}`}>{selected.status}</span></div>
                     {!detail ? <div className="garage-owner-empty">Loading garage information…</div> : <>
                         <div className="garage-owner-detail-stats">
-                            <article><span>ALL WORK ORDERS</span><b>{number(detail.metrics?.work_orders)}</b><small>{number(detail.metrics?.active_work_orders)} currently open</small></article>
-                            <article><span>PART TYPES</span><b>{number(detail.metrics?.part_types)}</b><small>{number(detail.metrics?.parts_in_stock)} individual units in stock</small></article>
-                            <article><span>LOW STOCK ALERTS</span><b>{number(detail.metrics?.low_stock_parts)}</b><small>At or below reorder level</small></article>
-                            <article><span>CUSTOMERS / VEHICLES</span><b>{number(detail.metrics?.customers)} / {number(detail.metrics?.vehicles)}</b><small>Registered for this garage</small></article>
-                            <article><span>ACTIVE WORKERS</span><b>{number(detail.metrics?.employees)}</b><small>Garage staff and managers</small></article>
-                            <article><span>PAID INVOICES</span><b>{number(detail.metrics?.paid_invoices)}</b><small>Recorded in this garage</small></article>
-                            <article><span>PAID REVENUE</span><b>{money(detail.metrics?.paid_revenue, '')}</b><small>From paid invoices</small></article>
+                            <article><span>All work orders</span><b>{number(detail.metrics?.work_orders)}</b><small>{number(detail.metrics?.active_work_orders)} currently open</small></article>
+                            <article><span>Part types</span><b>{number(detail.metrics?.part_types)}</b><small>{number(detail.metrics?.parts_in_stock)} individual units in stock</small></article>
+                            <article><span>Low stock alerts</span><b>{number(detail.metrics?.low_stock_parts)}</b><small>At or below reorder level</small></article>
+                            <article><span>Customers / vehicles</span><b>{number(detail.metrics?.customers)} / {number(detail.metrics?.vehicles)}</b><small>Registered for this garage</small></article>
+                            <article><span>Active workers</span><b>{number(detail.metrics?.employees)}</b><small>Garage staff and managers</small></article>
+                            <article><span>Paid invoices</span><b>{number(detail.metrics?.paid_invoices)}</b><small>Recorded in this garage</small></article>
+                            <article><span>Paid revenue</span><b>{money(detail.metrics?.paid_revenue, '')}</b><small>From paid invoices</small></article>
                         </div>
-                        <div className="garage-owner-admin-row"><div><span>GARAGE ADMINISTRATOR · GARAGE ID #{selected.company_id}</span><strong>{detail.garage.admin_email || 'No separate administrator yet'}</strong><small>{detail.garage.admin_email ? 'This admin account belongs to this garage only.' : 'Use “Set up admin” on this garage’s card above.'}</small></div></div>
+                        <div className="garage-owner-admin-row"><div><span>Administrator</span><strong>{detail.garage.admin_email || 'No separate administrator yet'}</strong><small>{detail.garage.admin_email ? 'This admin account belongs to this garage only.' : 'Use “Set up admin” on this garage’s card above.'}</small></div></div>
                         <div className="garage-owner-data-grid">
-                            <section className="garage-owner-data-card"><div className="garage-owner-data-heading"><div><span>SHOP FLOOR</span><h3>Recent work orders</h3></div><b>{number(detail.recent_work_orders?.length)}</b></div>
-                                {detail.recent_work_orders?.length ? <div className="garage-owner-table-wrap"><table><thead><tr><th>ORDER</th><th>VEHICLE</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{detail.recent_work_orders.map((order) => <tr key={order.work_order_id}><td>{order.work_order_id}</td><td>{[order.make,order.model].filter(Boolean).join(' ') || order.license_plate || 'Vehicle'}</td><td><span className={`garage-owner-order-status ${String(order.status).replaceAll('_','-')}`}>{String(order.status).replaceAll('_',' ')}</span></td><td>{order.created_at ? new Date(order.created_at).toLocaleDateString() : '—'}</td></tr>)}</tbody></table></div> : <p className="garage-owner-no-data">No work orders recorded for this garage yet.</p>}
+                            <section className="garage-owner-data-card"><div className="garage-owner-data-heading"><div><span>Shop floor</span><h3>Recent work orders</h3></div><b>{number(detail.recent_work_orders?.length)}</b></div>
+                                {detail.recent_work_orders?.length ? <div className="garage-owner-table-wrap"><table><thead><tr><th>Order</th><th>Vehicle</th><th>Status</th><th>Created</th></tr></thead><tbody>{detail.recent_work_orders.map((order) => <tr key={order.work_order_id}><td>{order.work_order_id}</td><td>{[order.make,order.model].filter(Boolean).join(' ') || order.license_plate || 'Vehicle'}</td><td><span className={`garage-owner-order-status ${String(order.status).replaceAll('_','-')}`}>{String(order.status).replaceAll('_',' ')}</span></td><td>{order.created_at ? new Date(order.created_at).toLocaleDateString() : '—'}</td></tr>)}</tbody></table></div> : <p className="garage-owner-no-data">No work orders recorded for this garage yet.</p>}
                             </section>
-                            <section className="garage-owner-data-card"><div className="garage-owner-data-heading"><div><span>INVENTORY CONTROL</span><h3>Parts availability</h3></div><b>{number(detail.inventory?.length)}</b></div>
-                                {detail.inventory?.length ? <div className="garage-owner-table-wrap"><table><thead><tr><th>PART</th><th>SKU</th><th>IN STOCK</th><th>REORDER AT</th></tr></thead><tbody>{detail.inventory.map((part) => <tr key={part.part_id}><td>{part.part_name}</td><td>{part.sku}</td><td className={Number(part.stock_quantity)<=Number(part.reorder_threshold) ? 'stock-low' : ''}>{number(part.stock_quantity)}</td><td>{number(part.reorder_threshold)}</td></tr>)}</tbody></table></div> : <p className="garage-owner-no-data">No parts have been added to this garage's inventory.</p>}
+                            <section className="garage-owner-data-card"><div className="garage-owner-data-heading"><div><span>Inventory control</span><h3>Parts availability</h3></div><b>{number(detail.inventory?.length)}</b></div>
+                                {detail.inventory?.length ? <div className="garage-owner-table-wrap"><table><thead><tr><th>Part</th><th>SKU</th><th>In stock</th><th>Reorder at</th></tr></thead><tbody>{detail.inventory.map((part) => <tr key={part.part_id}><td>{part.part_name}</td><td>{part.sku}</td><td className={Number(part.stock_quantity)<=Number(part.reorder_threshold) ? 'stock-low' : ''}>{number(part.stock_quantity)}</td><td>{number(part.reorder_threshold)}</td></tr>)}</tbody></table></div> : <p className="garage-owner-no-data">No parts have been added to this garage's inventory.</p>}
                             </section>
                         </div>
                     </>}

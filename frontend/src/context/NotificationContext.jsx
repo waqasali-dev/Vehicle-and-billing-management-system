@@ -10,22 +10,22 @@ const NotificationContext = createContext(null);
 
 const TOAST_CONFIG = {
     success: {
-        title: 'Operation Success',
+        title: 'Done',
         icon: <CheckCircleOutlineIcon fontSize="small" />,
         className: 'pg-toast-success',
     },
     error: {
-        title: 'System Alert',
+        title: 'Something went wrong',
         icon: <ErrorOutlineIcon fontSize="small" />,
         className: 'pg-toast-error',
     },
     warning: {
-        title: 'Workshop Notice',
+        title: 'Heads up',
         icon: <WarningAmberIcon fontSize="small" />,
         className: 'pg-toast-warning',
     },
     info: {
-        title: 'Information',
+        title: 'Note',
         icon: <InfoOutlinedIcon fontSize="small" />,
         className: 'pg-toast-info',
     },
@@ -94,7 +94,7 @@ export function NotificationProvider({ children }) {
                             className="pg-toast-close"
                             aria-label="Close notification"
                         >
-                            <CloseIcon style={{ fontSize: '16px' }} />
+                            <CloseIcon fontSize="small" />
                         </button>
                     </div>
                     <div className="pg-toast-progress-track">

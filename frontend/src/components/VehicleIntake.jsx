@@ -337,7 +337,7 @@ export default function VehicleIntake() {
                         >
                             <span className="material-symbols-outlined">menu</span>
                         </button>
-                        <h2 className="header-title">New Vehicle Intake</h2>
+                        <h2 className="header-title">Vehicle intake</h2>
                     </div>
 
                     <div className="header-right">
@@ -356,6 +356,14 @@ export default function VehicleIntake() {
                         </div>
                     )}
 
+                    <div className="page-header intake-page-header">
+                        <div>
+                            <span className="page-eyebrow">Front desk</span>
+                            <h1 className="page-title">Check a vehicle in</h1>
+                            <p className="page-subtitle">Three steps: the vehicle, its owner, and what the customer told you. Saving opens a work order.</p>
+                        </div>
+                    </div>
+
                     <form id="intakeForm" onSubmit={handleSubmit} className="intake-grid">
                         {/* Section 1: Vehicle Identification */}
                         <section className="intake-card col-span-8">
@@ -364,8 +372,8 @@ export default function VehicleIntake() {
                                     directions_car
                                 </span>
                                 <div>
-                                    <h3>Vehicle Identification & Specifications</h3>
-                                    <p className="card-desc">Enter vehicle VIN, year, make, model, registration plate, and body style.</p>
+                                    <h3>Vehicle</h3>
+                                    <p className="card-desc">VIN, make, model, year, plate and body style.</p>
                                 </div>
                             </div>
 
@@ -373,10 +381,10 @@ export default function VehicleIntake() {
                             <div className="intake-vehicle-preview-banner">
                                 <VehicleVisual size="md" type={formData.vehicleType} make={formData.make} model={formData.model} showBadge />
                                 <div className="preview-text-block">
-                                    <span className="preview-label">LIVE VEHICLE IDENTIFICATION & VISUAL</span>
+                                    <span className="preview-label">Preview</span>
                                     <h4 className="preview-headline">{formData.year || '202X'} {formData.make || 'Vehicle'} {formData.model || 'Model'}</h4>
                                     <span className="preview-plate font-mono">
-                                        PLATE: {formData.licensePlate || 'PENDING'} • VIN: {formData.vin ? formData.vin : 'NOT ENTERED'}
+                                        Plate {formData.licensePlate || '—'} · VIN {formData.vin ? formData.vin : '—'}
                                     </span>
                                 </div>
                             </div>
@@ -384,14 +392,14 @@ export default function VehicleIntake() {
                             <div className="form-grid">
                                 {/* VIN Input */}
                                 <div className="form-group col-span-12">
-                                    <label htmlFor="vin">VIN (Vehicle Identification Number) *</label>
+                                    <label htmlFor="vin">VIN *</label>
                                     <div className="input-with-action">
                                         <input
                                             type="text"
                                             id="vin"
                                             name="vin"
                                             maxLength={17}
-                                            placeholder="ENTER 17-CHARACTER VIN (e.g. 1HGCR2F83HA001234)"
+                                            placeholder="17 characters, e.g. 1HGCR2F83HA001234"
                                             value={formData.vin}
                                             onChange={handleChange}
                                             onBlur={handleVinBlur}
@@ -445,7 +453,7 @@ export default function VehicleIntake() {
 
                                 {/* Year */}
                                 <div className="form-group col-span-6">
-                                    <label htmlFor="year">Year (1900 - 2100) *</label>
+                                    <label htmlFor="year">Year *</label>
                                     <input
                                         type="number"
                                         id="year"
@@ -479,7 +487,7 @@ export default function VehicleIntake() {
                                 <div className="form-group col-span-12 vehicle-type-selector-group">
                                     <div className="type-selector-header">
                                         <label>Vehicle body type *</label>
-                                        <span className="type-selector-hint">Select matching body style for visual distinction across all garage queues</span>
+                                        <span className="type-selector-hint">Shown on job cards across the workshop</span>
                                     </div>
                                     <div className="vehicle-type-cards-grid">
                                         {VEHICLE_TYPES.map((vt) => {
@@ -524,14 +532,14 @@ export default function VehicleIntake() {
                                     person
                                 </span>
                                 <div>
-                                    <h3>Customer & Owner Information</h3>
-                                    <p className="card-desc">Search existing customer or enter new contact information.</p>
+                                    <h3>Owner</h3>
+                                    <p className="card-desc">Find an existing customer or add a new one.</p>
                                 </div>
                             </div>
 
                             {/* Existing Owner Search Bar */}
-                            <div className="form-group search-group" style={{ position: 'relative' }}>
-                                <label>Quick lookup existing owner</label>
+                            <div className="form-group search-group">
+                                <label>Find existing owner</label>
                                 <div className="search-input-wrapper">
                                     <span className={`material-symbols-outlined search-icon ${isSearchingOwners ? 'spinning-icon' : ''}`}>
                                         {isSearchingOwners ? 'sync' : 'search'}
@@ -570,16 +578,16 @@ export default function VehicleIntake() {
 
                             {selectedOwnerId && (
                                 <div className="selected-owner-chip">
-                                    <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--accent-yellow)' }}>verified</span>
-                                    <span style={{ fontSize: '12px', flex: 1 }}>Linked Owner: <strong>{selectedOwnerId}</strong></span>
+                                    <span className="material-symbols-outlined chip-verified-icon">verified</span>
+                                    <span className="chip-text">Linked owner <strong>{selectedOwnerId}</strong></span>
                                     <button type="button" onClick={handleClearSelectedOwner} className="chip-remove-btn" title="Clear selection">
-                                        <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>close</span>
+                                        <span className="material-symbols-outlined chip-close-icon">close</span>
                                     </button>
                                 </div>
                             )}
 
                             <div className="divider">
-                                <span>{selectedOwnerId ? 'OR EDIT OWNER DATA' : 'OR ENTER NEW OWNER'}</span>
+                                <span>{selectedOwnerId ? 'or edit their details' : 'or add a new owner'}</span>
                             </div>
 
                             <div className="form-stack">
@@ -589,7 +597,7 @@ export default function VehicleIntake() {
                                         type="text"
                                         id="fullName"
                                         name="fullName"
-                                        placeholder="First & Last Name"
+                                        placeholder="First and last name"
                                         value={formData.fullName}
                                         onChange={handleChange}
                                         required
@@ -631,20 +639,20 @@ export default function VehicleIntake() {
                                     assignment
                                 </span>
                                 <div>
-                                    <h3>Initial Observations & Work Order Parameters</h3>
-                                    <p className="card-desc">Record customer concerns, initial diagnostics, and intake notes.</p>
+                                    <h3>Customer concerns</h3>
+                                    <p className="card-desc">What the customer reported and anything you noticed at check-in.</p>
                                 </div>
                             </div>
 
                             <div className="media-grid">
                                 {/* Notes Column */}
                                 <div className="form-group notes-group">
-                                    <label htmlFor="notes">Initial observations / customer concerns</label>
+                                    <label htmlFor="notes">Notes</label>
                                     <textarea
                                         id="notes"
                                         name="notes"
                                         rows={4}
-                                        placeholder="Describe reason for visit, customer symptom reports, diagnostic intake checks, or visible exterior notes..."
+                                        placeholder="Reason for the visit, symptoms, visible damage"
                                         value={formData.notes}
                                         onChange={handleChange}
                                     />
@@ -653,29 +661,29 @@ export default function VehicleIntake() {
                                 {/* Work Order Defaults Metadata Box */}
                                 <div className="intake-meta-card">
                                     <div className="meta-card-title">
-                                        <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--accent-yellow)' }}>tune</span>
-                                        <span>AUTOMATIC WORK ORDER DEFAULTS</span>
+                                        <span className="material-symbols-outlined">tune</span>
+                                        <span>The new work order starts with</span>
                                     </div>
                                     <div className="meta-details-list">
                                         <div className="meta-item">
-                                            <span className="meta-label">INITIAL STATUS:</span>
-                                            <span className="meta-val status-received-badge">RECEIVED</span>
+                                            <span className="meta-label">Status</span>
+                                            <span className="meta-val status-received-badge">Received</span>
                                         </div>
                                         <div className="meta-item">
-                                            <span className="meta-label">ESTIMATED COST:</span>
+                                            <span className="meta-label">Estimate</span>
                                             <span className="meta-val font-mono">{formatCurrency(0)}</span>
                                         </div>
                                         <div className="meta-item">
-                                            <span className="meta-label">TOTAL COST:</span>
+                                            <span className="meta-label">Total</span>
                                             <span className="meta-val font-mono">{formatCurrency(0)}</span>
                                         </div>
                                         <div className="meta-item">
-                                            <span className="meta-label">BAY / ADVISOR / STAFF:</span>
-                                            <span className="meta-val" style={{ color: 'var(--text-muted)' }}>Unassigned</span>
+                                            <span className="meta-label">Bay and staff</span>
+                                            <span className="meta-val is-muted">Unassigned</span>
                                         </div>
                                         <div className="meta-item">
-                                            <span className="meta-label">SCHEDULE TIMESTAMPS:</span>
-                                            <span className="meta-val" style={{ color: 'var(--text-muted)' }}>00:00 (Pending Schedule)</span>
+                                            <span className="meta-label">Schedule</span>
+                                            <span className="meta-val is-muted">Not scheduled</span>
                                         </div>
                                     </div>
                                 </div>
@@ -688,11 +696,11 @@ export default function VehicleIntake() {
                 <footer className="intake-sticky-footer">
                     <div className="footer-actions">
                         <button type="button" className="cancel-btn" onClick={handleResetForm}>
-                            Clear Form
+                            Clear form
                         </button>
                         <button type="submit" form="intakeForm" className="submit-btn" disabled={isSubmitting}>
                             <span className="material-symbols-outlined">{isSubmitting ? 'hourglass_top' : 'save'}</span>
-                            <span>{isSubmitting ? 'Processing Intake...' : 'Save & Create Work Order'}</span>
+                            <span>{isSubmitting ? 'Saving…' : 'Save and open work order'}</span>
                         </button>
                     </div>
                 </footer>
@@ -718,12 +726,12 @@ export default function VehicleIntake() {
                             <div className="success-icon-wrap">
                                 <span className="material-symbols-outlined success-check-icon">task_alt</span>
                             </div>
-                            <h3 className="success-modal-title">Vehicle Intake Complete!</h3>
+                            <h3 className="success-modal-title">Vehicle checked in</h3>
                             <p className="success-modal-subtitle">
-                                New repair work order and customer intake records created:
+                                A work order was opened with these details.
                             </p>
 
-                            <div style={{ display: 'flex', justifyContent: 'center', margin: '8px 0 16px' }}>
+                            <div className="success-visual">
                                 <VehicleVisual
                                     size="md"
                                     type={resolvedType}
@@ -735,19 +743,19 @@ export default function VehicleIntake() {
 
                             <div className="success-details-grid">
                                 <div className="success-detail-box">
-                                    <span className="detail-label">WORK ORDER ID</span>
+                                    <span className="detail-label">Work order</span>
                                     <span className="detail-value text-yellow font-mono">{intakeSuccessData.work_order_id}</span>
                                 </div>
 
                                 <div className="success-detail-box">
-                                    <span className="detail-label">STATUS</span>
+                                    <span className="detail-label">Status</span>
                                     <span className="detail-value text-emerald font-mono">
                                         {(intakeSuccessData.status || 'received').toUpperCase()}
                                     </span>
                                 </div>
 
                                 <div className="success-detail-box">
-                                    <span className="detail-label">VEHICLE</span>
+                                    <span className="detail-label">Vehicle</span>
                                     <span className="detail-value">{displayYear} {displayMake} {displayModel}</span>
                                     <span className="detail-sub font-mono">
                                         {displayVehicleId ? `${displayVehicleId} • ` : ''}VIN: {displayVin}
@@ -755,7 +763,7 @@ export default function VehicleIntake() {
                                 </div>
 
                                 <div className="success-detail-box">
-                                    <span className="detail-label">OWNER</span>
+                                    <span className="detail-label">Owner</span>
                                     <span className="detail-value">{displayOwnerName}</span>
                                     <span className="detail-sub font-mono">
                                         {displayOwnerId ? `${displayOwnerId} • ` : ''}{displayOwnerPhone}
@@ -764,8 +772,8 @@ export default function VehicleIntake() {
 
                                 {intakeSuccessData.initial_observations && (
                                     <div className="success-detail-box grid-full">
-                                        <span className="detail-label">INITIAL OBSERVATIONS</span>
-                                        <span className="detail-value" style={{ fontSize: '12px', fontWeight: 400 }}>
+                                        <span className="detail-label">Notes</span>
+                                        <span className="detail-value is-note">
                                             {intakeSuccessData.initial_observations}
                                         </span>
                                     </div>
@@ -774,7 +782,7 @@ export default function VehicleIntake() {
 
                             <div className="success-modal-actions">
                                 <button type="button" className="secondary-btn" onClick={handleResetForm}>
-                                    Intake Another Vehicle
+                                    Check in another vehicle
                                 </button>
                                 <button
                                     type="button"
@@ -784,8 +792,8 @@ export default function VehicleIntake() {
                                         navigate('/');
                                     }}
                                 >
-                                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>dashboard</span>
-                                    <span>Go to Dashboard</span>
+                                    <span className="material-symbols-outlined">dashboard</span>
+                                    <span>Go to dashboard</span>
                                 </button>
                             </div>
                         </div>

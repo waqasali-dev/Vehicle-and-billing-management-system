@@ -192,7 +192,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 :is(.dashboard-layout, .orders-layout, .wo-details-layout, .owners-layout, .owner-detail-layout,
     .scheduling-layout, .inventory-layout, .invoices-layout, .staff-layout, .staff-detail-layout,
     .audit-layout, .users-layout, .intake-layout, .ai-chat-layout, .vin-history-layout,
-    .owner-cars-layout, .staff-sched-layout, .exec-layout, .app-shell) {
+    .owner-cars-layout, .staff-sched-layout, .exec-layout, .app-shell, .company-settings-layout, .garage-owner-layout) {
   display: block;
   min-height: 100vh;
   background: var(--bg-page);

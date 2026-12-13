@@ -192,11 +192,11 @@ export default function StaffSchedules() {
                         </button>
                         <div className="header-title-badge">
                             <CalendarMonthIcon fontSize="small" />
-                            <span>WORKSHOP SCHEDULES</span>
+                            <span>My schedule</span>
                         </div>
                         <span className="read-only-pill">
-                            <VisibilityIcon style={{ fontSize: '12px' }} />
-                            READ-ONLY (ADMIN CONTROLLED)
+                            <VisibilityIcon />
+                            View only
                         </span>
                     </div>
 
@@ -206,7 +206,7 @@ export default function StaffSchedules() {
                             className="icon-btn"
                             onClick={fetchSchedules}
                             disabled={isLoading}
-                            title="Refresh Schedules"
+                            title="Refresh" aria-label="Refresh"
                         >
                             <RefreshIcon className={isLoading ? 'refresh-spin' : ''} fontSize="small" />
                         </button>
@@ -216,7 +216,7 @@ export default function StaffSchedules() {
                             onClick={() => navigate('/staff/dashboard')}
                         >
                             <ArrowBackIcon fontSize="small" />
-                            <span>Staff Dashboard</span>
+                            <span>My jobs</span>
                         </button>
                     </div>
                 </header>
@@ -225,24 +225,32 @@ export default function StaffSchedules() {
                 <main className="staff-sched-main">
                     <div className="staff-sched-container">
                         {/* 7-Day Interactive Week Calendar Bar */}
+                        <div className="page-header">
+                            <div>
+                                <span className="page-eyebrow">Week planner</span>
+                                <h1 className="page-title">Who is on which bay</h1>
+                                <p className="page-subtitle">Bookings are set by your admin. Pick a day to see its tasks.</p>
+                            </div>
+                        </div>
+
                         <section className="week-calendar-bar">
                             <div className="week-nav-row">
                                 <div className="calendar-month-title">
-                                    <CalendarMonthIcon fontSize="small" style={{ color: 'var(--accent-yellow)' }} />
+                                    <CalendarMonthIcon fontSize="small" className="sched-accent-icon" />
                                     <span>
                                         {weekDays[0]?.monthName} {weekDays[0]?.dateNumber} – {weekDays[6]?.monthName} {weekDays[6]?.dateNumber}, {currentDate.getFullYear()}
                                     </span>
                                 </div>
 
                                 <div className="week-nav-controls">
-                                    <button className="nav-arrow-btn" onClick={handlePrevWeek} title="Previous Week">
-                                        ← Prev Week
+                                    <button className="nav-arrow-btn" onClick={handlePrevWeek} title="Previous week" aria-label="Previous week">
+                                        ‹ Previous
                                     </button>
-                                    <button className="nav-arrow-btn btn-today" onClick={handleTodayClick} title="Jump to Today">
+                                    <button className="nav-arrow-btn btn-today" onClick={handleTodayClick} title="Jump to today">
                                         Today
                                     </button>
-                                    <button className="nav-arrow-btn" onClick={handleNextWeek} title="Next Week">
-                                        Next Week →
+                                    <button className="nav-arrow-btn" onClick={handleNextWeek} title="Next week" aria-label="Next week">
+                                        Next ›
                                     </button>
                                 </div>
                             </div>
@@ -277,9 +285,9 @@ export default function StaffSchedules() {
                             <div className="sched-card">
                                 <div className="sched-card-header">
                                     <div className="sched-card-title-group">
-                                        <ConstructionIcon fontSize="small" style={{ color: 'var(--accent-yellow)' }} />
+                                        <ConstructionIcon fontSize="small" className="sched-accent-icon" />
                                         <h3>
-                                            Scheduled Tasks for {selectedDayObj.name}, {selectedDayObj.monthName} {selectedDayObj.dateNumber}
+                                            {selectedDayObj.name}, {selectedDayObj.monthName} {selectedDayObj.dateNumber}
                                         </h3>
                                     </div>
 
@@ -289,7 +297,7 @@ export default function StaffSchedules() {
                                             value={selectedStaffId}
                                             onChange={(e) => setSelectedStaffId(e.target.value)}
                                         >
-                                            <option value="all">-- All Technicians --</option>
+                                            <option value="all">All technicians</option>
                                             {staffList.map((st) => (
                                                 <option key={st.staff_id} value={st.staff_id}>
                                                     {st.full_name} ({st.role})
@@ -304,24 +312,24 @@ export default function StaffSchedules() {
                                         <StyledLoading
                                             variant="card"
                                             size="sm"
-                                            message="Loading scheduled appointments..."
-                                            subtitle="Fetching workshop bay bookings and mechanic calendar"
+                                            message="Loading the schedule"
+                                            subtitle="Fetching bay bookings"
                                             icon="calendar_month"
-                                            badge="Bay Bookings"
+                                            badge="Schedule"
                                         />
                                     ) : loadError ? (
                                         <div className="empty-sched-state">
-                                            <p style={{ color: 'var(--danger)', fontWeight: 700 }}>{loadError}</p>
-                                            <button type="button" className="nav-arrow-btn" onClick={fetchSchedules} style={{ marginTop: '10px' }}>
-                                                Retry Loading Schedules
+                                            <p className="sched-error-text">{loadError}</p>
+                                            <button type="button" className="nav-arrow-btn" onClick={fetchSchedules}>
+                                                Try again
                                             </button>
                                         </div>
                                     ) : dayTasks.length === 0 ? (
                                         <div className="empty-sched-state">
-                                            <CalendarMonthIcon style={{ fontSize: '48px', color: 'var(--text-muted)' }} />
-                                            <p>No tasks scheduled for {selectedDayObj.name} ({selectedDate}).</p>
-                                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                                New assignments and bay schedules will appear here automatically when created by admin.
+                                            <CalendarMonthIcon className="empty-sched-icon" />
+                                            <p>Nothing booked for {selectedDayObj.name}.</p>
+                                            <span className="empty-sched-hint">
+                                                New bookings show up here as soon as an admin adds them.
                                             </span>
                                         </div>
                                     ) : (
@@ -330,7 +338,7 @@ export default function StaffSchedules() {
                                                 <div className="task-card-header-row">
                                                     <div className="task-title-stack">
                                                         <span className={`priority-tag priority-${task.priority || 'standard'}`}>
-                                                            {task.priority || 'STANDARD'}
+                                                            {task.priority || 'standard'}
                                                         </span>
                                                         <h4 className="sched-task-title">{task.task_title}</h4>
                                                     </div>
@@ -348,7 +356,7 @@ export default function StaffSchedules() {
 
                                                 {/* Vehicle Details Box if linked */}
                                                 {(task.make || task.license_plate || task.work_order_id) && (
-                                                    <div className="task-vehicle-box" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                    <div className="task-vehicle-box">
                                                         <VehicleVisual
                                                             type={task.vehicle_type}
                                                             make={task.make}
@@ -356,13 +364,13 @@ export default function StaffSchedules() {
                                                             size="xs"
                                                             showBadge={false}
                                                         />
-                                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                                        <div className="task-vehicle-text">
                                                             <span className="vehicle-desc-text">
                                                                 {task.year} {task.make} {task.model}
                                                             </span>
-                                                            <span className="vehicle-meta-tags" style={{ marginLeft: '8px' }}>
-                                                                {task.license_plate && `[${task.license_plate}]`}
-                                                                {task.owner_name && ` • ${task.owner_name}`}
+                                                            <span className="vehicle-meta-tags">
+                                                                {task.license_plate}
+                                                                {task.owner_name && ` · ${task.owner_name}`}
                                                             </span>
                                                         </div>
 
@@ -370,7 +378,7 @@ export default function StaffSchedules() {
                                                             <Link
                                                                 to={`/staff/work-orders/${task.work_order_id}`}
                                                                 className="workorder-link font-mono"
-                                                                title="Open Work Order Execution"
+                                                                title="Open job"
                                                             >
                                                                 {task.work_order_id} →
                                                             </Link>
@@ -382,14 +390,14 @@ export default function StaffSchedules() {
                                                     <div className="meta-item">
                                                         <AccessTimeIcon fontSize="inherit" />
                                                         <span>
-                                                            {task.start_time || '09:00'} - {task.end_time || '11:00'} ({task.duration_hours || '2.0'}h)
+                                                            {task.start_time || '09:00'}–{task.end_time || '11:00'} ({task.duration_hours || '2.0'}h)
                                                         </span>
                                                     </div>
 
                                                     <div className="meta-item">
                                                         <PersonIcon fontSize="inherit" />
                                                         <span className="tech-highlight">
-                                                            Tech: {task.assigned_staff_name || 'Unassigned'}
+                                                            {task.assigned_staff_name || 'Unassigned'}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -403,14 +411,14 @@ export default function StaffSchedules() {
                             <div className="sched-col-sidebar">
                                 <div className="bay-util-card">
                                     <div className="sched-card-title-group">
-                                        <ConstructionIcon fontSize="small" style={{ color: 'var(--accent-yellow)' }} />
-                                        <h3>Workshop Bay Status</h3>
+                                        <ConstructionIcon fontSize="small" className="sched-accent-icon" />
+                                        <h3>Bay load</h3>
                                     </div>
 
                                     <div className="bay-util-list">
                                         {baysList.length === 0 ? (
-                                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '12px 0' }}>
-                                                No active bays available.
+                                            <div className="bay-empty">
+                                                No active bays.
                                             </div>
                                         ) : (
                                             baysList.map((bay) => (

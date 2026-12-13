@@ -1,32 +1,71 @@
-/* Shared frame for the referral and platform pages, matching the other workspaces */
-.app-shell { display: flex; min-height: 100vh; min-height: 100dvh; background: var(--bg-page); color: var(--ink); }
-.app-shell-content { flex: 1; min-width: 0; margin-left: 260px; display: flex; flex-direction: column; }
-.app-shell-topbar { position: sticky; top: 0; z-index: 40; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 28px; background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.app-shell-title { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+/* ==========================================================================
+   APP SHELL (referrals, platform control)
+   A light frame for the simpler pages: toolbar under the masthead, then a
+   centred sheet. Overrides tame the pages' own inline styles so they read
+   as part of the same system.
+   ========================================================================== */
+.app-shell-content { display: flex; flex-direction: column; min-height: calc(100vh - var(--nav-offset, 56px)); }
+.app-shell-topbar .mobile-menu-btn { display: none; }
 
-/* Plain pages: headings, cards, fields, buttons and tables in the house style */
-.app-shell main { width: 100%; max-width: 1180px !important; margin: 0 auto !important; padding: 28px 28px 48px !important; box-sizing: border-box; }
-.app-shell main > h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
-.app-shell main > h1 + p { margin: 0 0 22px; color: var(--muted); font-size: 15px; line-height: 1.55; }
-.app-shell main section, .app-shell main form[style] { border-color: var(--line) !important; border-radius: 14px !important; box-shadow: var(--shadow-sm); }
-.app-shell main h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+.app-shell main {
+  width: 100%;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  padding: 28px var(--gutter) 56px !important;
+  box-sizing: border-box;
+  color: var(--ink) !important;
+}
+.app-shell main > h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(26px, 2.8vw, 34px); font-weight: 800; font-stretch: 108%; letter-spacing: -.02em; line-height: 1.1; }
+.app-shell main > h1 + p { max-width: 64ch; margin: 0 0 24px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.app-shell main section, .app-shell main form[style], .app-shell main article[style] {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-lg) !important;
+  background: var(--bg-surface) !important;
+  box-shadow: none !important;
+}
+.app-shell main h2 { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
 .app-shell main h3 { font-size: 14px; font-weight: 600; }
-.app-shell main label { display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; }
-.app-shell main label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.app-shell main input:not([type="checkbox"]):not([type="radio"]), .app-shell main select, .app-shell main textarea { min-height: 40px; padding: 8px 12px !important; border: 1px solid var(--line-strong) !important; border-radius: 9px !important; background: #FFFFFF !important; color: var(--ink) !important; font: inherit; font-size: 14px; }
-.app-shell main input:hover, .app-shell main select:hover { border-color: rgba(29, 34, 31, 0.3) !important; }
-.app-shell main button { min-height: 38px; padding: 8px 14px !important; border: 1px solid var(--line-strong) !important; border-radius: 9px !important; background: #FFFFFF !important; color: var(--ink) !important; font: inherit; font-size: 13.5px; font-weight: 500 !important; cursor: pointer; box-shadow: var(--shadow-xs); }
-.app-shell main button:hover { background: var(--bg-subtle) !important; border-color: rgba(29, 34, 31, 0.3) !important; }
-.app-shell main button.plain-primary { background: var(--accent) !important; border-color: rgba(0, 0, 0, 0.08) !important; color: #FFFFFF !important; font-weight: 600 !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(29, 34, 31, 0.16); }
+.app-shell main article strong { font-family: var(--font-mono); font-weight: 500; }
+.app-shell main label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+.app-shell main label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.app-shell main input:not([type="checkbox"]):not([type="radio"]), .app-shell main select, .app-shell main textarea {
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 8px 12px !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: var(--r-md) !important;
+  background: var(--bg-surface) !important;
+  color: var(--ink) !important;
+  font: inherit;
+  font-size: 14px;
+}
+.app-shell main input:focus, .app-shell main select:focus, .app-shell main textarea:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-ring); outline: 0; }
+.app-shell main button {
+  min-height: 38px;
+  padding: 8px 14px !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: var(--r-md) !important;
+  background: var(--bg-surface) !important;
+  color: var(--ink) !important;
+  font-size: 13.5px;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+.app-shell main button:hover { border-color: var(--ink-2) !important; }
+.app-shell main button.plain-primary, .app-shell main button[type="submit"]:only-of-type {
+  border-color: var(--accent) !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+}
 .app-shell main button.plain-primary:hover { background: var(--accent-hover) !important; }
-.app-shell main table { font-size: 14px; }
-.app-shell main th { padding: 10px 10px !important; color: var(--muted); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--line); }
-.app-shell main td { padding: 11px 10px !important; border-bottom: 1px solid var(--line); }
-.app-shell main [role="status"] { padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); animation: pg-dialog-in 220ms var(--ease-enter); }
-.app-shell main [role="alert"] { padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); animation: pg-dialog-in 220ms var(--ease-enter); }
+.app-shell main table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.app-shell main th { padding: 9px 10px !important; border-bottom: 1px solid var(--line-strong); background: var(--bg-subtle); font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: .07em; text-align: left; text-transform: uppercase; color: var(--muted); }
+.app-shell main td { padding: 10px !important; border-bottom: 1px solid var(--line); }
+.app-shell main tr:last-child td { border-bottom: 0; }
+.app-shell main code { padding: 1px 6px; border-radius: var(--r-xs); background: var(--bg-sunken); font-family: var(--font-mono); font-size: 13px; }
+.app-shell main [role="status"] { padding: 10px 14px; border-left: 3px solid var(--success); border-radius: var(--r-md); background: var(--success-soft); color: var(--success) !important; }
+.app-shell main [role="alert"] { padding: 10px 14px; border-left: 3px solid var(--danger); border-radius: var(--r-md); background: var(--danger-soft); color: var(--danger) !important; }
 
 @media (max-width: 768px) {
-  .app-shell-content { margin-left: 0; }
-  .app-shell-topbar { padding: 0 14px; }
   .app-shell main { padding: 20px 16px 40px !important; }
 }

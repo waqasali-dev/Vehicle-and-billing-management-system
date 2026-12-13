@@ -25,17 +25,17 @@
 }
 
 .part-graph-modal-container {
-    background: #F4F1EC;
-    border: 1px solid rgba(46, 91, 68, 0.45);
-    box-shadow: 0 24px 60px rgba(29, 34, 31, 0.14), 0 0 50px rgba(46, 91, 68, 0.036);
-    border-radius: 16px;
+    background: var(--bg-page);
+    border: 1px solid rgba(194, 65, 12, 0.45);
+    box-shadow: 0 24px 60px rgba(19, 24, 30, 0.14), 0 0 50px rgba(194, 65, 12, 0.036);
+    border-radius: 8px;
     width: 100%;
     max-width: 860px;
     max-height: 92vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    color: #1D221F;
+    color: var(--ink);
 }
 
 /* Modal Header */
@@ -44,8 +44,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 18px 24px;
-    border-bottom: 1px solid rgba(29, 34, 31, 0.088);
-    background: linear-gradient(180deg, rgba(46, 91, 68, 0.068) 0%, transparent 100%);
+    border-bottom: 1px solid rgba(19, 24, 30, 0.088);
+    background: linear-gradient(180deg, rgba(194, 65, 12, 0.068) 0%, transparent 100%);
 }
 
 .part-graph-header-left {
@@ -57,10 +57,10 @@
 .part-graph-icon-box {
     width: 44px;
     height: 44px;
-    border-radius: 10px;
-    background: rgba(46, 91, 68, 0.102);
-    border: 1px solid rgba(46, 91, 68, 0.525);
-    color: #2E5B44;
+    border-radius: 8px;
+    background: rgba(194, 65, 12, 0.102);
+    border: 1px solid rgba(194, 65, 12, 0.525);
+    color: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -69,7 +69,7 @@
 .part-graph-title {
     font-size: 18px;
     font-weight: 800;
-    color: #1D221F;
+    color: var(--ink);
     letter-spacing: -0.3px;
     margin: 0;
     display: flex;
@@ -80,23 +80,23 @@
 .part-graph-sku-badge {
     font-family: var(--font-mono);
     font-size: 12px;
-    background: rgba(46, 91, 68, 0.128);
-    color: #2E5B44;
-    border: 1px solid rgba(46, 91, 68, 0.525);
+    background: rgba(194, 65, 12, 0.128);
+    color: var(--accent);
+    border: 1px solid rgba(194, 65, 12, 0.525);
     padding: 2px 8px;
     border-radius: 6px;
 }
 
 .part-graph-subtitle {
     font-size: 12px;
-    color: #5E645D;
+    color: var(--muted);
     margin: 3px 0 0 0;
 }
 
 .part-graph-close-btn {
     background: transparent;
     border: none;
-    color: #5E645D;
+    color: var(--muted);
     cursor: pointer;
     padding: 6px;
     border-radius: 8px;
@@ -107,8 +107,8 @@
 }
 
 .part-graph-close-btn:hover {
-    color: #1D221F;
-    background: rgba(29, 34, 31, 0.06);
+    color: var(--ink);
+    background: rgba(19, 24, 30, 0.06);
 }
 
 /* Modal Body */
@@ -128,9 +128,9 @@
 }
 
 .part-stat-mini-card {
-    background: rgba(29, 34, 31, 0.025);
-    border: 1px solid rgba(29, 34, 31, 0.088);
-    border-radius: 10px;
+    background: rgba(19, 24, 30, 0.025);
+    border: 1px solid rgba(19, 24, 30, 0.088);
+    border-radius: 8px;
     padding: 12px 14px;
     display: flex;
     flex-direction: column;
@@ -138,13 +138,13 @@
 }
 
 .part-stat-mini-card.active-selling {
-    background: rgba(46, 91, 68, 0.068);
-    border-color: rgba(46, 91, 68, 0.525);
+    background: rgba(194, 65, 12, 0.068);
+    border-color: rgba(194, 65, 12, 0.525);
 }
 
 .part-stat-label {
     font-size: 11px;
-    color: #5E645D;
+    color: var(--muted);
     text-transform: uppercase;
     font-weight: 700;
     letter-spacing: 0.4px;
@@ -154,19 +154,19 @@
     font-size: 20px;
     font-weight: 800;
     font-family: var(--font-mono);
-    color: #1D221F;
+    color: var(--ink);
 }
 
 .part-stat-sub {
     font-size: 11px;
-    color: #5E645D;
+    color: var(--muted);
 }
 
 /* Chart Container Card */
 .chart-container-card {
-    background: rgba(29, 34, 31, 0.06);
-    border: 1px solid rgba(29, 34, 31, 0.088);
-    border-radius: 12px;
+    background: rgba(19, 24, 30, 0.06);
+    border: 1px solid rgba(19, 24, 30, 0.088);
+    border-radius: 8px;
     padding: 16px 18px;
     display: flex;
     flex-direction: column;
@@ -191,7 +191,7 @@
     margin: 0;
     font-size: 14px;
     font-weight: 700;
-    color: #1D221F;
+    color: var(--ink);
 }
 
 .chart-legend {
@@ -205,7 +205,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #4B6481;
+    color: var(--info);
     font-weight: 500;
 }
 
@@ -216,8 +216,8 @@
 }
 
 .legend-dot.selling {
-    background-color: #2E5B44;
-    box-shadow: 0 0 8px rgba(46, 91, 68, 0.18);
+    background-color: var(--accent);
+    box-shadow: 0 0 8px rgba(194, 65, 12, 0.18);
 }
 
 .legend-dot.cost {
@@ -231,9 +231,9 @@
 }
 
 .chart-pill-btn {
-    background: rgba(29, 34, 31, 0.038);
-    border: 1px solid rgba(29, 34, 31, 0.11);
-    color: #5E645D;
+    background: rgba(19, 24, 30, 0.038);
+    border: 1px solid rgba(19, 24, 30, 0.11);
+    color: var(--muted);
     padding: 3px 8px;
     border-radius: 6px;
     font-size: 11px;
@@ -243,14 +243,14 @@
 }
 
 .chart-pill-btn:hover {
-    color: #1D221F;
-    background: rgba(29, 34, 31, 0.06);
+    color: var(--ink);
+    background: rgba(19, 24, 30, 0.06);
 }
 
 .chart-pill-btn.active {
-    background: rgba(46, 91, 68, 0.128);
-    border-color: rgba(46, 91, 68, 0.6);
-    color: #2E5B44;
+    background: rgba(194, 65, 12, 0.128);
+    border-color: rgba(194, 65, 12, 0.6);
+    color: var(--accent);
 }
 
 /* SVG Chart Area */
@@ -272,8 +272,8 @@
     top: 12px;
     right: 14px;
     background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(46, 91, 68, 0.6);
-    box-shadow: 0 8px 24px rgba(29, 34, 31, 0.14);
+    border: 1px solid rgba(194, 65, 12, 0.6);
+    box-shadow: 0 8px 24px rgba(19, 24, 30, 0.14);
     border-radius: 8px;
     padding: 10px 14px;
     pointer-events: none;
@@ -292,10 +292,10 @@
 }
 
 .tooltip-date {
-    color: #5E645D;
+    color: var(--muted);
     font-size: 11px;
     font-family: var(--font-mono);
-    border-bottom: 1px solid rgba(29, 34, 31, 0.088);
+    border-bottom: 1px solid rgba(19, 24, 30, 0.088);
     padding-bottom: 4px;
 }
 
@@ -307,9 +307,9 @@
 
 /* Batches Breakdown Section */
 .batches-breakdown-card {
-    background: rgba(29, 34, 31, 0.055);
-    border: 1px solid rgba(29, 34, 31, 0.088);
-    border-radius: 12px;
+    background: rgba(19, 24, 30, 0.055);
+    border: 1px solid rgba(19, 24, 30, 0.088);
+    border-radius: 8px;
     overflow: hidden;
 }
 
@@ -318,8 +318,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 18px;
-    background: rgba(29, 34, 31, 0.025);
-    border-bottom: 1px solid rgba(29, 34, 31, 0.088);
+    background: rgba(19, 24, 30, 0.025);
+    border-bottom: 1px solid rgba(19, 24, 30, 0.088);
 }
 
 .batches-card-title-group {
@@ -332,7 +332,7 @@
     margin: 0;
     font-size: 14px;
     font-weight: 700;
-    color: #1D221F;
+    color: var(--ink);
 }
 
 .batches-table-container {
@@ -347,19 +347,19 @@
 
 .batches-table th {
     padding: 10px 14px;
-    background: rgba(29, 34, 31, 0.04);
-    color: #5E645D;
+    background: rgba(19, 24, 30, 0.04);
+    color: var(--muted);
     font-weight: 700;
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    border-bottom: 1px solid rgba(29, 34, 31, 0.088);
+    border-bottom: 1px solid rgba(19, 24, 30, 0.088);
 }
 
 .batches-table td {
     padding: 12px 14px;
-    border-bottom: 1px solid rgba(29, 34, 31, 0.07);
-    color: #1D221F;
+    border-bottom: 1px solid rgba(19, 24, 30, 0.07);
+    color: var(--ink);
 }
 
 .batch-row-next-sell {
@@ -376,14 +376,14 @@
     font-weight: 700;
     font-family: var(--font-mono);
     background: rgba(22, 179, 127, 0.18);
-    color: #1D8660;
+    color: var(--success);
     border: 1px solid rgba(22, 179, 127, 0.48);
     box-shadow: 0 0 10px rgba(22, 179, 127, 0.09);
 }
 
 .batch-next-badge.lifo-badge {
     background: rgba(28, 166, 227, 0.18);
-    color: #1685B6;
+    color: var(--info);
     border-color: rgba(25, 149, 204, 0.48);
     box-shadow: 0 0 10px rgba(25, 149, 204, 0.09);
 }
@@ -394,14 +394,14 @@
     border-radius: 4px;
     font-size: 10px;
     font-family: var(--font-mono);
-    background: rgba(29, 34, 31, 0.038);
-    color: #7C8179;
+    background: rgba(19, 24, 30, 0.038);
+    color: var(--faint);
 }
 
 .batch-progress-bar-bg {
     width: 60px;
     height: 4px;
-    background: rgba(29, 34, 31, 0.075);
+    background: rgba(19, 24, 30, 0.075);
     border-radius: 2px;
     overflow: hidden;
     margin-top: 4px;
@@ -416,17 +416,17 @@
 /* Modal Footer */
 .part-graph-modal-footer {
     padding: 16px 24px;
-    border-top: 1px solid rgba(29, 34, 31, 0.088);
+    border-top: 1px solid rgba(19, 24, 30, 0.088);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(29, 34, 31, 0.044);
+    background: rgba(19, 24, 30, 0.044);
 }
 
 .btn-part-graph-close {
-    background: rgba(29, 34, 31, 0.045);
-    border: 1px solid rgba(29, 34, 31, 0.11);
-    color: #4B6481;
+    background: rgba(19, 24, 30, 0.045);
+    border: 1px solid rgba(19, 24, 30, 0.11);
+    color: var(--info);
     padding: 9px 18px;
     border-radius: 8px;
     font-size: 13px;
@@ -436,12 +436,12 @@
 }
 
 .btn-part-graph-close:hover {
-    background: rgba(29, 34, 31, 0.075);
-    color: #1D221F;
+    background: rgba(19, 24, 30, 0.075);
+    color: var(--ink);
 }
 
 .btn-part-graph-restock {
-    background: #2E5B44;
+    background: var(--accent);
     border: none;
     color: #FFFFFF;
     padding: 9px 20px;
@@ -452,14 +452,14 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    box-shadow: 0 4px 14px rgba(46, 91, 68, 0.158);
+    box-shadow: 0 4px 14px rgba(194, 65, 12, 0.158);
     transition: all 0.15s ease;
 }
 
 .btn-part-graph-restock:hover {
-    background: #2E5B44;
+    background: var(--accent);
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(46, 91, 68, 0.18);
+    box-shadow: 0 6px 18px rgba(194, 65, 12, 0.18);
 }
 
 @media (max-width: 768px) {
@@ -467,3 +467,27 @@
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+/* ==========================================================================
+   v2 chrome
+   ========================================================================== */
+.part-graph-modal-overlay { background: rgba(10, 13, 16, .55) !important; backdrop-filter: none !important; }
+.part-graph-modal-container { border: 1px solid var(--line-strong) !important; border-radius: var(--r-lg) !important; background: var(--bg-surface) !important; box-shadow: var(--shadow-lg) !important; }
+.part-graph-modal-header { border-bottom: 0 !important; background: var(--graphite) !important; color: #fff; }
+.part-graph-title { font-family: var(--font-display); color: #fff !important; }
+.part-graph-subtitle { color: rgba(255, 255, 255, .62) !important; }
+.part-graph-icon-box { border: 0 !important; border-radius: var(--r-md) !important; background: var(--accent) !important; color: #fff !important; }
+.part-graph-sku-badge { border-radius: var(--r-xs) !important; border-color: rgba(255, 255, 255, .25) !important; background: transparent !important; color: rgba(255, 255, 255, .85) !important; font-family: var(--font-mono); }
+.part-graph-close-btn { border-color: rgba(255, 255, 255, .2) !important; background: transparent !important; color: rgba(255, 255, 255, .8) !important; }
+.part-graph-close-btn:hover { background: rgba(255, 255, 255, .1) !important; color: #fff !important; }
+.part-graph-modal-body { background: var(--bg-page) !important; }
+.part-graph-stats-row { gap: 1px !important; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--line) !important; overflow: hidden; }
+.part-stat-mini-card { border: 0 !important; border-radius: 0 !important; background: var(--bg-surface) !important; box-shadow: none !important; }
+.part-stat-label { font-family: var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
+.part-stat-val { font-family: var(--font-mono); font-weight: 500 !important; }
+.chart-container-card, .batches-breakdown-card { border: 1px solid var(--line) !important; border-radius: var(--r-lg) !important; background: var(--bg-surface) !important; box-shadow: none !important; }
+.chart-pill-btn { border-radius: var(--r-sm) !important; }
+.chart-pill-btn.active { border-color: var(--graphite) !important; background: var(--graphite) !important; color: #fff !important; }
+.btn-part-graph-restock { border: 1px solid var(--accent) !important; border-radius: var(--r-md) !important; background: var(--accent) !important; color: #fff !important; box-shadow: none !important; }
+.btn-part-graph-close { border-radius: var(--r-md) !important; }
+.batch-progress-bar-fill { background: var(--accent) !important; }

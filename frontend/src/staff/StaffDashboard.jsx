@@ -164,9 +164,9 @@ export default function StaffDashboard() {
                             <MenuIcon fontSize="small" />
                         </button>
                         <div className="header-title-wrap">
-                            <h2 className="header-title">Staff Workshop & Repair Hub</h2>
+                            <h2 className="header-title">My jobs</h2>
                             <span className="live-status-pill">
-                                <span className="pulse-dot"></span> LIVE WORKSHOP ACTIVE
+                                <span className="pulse-dot"></span> Live
                             </span>
                         </div>
                     </div>
@@ -176,7 +176,7 @@ export default function StaffDashboard() {
                             <SearchIcon className="search-icon" fontSize="small" />
                             <input
                                 type="text"
-                                placeholder="Search WO#, VIN, Plate, Owner..."
+                                placeholder="Search job, VIN, plate or owner"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -187,7 +187,7 @@ export default function StaffDashboard() {
                             className="icon-btn"
                             onClick={fetchWorkOrders}
                             disabled={isLoading}
-                            title="Refresh Live Data"
+                            title="Refresh" aria-label="Refresh"
                         >
                             <RefreshIcon className={isLoading ? 'refresh-spin' : ''} fontSize="small" />
                         </button>
@@ -195,7 +195,7 @@ export default function StaffDashboard() {
                 </header>
 
                 {/* Main Content */}
-                <main className="staff-main">
+                <main className="staff-main staff-jobs">
                     <div className="staff-container">
                         {/* Toast Alert */}
                         {notification && (
@@ -208,32 +208,19 @@ export default function StaffDashboard() {
                         {/* Page Title & Actions */}
                         <div className="page-intro-row">
                             <div>
-                                <h1 className="main-heading">Active Work Orders & Repair Queue</h1>
-                                <p className="sub-heading">
-                                    Monitor incoming vehicle intakes, advance diagnostic states, allocate inventory parts, and log labor hours.
+                                <span className="page-eyebrow">Workshop floor</span>
+                                <h1 className="page-title">Jobs in the garage</h1>
+                                <p className="page-subtitle">
+                                    Move each car to its next stage, log parts and hours, and hand it back when it is ready.
                                 </p>
                             </div>
-                            <div style={{ display: 'flex', gap: '10px' }}>
+                            <div className="page-intro-actions">
                                 <button
                                     className="secondary-btn"
-                                    style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '6px',
-                                        backgroundColor: 'rgba(194, 65, 12, 0.085)',
-                                        border: '1px solid rgba(194, 65, 12, 0.45)',
-                                        color: 'var(--accent-yellow)',
-                                        padding: '10px 16px',
-                                        borderRadius: '8px',
-                                        fontFamily: "var(--font-mono)",
-                                        fontSize: '12px',
-                                        fontWeight: '700',
-                                        cursor: 'pointer',
-                                    }}
                                     onClick={() => navigate('/staff/schedules')}
                                 >
-                                    <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>calendar_month</span>
-                                    <span>VIEW SCHEDULES</span>
+                                    <span className="material-symbols-outlined">calendar_month</span>
+                                    <span>My schedule</span>
                                 </button>
 
                                 <button
@@ -241,7 +228,7 @@ export default function StaffDashboard() {
                                     onClick={() => navigate('/intake')}
                                 >
                                     <DirectionsCarIcon fontSize="small" />
-                                    <span>NEW VEHICLE INTAKE</span>
+                                    <span>Vehicle intake</span>
                                 </button>
                             </div>
                         </div>
@@ -253,9 +240,9 @@ export default function StaffDashboard() {
                                     <PendingActionsIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-label">Received / Queue</div>
+                                    <div className="metric-label">Waiting</div>
                                     <div className="metric-val text-yellow">{metrics.received}</div>
-                                    <div className="metric-hint">Awaiting Inspection</div>
+                                    <div className="metric-hint">Not yet inspected</div>
                                 </div>
                             </div>
 
@@ -264,9 +251,9 @@ export default function StaffDashboard() {
                                     <HandymanIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-label">Under Diagnosis</div>
+                                    <div className="metric-label">Diagnosed</div>
                                     <div className="metric-val text-blue">{metrics.diagnosed}</div>
-                                    <div className="metric-hint">Estimates & Parts Needed</div>
+                                    <div className="metric-hint">Estimate and parts</div>
                                 </div>
                             </div>
 
@@ -275,20 +262,20 @@ export default function StaffDashboard() {
                                     <BuildIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-label">In Active Repair</div>
+                                    <div className="metric-label">In repair</div>
                                     <div className="metric-val text-emerald">{metrics.inProgress}</div>
-                                    <div className="metric-hint">Technician on Bay</div>
+                                    <div className="metric-hint">On a bay now</div>
                                 </div>
                             </div>
 
-                            <div className="metric-card card-ready" onClick={() => setStatusFilter('ready')} style={{ borderColor: 'rgba(39, 190, 171, 0.36)', cursor: 'pointer' }}>
-                                <div className="metric-icon-wrap" style={{ color: 'var(--success)', backgroundColor: 'rgba(43, 212, 190, 0.09)', borderColor: 'rgba(39, 190, 171, 0.36)' }}>
+                            <div className="metric-card card-ready" onClick={() => setStatusFilter('ready')}>
+                                <div className="metric-icon-wrap icon-ready">
                                     <CheckCircleIcon />
                                 </div>
                                 <div>
-                                    <div className="metric-label">Ready for Pickup</div>
-                                    <div className="metric-val" style={{ color: 'var(--success)' }}>{metrics.ready}</div>
-                                    <div className="metric-hint">Ready for Customer (Click to view)</div>
+                                    <div className="metric-label">Ready</div>
+                                    <div className="metric-val text-emerald">{metrics.ready}</div>
+                                    <div className="metric-hint">Waiting for the customer</div>
                                 </div>
                             </div>
                         </div>
@@ -296,12 +283,12 @@ export default function StaffDashboard() {
                         {/* Toolbar & Filter Tabs */}
                         <div className="filter-toolbar">
                             <div className="tab-group">
-                                <span className="filter-text"><FilterListIcon fontSize="small" /> Status Filter:</span>
+                                <span className="filter-text"><FilterListIcon fontSize="small" /> Stage</span>
                                 <button
                                     className={`tab-btn ${statusFilter === 'all' ? 'active' : ''}`}
                                     onClick={() => setStatusFilter('all')}
                                 >
-                                    All In-Garage ({metrics.total})
+                                    All ({metrics.total})
                                 </button>
                                 <button
                                     className={`tab-btn tab-received ${statusFilter === 'received' ? 'active' : ''}`}
@@ -312,7 +299,6 @@ export default function StaffDashboard() {
                                 <button
                                     className={`tab-btn ${statusFilter === 'scheduled' ? 'active' : ''}`}
                                     onClick={() => setStatusFilter('scheduled')}
-                                    style={statusFilter === 'scheduled' ? { backgroundColor: 'rgba(45, 210, 150, 0.18)', color: 'var(--success)', borderColor: 'var(--success)' } : {}}
                                 >
                                     Scheduled ({metrics.scheduled})
                                 </button>
@@ -326,14 +312,13 @@ export default function StaffDashboard() {
                                     className={`tab-btn tab-inprogress ${statusFilter === 'in_progress' ? 'active' : ''}`}
                                     onClick={() => setStatusFilter('in_progress')}
                                 >
-                                    In Progress ({metrics.inProgress})
+                                    In repair ({metrics.inProgress})
                                 </button>
                                 <button
                                     className={`tab-btn ${statusFilter === 'ready' ? 'active' : ''}`}
                                     onClick={() => setStatusFilter('ready')}
-                                    style={statusFilter === 'ready' ? { backgroundColor: 'rgba(43, 212, 190, 0.18)', color: 'var(--success)', borderColor: 'var(--success)' } : {}}
                                 >
-                                    Ready for Pickup ({metrics.ready})
+                                    Ready ({metrics.ready})
                                 </button>
                             </div>
                         </div>
@@ -345,17 +330,17 @@ export default function StaffDashboard() {
                                     <StyledLoading
                                         variant="card"
                                         size="md"
-                                        message="Loading Active Workshop Work Orders..."
-                                        subtitle="Syncing job bay assignments, stage pipelines & repair metrics"
+                                        message="Loading your jobs"
+                                        subtitle="Fetching bays, stages and assignments"
                                         icon="engineering"
-                                        badge="Active Workstation"
+                                        badge="Workshop"
                                     />
                                 </div>
                             ) : filteredOrders.length === 0 ? (
                                 <div className="empty-card col-span-full">
-                                    <DirectionsCarIcon style={{ fontSize: '48px', color: 'var(--text-muted)' }} />
-                                    <h3>No Work Orders Found</h3>
-                                    <p>There are no jobs matching the selected filter.</p>
+                                    <DirectionsCarIcon className="empty-card-icon" />
+                                    <h3>No jobs at this stage</h3>
+                                    <p>Pick another stage or clear the search.</p>
                                 </div>
                             ) : (
                                 filteredOrders.map((order) => (
@@ -368,11 +353,11 @@ export default function StaffDashboard() {
                                             <div className="order-id-group">
                                                 <span className="wo-id-badge">{order.work_order_id}</span>
                                                 <span className={`status-pill pill-${order.status || 'received'}`}>
-                                                    {(order.status || 'received').replace('_', ' ').toUpperCase()}
+                                                    {(order.status || 'received').replace('_', ' ')}
                                                 </span>
                                             </div>
                                             <div className="bay-badge">
-                                                {order.bay_assigned ? `${order.bay_assigned}` : 'No Bay Assigned'}
+                                                {order.bay_assigned ? `${order.bay_assigned}` : 'No bay'}
                                             </div>
                                         </div>
 
@@ -391,7 +376,7 @@ export default function StaffDashboard() {
                                                 </div>
                                                 <div className="vehicle-plate-vin">
                                                     <span className="plate-tag">{order.license_plate}</span>
-                                                    <span className="vin-tag font-mono">VIN: {order.vin}</span>
+                                                    <span className="vin-tag font-mono">{order.vin}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -405,21 +390,21 @@ export default function StaffDashboard() {
 
                                         {order.initial_observations && (
                                             <div className="observations-box">
-                                                <span className="obs-label">OBSERVATIONS:</span>
+                                                <span className="obs-label">Customer notes</span>
                                                 <p className="obs-text">{order.initial_observations}</p>
                                             </div>
                                         )}
 
                                         <div className="card-footer-meta">
                                             <div className="meta-cost-group">
-                                                <span className="cost-label">TOTAL COST</span>
+                                                <span className="cost-label">Total</span>
                                                 <span className="cost-val font-mono">
                                                     {formatCurrency(resolveOrderAmount(order))}
                                                 </span>
                                             </div>
 
                                             <div className="meta-assignee">
-                                                <span className="assignee-label">TECH ASSIGNED</span>
+                                                <span className="assignee-label">Technician</span>
                                                 <span className="assignee-val">
                                                     {order.assigned_staff_name || 'Unassigned'}
                                                 </span>
@@ -435,7 +420,7 @@ export default function StaffDashboard() {
                                                     disabled={isAdvancingId === order.work_order_id}
                                                 >
                                                     <HandymanIcon fontSize="small" />
-                                                    <span>{isAdvancingId === order.work_order_id ? 'Starting...' : 'Start Diagnosis'}</span>
+                                                    <span>{isAdvancingId === order.work_order_id ? 'Starting…' : 'Start diagnosis'}</span>
                                                 </button>
                                             )}
 
@@ -447,7 +432,7 @@ export default function StaffDashboard() {
                                                     disabled={isAdvancingId === order.work_order_id}
                                                 >
                                                     <PlayArrowIcon fontSize="small" />
-                                                    <span>{isAdvancingId === order.work_order_id ? 'Starting...' : 'Start Repair'}</span>
+                                                    <span>{isAdvancingId === order.work_order_id ? 'Starting…' : 'Start repair'}</span>
                                                 </button>
                                             )}
 
@@ -459,7 +444,7 @@ export default function StaffDashboard() {
                                                     disabled={isAdvancingId === order.work_order_id}
                                                 >
                                                     <CheckCircleIcon fontSize="small" />
-                                                    <span>{isAdvancingId === order.work_order_id ? 'Updating...' : 'Mark Ready'}</span>
+                                                    <span>{isAdvancingId === order.work_order_id ? 'Updating…' : 'Mark ready'}</span>
                                                 </button>
                                             )}
 
@@ -471,7 +456,7 @@ export default function StaffDashboard() {
                                                     disabled={isAdvancingId === order.work_order_id}
                                                 >
                                                     <CheckCircleIcon fontSize="small" />
-                                                    <span>{isAdvancingId === order.work_order_id ? 'Completing...' : 'Confirm Pickup'}</span>
+                                                    <span>{isAdvancingId === order.work_order_id ? 'Completing…' : 'Confirm pickup'}</span>
                                                 </button>
                                             )}
 
@@ -483,7 +468,7 @@ export default function StaffDashboard() {
                                                     navigate(`/staff/work-orders/${order.work_order_id}`);
                                                 }}
                                             >
-                                                <span>EXECUTION HUB</span>
+                                                <span>Open job</span>
                                                 <ArrowForwardIcon fontSize="small" />
                                             </button>
                                         </div>

@@ -623,10 +623,10 @@ export default function WorkOrderExecution() {
                         <span className="material-symbols-outlined">menu</span>
                     </button>
                     <StyledLoading
-                        message="Loading Work Order Execution Workspace..."
-                        subtitle="Initializing diagnostic telemetry, inspection items & repair tracker"
+                        message="Opening the job"
+                        subtitle="Loading parts, photos and tasks"
                         icon="handyman"
-                        badge="Staff Workspace"
+                        badge="Workshop"
                     />
                 </div>
             </div>
@@ -646,9 +646,9 @@ export default function WorkOrderExecution() {
                     >
                         <span className="material-symbols-outlined">menu</span>
                     </button>
-                    <p style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>Work Order Not Found</p>
+                    <p className="exec-not-found">This work order could not be found.</p>
                     <button type="button" className="primary-btn" onClick={() => navigate('/staff/dashboard')}>
-                        Back to Staff Dashboard
+                        Back to my jobs
                     </button>
                 </div>
             </div>
@@ -673,10 +673,10 @@ export default function WorkOrderExecution() {
                         </button>
                         <button className="back-btn" onClick={() => navigate('/staff/dashboard')}>
                             <ArrowBackIcon fontSize="small" />
-                            <span>Staff Dashboard</span>
+                            <span>My jobs</span>
                         </button>
                         <div className="header-divider"></div>
-                        <h2 className="header-wo-title" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <h2 className="header-wo-title">
                             <VehicleVisual
                                 type={order.vehicle_type}
                                 make={order.make}
@@ -684,13 +684,13 @@ export default function WorkOrderExecution() {
                                 size="xs"
                                 showBadge={false}
                             />
-                            <span>{order.work_order_id} <span>• {order.year} {order.make} {order.model}</span></span>
+                            <span><span className="font-mono">{order.work_order_id}</span> <span className="header-wo-car">{order.year} {order.make} {order.model}</span></span>
                         </h2>
                     </div>
 
                     <div className="header-right">
                         <span className={`status-pill pill-${order.status || 'received'}`}>
-                            {(order.status || 'received').replace('_', ' ').toUpperCase()}
+                            {(order.status || 'received').replace('_', ' ')}
                         </span>
                     </div>
                 </header>
@@ -708,15 +708,15 @@ export default function WorkOrderExecution() {
                         {/* Interactive Status Pipeline Stepper */}
                         <div className="pipeline-stepper-card">
                             <div className="stepper-title-row">
-                                <span className="stepper-tag" style={{ color: order.status === 'completed' ? 'var(--success)' : order.status === 'cancelled' ? 'var(--danger)' : undefined, fontWeight: (order.status === 'completed' || order.status === 'cancelled') ? 700 : undefined }}>
+                                <span className={`stepper-tag ${order.status === 'completed' ? 'is-done' : order.status === 'cancelled' ? 'is-cancelled' : ''}`}>
                                     {order.status === 'completed'
-                                        ? 'CAR PICKED UP — STATUS PERMANENTLY LOCKED'
+                                        ? 'Car picked up. Stage is locked.'
                                         : order.status === 'cancelled'
-                                          ? 'WORK ORDER CANCELLED — EDITS LOCKED'
-                                          : 'WORK ORDER REPAIR LIFECYCLE'}
+                                          ? 'Work order cancelled. Edits are locked.'
+                                          : 'Job stages'}
                                 </span>
                                 <span className="current-status-text">
-                                    CURRENT STAGE: <strong style={{ color: order.status === 'completed' ? 'var(--success)' : order.status === 'cancelled' ? 'var(--danger)' : undefined }}>{(order.status || 'received').toUpperCase()}</strong>
+                                    Current stage <strong className={order.status === 'completed' ? 'is-done' : order.status === 'cancelled' ? 'is-cancelled' : ''}>{(order.status || 'received').replace('_', ' ')}</strong>
                                 </span>
                             </div>
 
@@ -772,7 +772,7 @@ export default function WorkOrderExecution() {
                                 <div className="exec-card vehicle-exec-card">
                                     <div className="card-header">
                                         <DirectionsCarIcon className="card-icon" />
-                                        <h3>Vehicle Identification</h3>
+                                        <h3>Vehicle</h3>
                                     </div>
                                     <div className="exec-vehicle-hero-banner">
                                         <VehicleVisual
@@ -783,27 +783,27 @@ export default function WorkOrderExecution() {
                                             showBadge={true}
                                         />
                                     </div>
-                                    <div className="info-pairs-grid" style={{ marginTop: '16px' }}>
+                                    <div className="info-pairs-grid">
                                         <div>
-                                            <span className="info-label">VEHICLE</span>
+                                            <span className="info-label">Vehicle</span>
                                             <span className="info-val">{order.year} {order.make} {order.model}</span>
                                         </div>
                                         <div>
-                                            <span className="info-label">BODY TYPE</span>
-                                            <span className="info-val" style={{ color: 'var(--accent-yellow)', textTransform: 'capitalize', fontWeight: 600 }}>
+                                            <span className="info-label">Body type</span>
+                                            <span className="info-val is-capitalized">
                                                 {order.vehicle_type || 'Sedan'}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="info-label">LICENSE PLATE</span>
+                                            <span className="info-label">License plate</span>
                                             <span className="info-val font-mono">{order.license_plate}</span>
                                         </div>
                                         <div>
                                             <span className="info-label">VIN</span>
-                                            <span className="info-val font-mono" style={{ fontSize: '11px' }}>{order.vin}</span>
+                                            <span className="info-val font-mono is-small">{order.vin}</span>
                                         </div>
                                         <div>
-                                            <span className="info-label">VEHICLE ID</span>
+                                            <span className="info-label">Vehicle ID</span>
                                             <span className="info-val font-mono">{order.vehicle_id}</span>
                                         </div>
                                     </div>
@@ -813,21 +813,21 @@ export default function WorkOrderExecution() {
                                 <div className="exec-card">
                                     <div className="card-header">
                                         <PersonIcon className="card-icon" />
-                                        <h3>Customer & Vehicle Owner</h3>
+                                        <h3>Owner</h3>
                                     </div>
                                     <div className="info-pairs-grid">
                                         <div>
-                                            <span className="info-label">OWNER NAME</span>
+                                            <span className="info-label">Owner name</span>
                                             <span className="info-val">
                                                 {order.owner_name} {order.owner_is_vip && <StarIcon className="vip-icon" fontSize="inherit" />}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="info-label">PHONE NUMBER</span>
+                                            <span className="info-label">Phone number</span>
                                             <span className="info-val font-mono">{order.owner_phone}</span>
                                         </div>
                                         <div className="grid-full">
-                                            <span className="info-label">EMAIL ADDRESS</span>
+                                            <span className="info-label">Email address</span>
                                             <span className="info-val font-mono">{order.owner_email || 'None on file'}</span>
                                         </div>
                                     </div>
@@ -837,7 +837,7 @@ export default function WorkOrderExecution() {
                                 <form onSubmit={handleSaveAssignments} className="exec-card">
                                     <div className="card-header">
                                         <BuildIcon className="card-icon" />
-                                        <h3>Workshop Assignment & Notes</h3>
+                                        <h3>Bay, technician and notes</h3>
                                     </div>
 
                                     <div className="form-stack">
@@ -882,7 +882,7 @@ export default function WorkOrderExecution() {
                                         </div>
 
                                         <div className="form-group">
-                                            <label>Initial observations / concerns</label>
+                                            <label>Customer notes</label>
                                             <textarea
                                                 rows={3}
                                                 value={assignmentData.initial_observations}
@@ -899,7 +899,7 @@ export default function WorkOrderExecution() {
                                                 disabled={isSavingAssignments}
                                             >
                                                 <SaveIcon fontSize="small" />
-                                                <span>{isSavingAssignments ? 'Saving...' : 'Save Workshop Details'}</span>
+                                                <span>{isSavingAssignments ? 'Saving…' : 'Save'}</span>
                                             </button>
                                         )}
                                     </div>
@@ -913,7 +913,7 @@ export default function WorkOrderExecution() {
                                     <div className="card-header-with-actions">
                                         <div className="card-header-title">
                                             <HandymanIcon className="card-icon" />
-                                            <h3>Parts & Labor Bill of Materials</h3>
+                                            <h3>Parts and labour</h3>
                                         </div>
                                         {order.status !== 'completed' && order.status !== 'cancelled' && (
                                             <div className="header-btn-row">
@@ -922,7 +922,7 @@ export default function WorkOrderExecution() {
                                                     className="secondary-btn-small"
                                                     onClick={() => openAddItemModal('part')}
                                                 >
-                                                    <span>+ Add Part</span>
+                                                    <span>Add part</span>
                                                 </button>
                                                 <button
                                                     type="button"
@@ -930,7 +930,7 @@ export default function WorkOrderExecution() {
                                                     onClick={() => openAddItemModal('labor')}
                                                 >
                                                     <BuildIcon fontSize="small" />
-                                                    <span>+ Add Labor</span>
+                                                    <span>Add labour</span>
                                                 </button>
                                             </div>
                                         )}
@@ -941,11 +941,11 @@ export default function WorkOrderExecution() {
                                         <table className="exec-table">
                                             <thead>
                                                 <tr>
-                                                    <th>TYPE</th>
-                                                    <th>DESCRIPTION / SKU</th>
-                                                    <th>QTY / HRS</th>
-                                                    <th>RATE</th>
-                                                    <th>TOTAL</th>
+                                                    <th>Type</th>
+                                                    <th>Description / SKU</th>
+                                                    <th>Qty / hrs</th>
+                                                    <th>Rate</th>
+                                                    <th>Total</th>
                                                     <th></th>
                                                 </tr>
                                             </thead>
@@ -955,25 +955,25 @@ export default function WorkOrderExecution() {
                                                         <tr key={item.item_id}>
                                                             <td>
                                                                 <span className={`item-type-badge type-${item.item_type || 'part'}`}>
-                                                                    {(item.item_type || 'part').toUpperCase()}
+                                                                    {item.item_type === 'labor' ? 'labour' : (item.item_type || 'part')}
                                                                 </span>
                                                             </td>
                                                             <td>
                                                                 <strong>{item.description}</strong>
-                                                                {item.sku && <div className="item-sku-sub font-mono">SKU: {item.sku}</div>}
+                                                                {item.sku && <div className="item-sku-sub font-mono">{item.sku}</div>}
                                                             </td>
                                                             <td className="font-mono">{(parseFloat(item.quantity_or_hours) || 0).toFixed(2)}</td>
                                                             <td className="font-mono">{formatCurrency(item.unit_price)}</td>
                                                             <td className="font-mono text-yellow font-bold">
                                                                 {formatCurrency(item.total_price || ((Number(item.quantity_or_hours) || 0) * (Number(item.unit_price) || 0)) || 0)}
                                                             </td>
-                                                            <td style={{ textAlign: 'right' }}>
+                                                            <td className="cell-actions">
                                                                 {order.status !== 'completed' && order.status !== 'cancelled' && (
                                                                     <button
                                                                         type="button"
                                                                         className="delete-item-btn"
                                                                         onClick={() => setDeleteItemTarget(item)}
-                                                                        title="Remove Line Item from Work Order"
+                                                                        title="Remove line"
                                                                     >
                                                                         <DeleteIcon fontSize="small" />
                                                                     </button>
@@ -984,7 +984,7 @@ export default function WorkOrderExecution() {
                                                 ) : (
                                                     <tr>
                                                         <td colSpan="6" className="empty-table-cell">
-                                                            No parts or labor items recorded yet. Click "+ Add Part" or "+ Add Labor" above.
+                                                            Nothing logged yet. Add a part or labour above.
                                                         </td>
                                                     </tr>
                                                 )}
@@ -995,7 +995,7 @@ export default function WorkOrderExecution() {
                                     {/* Grand Total Bar */}
                                     <div className="cost-summary-bar">
                                         <div className="cost-summary-item">
-                                            <span className="summary-label">TOTAL PARTS & LABOR:</span>
+                                            <span className="summary-label">Total</span>
                                             <span className="summary-val font-mono text-yellow">
                                                 {formatCurrency(order.total_cost || 0)}
                                             </span>
@@ -1008,9 +1008,9 @@ export default function WorkOrderExecution() {
                                     <div className="card-header-with-actions">
                                         <div className="card-header-title">
                                             <AddPhotoAlternateIcon className="card-icon" />
-                                            <h3>Inspection Media & Vehicle Photos</h3>
+                                            <h3>Photos</h3>
                                             {order.media && order.media.length > 0 && (
-                                                <span className="count-pill font-mono" style={{ backgroundColor: 'rgba(194, 65, 12, 0.128)', color: 'var(--accent-yellow)', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700 }}>
+                                                <span className="count-pill font-mono">
                                                     {order.media.length}
                                                 </span>
                                             )}
@@ -1020,7 +1020,7 @@ export default function WorkOrderExecution() {
                                                 type="button"
                                                 className="secondary-btn-small"
                                                 onClick={() => setIsMediaModalOpen(true)}
-                                                title="Upload car photo or attach URL"
+                                                title="Add a photo"
                                             >
                                                 <CloudUploadIcon fontSize="small" />
                                                 <span>+ Upload Photo</span>
@@ -1046,7 +1046,7 @@ export default function WorkOrderExecution() {
                                                         <div
                                                             className="media-img-container"
                                                             onClick={() => setActiveLightboxMedia(m)}
-                                                            title="Click to enlarge / inspect photo"
+                                                            title="Open photo"
                                                         >
                                                             <img
                                                                 src={m.file_url}
@@ -1062,7 +1062,7 @@ export default function WorkOrderExecution() {
                                                                         e.stopPropagation();
                                                                         setActiveLightboxMedia(m);
                                                                     }}
-                                                                    title="Inspect / Enlarge Photo"
+                                                                    title="Open photo"
                                                                 >
                                                                     <ZoomInIcon fontSize="small" />
                                                                 </button>
@@ -1074,7 +1074,7 @@ export default function WorkOrderExecution() {
                                                                             e.stopPropagation();
                                                                             setDeleteMediaTarget(m);
                                                                         }}
-                                                                        title="Delete Photo"
+                                                                        title="Delete photo"
                                                                     >
                                                                         <DeleteIcon fontSize="small" />
                                                                     </button>
@@ -1084,7 +1084,7 @@ export default function WorkOrderExecution() {
 
                                                         <div className="media-caption">
                                                             <span className={`media-tag-pill ${meta.tagClass}`}>
-                                                                <span className="material-symbols-outlined" style={{ fontSize: '13px' }}>
+                                                                <span className="material-symbols-outlined">
                                                                     {meta.icon}
                                                                 </span>
                                                                 <span>{meta.label}</span>
@@ -1096,17 +1096,16 @@ export default function WorkOrderExecution() {
                                             })
                                         ) : (
                                             <div className="empty-media-box">
-                                                <AddPhotoAlternateIcon style={{ fontSize: '40px', color: 'var(--text-muted)' }} />
-                                                <p>No photos attached for this work order yet.</p>
+                                                <AddPhotoAlternateIcon className="empty-box-icon" />
+                                                <p>No photos yet.</p>
                                                 {order.status !== 'completed' && order.status !== 'cancelled' && (
                                                     <button
                                                         type="button"
                                                         className="secondary-btn-small"
-                                                        style={{ marginTop: '6px' }}
                                                         onClick={() => setIsMediaModalOpen(true)}
                                                     >
                                                         <CloudUploadIcon fontSize="small" />
-                                                        <span>Upload First Inspection Photo</span>
+                                                        <span>Add the first photo</span>
                                                     </button>
                                                 )}
                                             </div>
@@ -1119,16 +1118,16 @@ export default function WorkOrderExecution() {
                                     <div className="card-header-with-actions">
                                         <div className="card-header-title">
                                             <CalendarMonthIcon className="card-icon" />
-                                            <h3>Scheduled Tasks & Bay Appointments</h3>
+                                            <h3>Bay bookings</h3>
                                         </div>
                                         <button
                                             type="button"
                                             className="secondary-btn-small"
                                             onClick={() => navigate('/staff/schedules')}
-                                            title="Open Workshop Schedule"
+                                            title="Open schedule"
                                         >
                                             <CalendarMonthIcon fontSize="small" />
-                                            <span>All Schedules</span>
+                                            <span>Schedule</span>
                                         </button>
                                     </div>
 
@@ -1140,7 +1139,7 @@ export default function WorkOrderExecution() {
                                                         <div className="task-top-row">
                                                             <div className="task-title-group">
                                                                 <span className={`task-priority-pill priority-${task.priority || 'standard'}`}>
-                                                                    {(task.priority || 'STANDARD').toUpperCase()}
+                                                                    {(task.priority || 'standard')}
                                                                 </span>
                                                                 <h4 className="task-heading">{task.task_title}</h4>
                                                             </div>
@@ -1165,7 +1164,7 @@ export default function WorkOrderExecution() {
                                                             {task.assigned_staff_name && (
                                                                 <div className="meta-pair tech-pair">
                                                                     <PersonIcon fontSize="inherit" />
-                                                                    <span>Tech: {task.assigned_staff_name}</span>
+                                                                    <span>{task.assigned_staff_name}</span>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -1174,8 +1173,8 @@ export default function WorkOrderExecution() {
                                             </div>
                                         ) : (
                                             <div className="empty-tasks-box">
-                                                <CalendarMonthIcon style={{ fontSize: '36px', color: 'var(--text-muted)' }} />
-                                                <p>No scheduled tasks or bay appointments booked for this vehicle yet.</p>
+                                                <CalendarMonthIcon className="empty-box-icon" />
+                                                <p>No bay bookings for this car yet.</p>
                                                 <button
                                                     type="button"
                                                     className="view-schedule-link-btn font-mono"
@@ -1210,7 +1209,7 @@ export default function WorkOrderExecution() {
                 <div className="modal-overlay">
                     <div className="modal-content">
                         <div className="modal-header">
-                            <h3>{itemType === 'part' ? 'Add Inventory Part to Work Order' : 'Add Labor Hours to Work Order'}</h3>
+                            <h3>{itemType === 'part' ? 'Add a part' : 'Add labour'}</h3>
                             <button className="modal-close" onClick={closeAddItemModal}>
                                 <CloseIcon />
                             </button>
@@ -1219,22 +1218,21 @@ export default function WorkOrderExecution() {
                         <form onSubmit={handleAddLineItem} className="modal-form">
                             {itemType === 'part' && (
                                 <div className="form-group">
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                        <label style={{ margin: 0 }}>Select from inventory</label>
-                                        <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                                    <div className="label-row">
+                                        <label>From inventory</label>
+                                        <span className="label-row-hint">
                                             {inventoryItems.length} items available
                                         </span>
                                     </div>
                                     <input
                                         type="text"
-                                        placeholder="Filter parts by name or SKU..."
+                                        placeholder="Filter by name or SKU"
                                         value={partSearchQuery}
                                         onChange={(e) => setPartSearchQuery(e.target.value)}
-                                        className="exec-input"
-                                        style={{ marginBottom: '8px', padding: '7px 10px', fontSize: '13px' }}
+                                        className="exec-input exec-filter-input"
                                     />
                                     <select value={itemFormData.part_id} onChange={handlePartSelect} className="exec-input">
-                                        <option value="">-- Choose Spare Part --</option>
+                                        <option value="">Choose a part</option>
                                         {inventoryItems
                                             .filter((inv) => {
                                                 if (!partSearchQuery.trim()) return true;
@@ -1272,7 +1270,7 @@ export default function WorkOrderExecution() {
 
                             <div className="subform-2col">
                                 <div className="form-group">
-                                    <label>{itemType === 'part' ? 'QUANTITY' : 'HOURS'} *</label>
+                                    <label>{itemType === 'part' ? 'Quantity' : 'Hours'} *</label>
                                     <input
                                         type="number"
                                         step={itemType === 'part' ? '1' : 'any'}
@@ -1285,7 +1283,7 @@ export default function WorkOrderExecution() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label>UNIT PRICE / RATE ({currency.code || currency.symbol}) *</label>
+                                    <label>Unit price ({currency.code || currency.symbol}) *</label>
                                     <input
                                         type="number"
                                         step="any"
@@ -1335,9 +1333,9 @@ export default function WorkOrderExecution() {
                     >
                         <div className="modal-header">
                             <div className="modal-title-wrap">
-                                <h3>Upload Inspection & Car Photo</h3>
+                                <h3>Add a photo</h3>
                                 <p className="modal-subtitle">
-                                    Capture or attach visual evidence of vehicle condition, damage diagnosis, or repair progress.
+                                    Condition at check-in, damage found, or repair progress.
                                 </p>
                             </div>
                             <button
@@ -1361,7 +1359,7 @@ export default function WorkOrderExecution() {
                                 }}
                             >
                                 <CloudUploadIcon fontSize="small" />
-                                <span>Device / Camera File</span>
+                                <span>From device</span>
                             </button>
                             <button
                                 type="button"
@@ -1372,7 +1370,7 @@ export default function WorkOrderExecution() {
                                 }}
                             >
                                 <LinkIcon fontSize="small" />
-                                <span>Image URL Link</span>
+                                <span>From link</span>
                             </button>
                         </div>
 
@@ -1380,7 +1378,7 @@ export default function WorkOrderExecution() {
                             {/* File Upload Mode (Dropzone) */}
                             {mediaUploadMode === 'file' ? (
                                 <div className="form-group">
-                                    <label>Photo file (camera / local storage) *</label>
+                                    <label>Photo *</label>
 
                                     <input
                                         type="file"
@@ -1408,11 +1406,11 @@ export default function WorkOrderExecution() {
                                             <CloudUploadIcon className="dropzone-icon" />
                                             <p className="dropzone-title">
                                                 {isCompressingImage
-                                                    ? 'Optimizing Image...'
-                                                    : 'Click to select photo or drag & drop here'}
+                                                    ? 'Optimising image…'
+                                                    : 'Choose a photo or drop it here'}
                                             </p>
                                             <p className="dropzone-hint">
-                                                Supports JPG, PNG, WEBP, HEIC (Auto-optimized for rapid sync)
+                                                JPG, PNG, WEBP or HEIC. Large images are resized automatically.
                                             </p>
                                         </div>
                                     ) : (
@@ -1424,7 +1422,7 @@ export default function WorkOrderExecution() {
                                             />
                                             <div className="preview-badge-overlay">
                                                 <span>
-                                                    {mediaFile?.name || 'Selected Image'} ({mediaFileSize})
+                                                    {mediaFile?.name || 'Selected image'} ({mediaFileSize})
                                                 </span>
                                                 <button
                                                     type="button"
@@ -1452,10 +1450,10 @@ export default function WorkOrderExecution() {
                             ) : (
                                 /* URL Mode */
                                 <div className="form-group">
-                                    <label>Direct photo / image URL *</label>
+                                    <label>Image link *</label>
                                     <input
                                         type="url"
-                                        placeholder="https://images.unsplash.com/... or hosted image URL"
+                                        placeholder="https://"
                                         value={mediaFormData.file_url}
                                         onChange={(e) => {
                                             setMediaFormData({ ...mediaFormData, file_url: e.target.value });
@@ -1470,7 +1468,7 @@ export default function WorkOrderExecution() {
                                                 src={mediaFormData.file_url.trim()}
                                                 alt="Web source thumbnail"
                                                 className="dropzone-preview-img"
-                                                onError={() => setMediaFileError('Failed to load image from this URL. Please verify.')}
+                                                onError={() => setMediaFileError('That link did not load an image. Check the address.')}
                                             />
                                         </div>
                                     )}
@@ -1484,7 +1482,7 @@ export default function WorkOrderExecution() {
 
                             {/* Media Category Selection */}
                             <div className="form-group">
-                                <label>Media category (select one)</label>
+                                <label>Category</label>
                                 <div className="category-picker-grid">
                                     {Object.entries(MEDIA_TYPE_META).map(([typeKey, meta]) => {
                                         const isSelected = mediaFormData.file_type === typeKey;
@@ -1627,10 +1625,10 @@ export default function WorkOrderExecution() {
                                 </div>
                                 <div>
                                     <h3 style={{ margin: 0, fontSize: '17px', color: 'var(--ink)' }}>
-                                        Remove Attached Photo
+                                        Delete this photo?
                                     </h3>
                                     <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
-                                        Confirm photo deletion from this work order
+                                        It will be removed from this job
                                     </p>
                                 </div>
                             </div>
@@ -1663,7 +1661,7 @@ export default function WorkOrderExecution() {
                             />
                             <div style={{ flex: 1, fontSize: '12px' }}>
                                 <div style={{ color: 'var(--text-main)', fontWeight: 600, marginBottom: '4px' }}>
-                                    {MEDIA_TYPE_META[deleteMediaTarget.file_type]?.label || 'Vehicle Photo'}
+                                    {MEDIA_TYPE_META[deleteMediaTarget.file_type]?.label || 'Vehicle photo'}
                                 </div>
                                 <div style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
                                     {deleteMediaTarget.uploaded_at
@@ -1673,13 +1671,13 @@ export default function WorkOrderExecution() {
                                               hour: '2-digit',
                                               minute: '2-digit',
                                           })
-                                        : 'Photo Item'}
+                                        : 'Photo'}
                                 </div>
                             </div>
                         </div>
 
                         <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', margin: '0 0 18px 0' }}>
-                            Are you sure you want to remove this photo? It will be permanently removed from this vehicle's work order inspection record.
+                            The photo is removed from this job's inspection record. This cannot be undone.
                         </p>
 
                         <div className="modal-actions">
@@ -1699,7 +1697,7 @@ export default function WorkOrderExecution() {
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                             >
                                 <DeleteIcon fontSize="small" />
-                                <span>{isDeletingMedia ? 'Removing...' : 'Delete Photo'}</span>
+                                <span>{isDeletingMedia ? 'Deleting…' : 'Delete photo'}</span>
                             </button>
                         </div>
                     </div>
@@ -1736,10 +1734,10 @@ export default function WorkOrderExecution() {
                                 </div>
                                 <div>
                                     <h3 style={{ margin: 0, fontSize: '17px', color: 'var(--ink)' }}>
-                                        Remove Line Item
+                                        Remove this line?
                                     </h3>
                                     <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
-                                        Confirm removal from bill of materials
+                                        It comes off the parts and labour list
                                     </p>
                                 </div>
                             </div>
@@ -1780,8 +1778,8 @@ export default function WorkOrderExecution() {
                                 </div>
                             )}
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', gap: '16px', marginTop: '6px' }}>
-                                <span>Quantity / Hours: <strong style={{ color: 'var(--ink)' }}>{(parseFloat(deleteItemTarget.quantity_or_hours) || 0).toFixed(2)}</strong></span>
-                                <span>Rate: <strong style={{ color: 'var(--ink)' }}>{formatCurrency(deleteItemTarget.unit_price)}</strong></span>
+                                <span>Qty or hours <strong style={{ color: 'var(--ink)' }}>{(parseFloat(deleteItemTarget.quantity_or_hours) || 0).toFixed(2)}</strong></span>
+                                <span>Rate <strong style={{ color: 'var(--ink)' }}>{formatCurrency(deleteItemTarget.unit_price)}</strong></span>
                             </div>
                         </div>
 
@@ -1818,7 +1816,7 @@ export default function WorkOrderExecution() {
                                 }}
                             >
                                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
-                                {isDeletingItem ? 'Removing Item...' : 'Remove Line Item'}
+                                {isDeletingItem ? 'Removing…' : 'Remove line'}
                             </button>
                         </div>
                     </div>

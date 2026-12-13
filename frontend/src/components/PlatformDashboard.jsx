@@ -4,8 +4,8 @@ import { API_BASE_URL } from '../config/api';
 import AppShell from './AppShell';
 import { formatPlatformAction } from '../utils/activityLog';
 
-const card = { padding: 16, border: '1px solid var(--line)', borderRadius: 12, background: '#FFFFFF' };
-const button = { padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line-strong)', background: 'var(--bg-subtle)', color: 'var(--ink)', cursor: 'pointer' };
+const card = { padding: 16, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--bg-surface)' };
+const button = { padding: '9px 12px', borderRadius: 6, border: '1px solid var(--line-strong)', background: 'var(--bg-subtle)', color: 'var(--ink)', cursor: 'pointer' };
 
 function PlatformDashboard() {
     const { user } = useAuth();

@@ -257,11 +257,11 @@ export default function AIChatReports() {
                 <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
                 <div className="ai-chat-wrapper">
                     <div className="staff-blocked-card">
-                        <span className="material-symbols-outlined" style={{ fontSize: '48px', color: 'var(--danger)' }}>
+                        <span className="material-symbols-outlined blocked-icon">
                             lock_person
                         </span>
-                        <h2>Access Restricted</h2>
-                        <p>Staff accounts do not have access permissions for the Precision AI Assistant.</p>
+                        <h2>Not available for staff accounts</h2>
+                        <p>Reports are limited to garage admins and car owners. Ask an admin if you need a figure.</p>
                     </div>
                 </div>
             </div>
@@ -287,11 +287,11 @@ export default function AIChatReports() {
                         <div className="ai-brand-badge">
                             <span className="material-symbols-outlined ai-brand-icon">auto_awesome</span>
                             <div className="ai-brand-text">
-                                <h1>{isAdmin ? 'Precision AI Data & Analytics Hub' : 'Precision AI Car Advisor'}</h1>
+                                <h1>{isAdmin ? 'Reports' : 'Car advisor'}</h1>
                                 <span className="ai-brand-sub">
                                     {isAdmin
-                                        ? 'Operational Insights, Cross-Table Analytics & Natural Language Database Reports'
-                                        : `Personal Vehicle Insights & Service History for Customer Account (${user?.owner_id || 'Owner'})`}
+                                        ? 'Ask about jobs, revenue, stock and staff in plain language'
+                                        : `Questions about your cars and service history · ${user?.owner_id || 'Owner'}`}
                                 </span>
                             </div>
                         </div>
@@ -300,7 +300,7 @@ export default function AIChatReports() {
                     <div className="ai-header-actions">
                         <div className="ai-status-indicator online">
                             <span className="status-dot"></span>
-                            <span className="status-label font-mono">AI ONLINE</span>
+                            <span className="status-label font-mono">Online</span>
                         </div>
 
                         {messages.length > 0 && (
@@ -308,10 +308,10 @@ export default function AIChatReports() {
                                 type="button"
                                 className="ai-clear-btn"
                                 onClick={handleClearChat}
-                                title="Clear conversation history"
+                                title="Clear conversation"
                             >
-                                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete_sweep</span>
-                                <span>Clear Chat</span>
+                                <span className="material-symbols-outlined">delete_sweep</span>
+                                <span>Clear</span>
                             </button>
                         )}
                     </div>
@@ -328,30 +328,30 @@ export default function AIChatReports() {
                                 </div>
                                 <h2>
                                     {isAdmin
-                                        ? 'Welcome to Precision Garage Super Intelligence'
-                                        : `Hello, ${user?.name || user?.full_name || 'Valued Customer'}!`}
+                                        ? 'What do you want to know?'
+                                        : `Hello, ${user?.name || user?.full_name || 'there'}`}
                                 </h2>
                                 <p className="welcome-desc">
                                     {isAdmin
-                                        ? 'Ask complex questions, generate financial summaries, review technician productivity, or inspect low-stock inventory directly from our live PostgreSQL database in plain English.'
-                                        : 'I am your dedicated vehicle maintenance assistant. Ask me anything about your registered cars, past repair jobs, itemized part replacements, inspection photos, and invoice billing breakdown.'}
+                                        ? 'Answers come from your live garage records: work orders, invoices, inventory, schedules and staff.'
+                                        : 'Ask about your registered cars, past repairs, parts replaced and invoices.'}
                                 </p>
 
                                 <div className="welcome-security-pill">
-                                    <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--success)' }}>
+                                    <span className="material-symbols-outlined">
                                         verified_user
                                     </span>
                                     <span>
                                         {isAdmin
-                                            ? 'Full Administrative Scope: Access live reports across work orders, inventory, billing, and scheduling.'
-                                            : `Strict Data Isolation: Queries are securely sandboxed to your customer account (${user?.owner_id || 'Verified Owner'}).`}
+                                            ? 'Admin scope: every table in this garage'
+                                            : `Limited to your own account (${user?.owner_id || 'owner'})`}
                                     </span>
                                 </div>
 
                                 {/* Preset Suggestions Grid - Available for both Admin and Owner */}
                                 {suggestions.length > 0 && (
                                     <div className="welcome-suggestions-section">
-                                        <span className="suggestions-title">Quick Start Prompt Recommendations:</span>
+                                        <span className="suggestions-title">Try one of these</span>
                                         <div className="suggestions-grid">
                                             {suggestions.map((item, idx) => (
                                                 <button
@@ -386,15 +386,15 @@ export default function AIChatReports() {
                                         <div className="message-meta-header">
                                             <span className="sender-name">
                                                 {msg.role === 'user'
-                                                    ? isAdmin ? 'Garage Administrator' : 'Customer Account'
-                                                    : 'Precision AI Assistant'}
+                                                    ? 'You'
+                                                    : 'Assistant'}
                                             </span>
                                             <span className="message-time font-mono">{msg.timestamp}</span>
 
                                             {msg.isSevere && (
                                                 <span className="severe-badge font-mono">
-                                                    <span className="material-symbols-outlined" style={{ fontSize: '13px' }}>shield</span>
-                                                    <span>SECURITY NOTICE</span>
+                                                    <span className="material-symbols-outlined">shield</span>
+                                                    <span>Restricted</span>
                                                 </span>
                                             )}
                                         </div>
@@ -402,12 +402,12 @@ export default function AIChatReports() {
                                         {/* Severe Policy Warning Alert Box if triggered */}
                                         {msg.isSevere && (
                                             <div className="severe-alert-banner">
-                                                <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--danger)' }}>
+                                                <span className="material-symbols-outlined severe-icon">
                                                     gpp_bad
                                                 </span>
                                                 <div className="severe-alert-txt">
-                                                    <strong>Access / Scope Policy Triggered:</strong>
-                                                    <span> This request was assessed and restricted to safeguard system privacy and unauthorized data boundaries.</span>
+                                                    <strong>Outside your access.</strong>
+                                                    <span> This question asked for data this account cannot see, so the answer was limited.</span>
                                                 </div>
                                             </div>
                                         )}
@@ -424,12 +424,12 @@ export default function AIChatReports() {
                                                     type="button"
                                                     className="msg-copy-btn"
                                                     onClick={() => handleCopyContent(msg.content, idx)}
-                                                    title="Copy response markdown to clipboard"
+                                                    title="Copy answer"
                                                 >
-                                                    <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
+                                                    <span className="material-symbols-outlined">
                                                         {copiedIndex === idx ? 'check' : 'content_copy'}
                                                     </span>
-                                                    <span>{copiedIndex === idx ? 'Copied!' : 'Copy Report'}</span>
+                                                    <span>{copiedIndex === idx ? 'Copied' : 'Copy'}</span>
                                                 </button>
                                             </div>
                                         )}
@@ -445,8 +445,8 @@ export default function AIChatReports() {
                                     </div>
                                     <div className="message-content-wrapper">
                                         <div className="message-meta-header">
-                                            <span className="sender-name">Precision AI Assistant</span>
-                                            <span className="status-live-tag font-mono">ANALYZING</span>
+                                            <span className="sender-name">Assistant</span>
+                                            <span className="status-live-tag font-mono">Working</span>
                                         </div>
                                         <div className="loading-speech-bubble">
                                             <div className="typing-dots">
@@ -454,7 +454,7 @@ export default function AIChatReports() {
                                                 <span></span>
                                                 <span></span>
                                             </div>
-                                            <span className="status-live-text">{statusMessage || 'Processing inquiry...'}</span>
+                                            <span className="status-live-text">{statusMessage || 'Reading your records…'}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -474,8 +474,8 @@ export default function AIChatReports() {
                                 className="ai-prompt-textarea"
                                 placeholder={
                                     isAdmin
-                                        ? "Ask anything about revenue, inventory, work orders, staff, or vehicle records..."
-                                        : "Ask anything about your cars, repair history, parts replaced, or billing invoices..."
+                                        ? "Ask about revenue, stock, jobs, staff or vehicles"
+                                        : "Ask about your cars, repairs, parts or invoices"
                                 }
                                 rows={1}
                                 value={promptInput}
@@ -496,8 +496,8 @@ export default function AIChatReports() {
                         </div>
 
                         <div className="input-footer-hints">
-                            <span>Press <kbd>Enter</kbd> to send • <kbd>Shift + Enter</kbd> for new line</span>
-                            <span>Enterprise RBAC & Security Enforced</span>
+                            <span><kbd>Enter</kbd> to send, <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span>
+                            <span>Answers respect your account permissions</span>
                         </div>
                     </div>
                 </footer>

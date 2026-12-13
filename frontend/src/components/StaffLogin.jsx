@@ -7,36 +7,36 @@ import { API_BASE_URL } from '../config/api';
 const DEMO_ACCOUNTS = [
     {
         roleKey: 'admin',
-        roleBadge: 'ADMINISTRATOR',
+        roleBadge: 'Admin',
         badgeColor: 'var(--info)',
         badgeBg: 'rgba(30, 100, 180, 0.08)',
         icon: 'admin_panel_settings',
         name: 'System Admin',
         email: 'admin@precision.garage',
         password: 'admin123',
-        description: 'Full garage control, inventory, invoices, telemetry & user management.',
+        description: 'Everything: jobs, stock, invoices, people and settings.',
     },
     {
         roleKey: 'staff',
-        roleBadge: 'MASTER TECHNICIAN',
+        roleBadge: 'Technician',
         badgeColor: 'var(--warning)',
         badgeBg: 'rgba(214, 150, 20, 0.10)',
         icon: 'construction',
         name: 'Marcus Vance',
         email: 'marcus@gmail.com',
         password: 'password123',
-        description: 'Live job cards, vehicle diagnostics, repair timers & bay tasks.',
+        description: 'Job cards, parts, photos and bay bookings.',
     },
     {
         roleKey: 'owner',
-        roleBadge: 'CAR OWNER',
+        roleBadge: 'Car owner',
         badgeColor: 'var(--success)',
         badgeBg: 'rgba(29, 122, 85, 0.09)',
         icon: 'directions_car',
         name: 'Kashif Ali (VIP)',
         email: 'kashinat@gmail.com',
         password: 'password123',
-        description: 'Real-time vehicle repair timeline, service history & digital receipts.',
+        description: 'Repair status, service history and invoices.',
     },
 ];
 
@@ -158,7 +158,7 @@ export default function StaffLogin() {
                 {/* Main Login Card */}
                 <main className="login-card">
                 <header className="login-header">
-                    <span className="login-card-eyebrow">Secure workspace access</span>
+                    <span className="login-card-eyebrow">Sign in</span>
                     <h2 className="brand-title">Welcome back</h2>
                     <p className="brand-subtitle">Sign in to continue to your garage portal.</p>
                 </header>
@@ -232,16 +232,16 @@ export default function StaffLogin() {
             {/* FLOATING QUICK DEMO LOGINS BUTTON & POPUP WIDGET     */}
             {/* ==================================================== */}
             {showDemoLogins && (
-            <aside className="demo-floating-container" aria-label="Demo Quick Access">
+            <aside className="demo-floating-container" aria-label="Demo accounts">
                 <button
                     type="button"
                     className={`demo-fab-btn ${isDemoModalOpen ? 'active' : ''}`}
                     onClick={() => setIsDemoModalOpen(!isDemoModalOpen)}
-                    title="Quick Demo Accounts"
+                    title="Demo accounts"
                 >
                     <span className="demo-fab-pulse"></span>
                     <span className="material-symbols-outlined demo-fab-icon">bolt</span>
-                    <span className="demo-fab-text">Quick Demo Logins</span>
+                    <span className="demo-fab-text">Demo accounts</span>
                 </button>
 
                 {isDemoModalOpen && (
@@ -250,8 +250,8 @@ export default function StaffLogin() {
                             <div className="demo-popover-title">
                                 <span className="material-symbols-outlined text-yellow">key</span>
                                 <div>
-                                    <h3>Demo Credentials</h3>
-                                    <p>Select any role to autofill & log in immediately</p>
+                                    <h3>Demo accounts</h3>
+                                    <p>Pick a role to sign in as it.</p>
                                 </div>
                             </div>
                             <button
@@ -284,7 +284,7 @@ export default function StaffLogin() {
                                             <span>{acc.roleBadge}</span>
                                         </div>
                                         <span className="demo-1click-label">
-                                            1-Click Login →
+                                            Sign in →
                                         </span>
                                     </div>
 
@@ -298,7 +298,7 @@ export default function StaffLogin() {
                         </div>
 
                         <div className="demo-popover-footer">
-                            <span>Password for all demo accounts: <code>admin123</code> / <code>password123</code></span>
+                            <span>Passwords: <code>admin123</code> / <code>password123</code></span>
                         </div>
                     </div>
                 )}

@@ -41,15 +41,15 @@ export default function GarageSignup() {
         <header className="garage-signup-topbar">
             <Link className="garage-signup-brand" to="/login" aria-label="Garage Management home">
                 <span className="garage-signup-brand-icon">G</span>
-                <span>GARAGE<span className="garage-signup-brand-light">OS</span></span>
+                <span>Garage<span className="garage-signup-brand-light">OS</span></span>
             </Link>
             <div className="garage-signup-top-login">Already have an account? <Link to="/login">Sign in <span aria-hidden="true">→</span></Link></div>
         </header>
 
         <div className="garage-signup-layout">
             <aside className="garage-signup-intro">
-                <div className="garage-signup-eyebrow"><span /> YOUR WORKSHOP, IN CONTROL</div>
-                <h1>Run your garage<br /><em>your way.</em></h1>
+                <div className="garage-signup-eyebrow"><span /> For independent garages</div>
+                <h1>Run the whole<br /><em>workshop</em> from one place.</h1>
                 <p className="garage-signup-lead">One clear place to manage jobs, customers, staff, stock, and service history.</p>
                 <div className="garage-signup-benefits">
                     <div><b>01</b><span><strong>Set up your company</strong><small>Add your garage name and owner details.</small></span></div>
@@ -62,7 +62,7 @@ export default function GarageSignup() {
             <section className="garage-signup-card" aria-labelledby="garage-signup-title">
                 {!created ? <>
                     <div className="garage-signup-card-head">
-                        <div className="garage-signup-step">NEW GARAGE ACCOUNT <span>•</span> STEP 1 OF 1</div>
+                        <div className="garage-signup-step">New garage account</div>
                         <h2 id="garage-signup-title">Create your workspace</h2>
                         <p>Tell us a little about your business. You can fill in the rest after you sign in.</p>
                     </div>
@@ -100,19 +100,19 @@ export default function GarageSignup() {
                         <p className="garage-signup-privacy">Your details stay in your garage workspace.</p>
                     </form>
                 </> : <div className="garage-signup-success" role="status">
-                    <div className="garage-signup-success-icon">✓</div>
-                    <div className="garage-signup-step">WORKSPACE CREATED</div>
+                    <div className="garage-signup-success-icon"><span className="material-symbols-outlined">check</span></div>
+                    <div className="garage-signup-step">Workspace created</div>
                     <h2 id="garage-signup-title">Welcome to {form.company_name}.</h2>
                     <p>{message}</p>
                     <div className="garage-signup-success-details">
-                        <span>GARAGE ACCOUNT <strong>#{created.company_id}</strong></span>
-                        <span>OWNER EMAIL <strong>{form.email}</strong></span>
+                        <span>Garage account <strong>#{created.company_id}</strong></span>
+                        <span>Owner email <strong>{form.email}</strong></span>
                     </div>
                     <Link className="garage-signup-submit garage-signup-signin" to="/login">Continue to sign in <span aria-hidden="true">→</span></Link>
                     <button className="garage-signup-create-another" onClick={() => { setCreated(null); setMessage(''); setForm(initialForm); }}>Create another garage</button>
                 </div>}
             </section>
         </div>
-        <footer className="garage-signup-footer"><span>GARAGEOS</span><span>BUILT FOR THE PEOPLE WHO KEEP YOU MOVING</span></footer>
+        <footer className="garage-signup-footer"><span>GarageOS</span><span>Built for the people who keep cars moving</span></footer>
     </main>;
 }

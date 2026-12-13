@@ -25,12 +25,12 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    background: linear-gradient(180deg, #FFFFFF 0%, #F4F1EC 100%);
-    border: 1px solid rgba(46, 91, 68, 0.375);
-    border-radius: 10px;
+    background: linear-gradient(180deg, #FFFFFF 0%, var(--bg-page) 100%);
+    border: 1px solid rgba(194, 65, 12, 0.375);
+    border-radius: 8px;
     padding: 12px 18px;
-    color: #1D221F;
-    box-shadow: 0 8px 32px rgba(29, 34, 31, 0.135);
+    color: var(--ink);
+    box-shadow: 0 8px 32px rgba(19, 24, 30, 0.135);
 }
 
 /* Top Row: Title, Badges, Actions */
@@ -56,14 +56,14 @@
 
 .toolbar-icon {
     font-size: 20px;
-    color: #2E5B44;
+    color: var(--accent);
 }
 
 .toolbar-title-text {
     font-family: var(--font-mono);
     font-size: 14px;
     font-weight: 700;
-    color: #1D221F;
+    color: var(--ink);
     letter-spacing: 0.5px;
 }
 
@@ -74,20 +74,20 @@
 }
 
 .invoice-id-pill {
-    background: rgba(46, 91, 68, 0.102);
-    color: #2E5B44;
-    border: 1px solid rgba(46, 91, 68, 0.375);
-    border-radius: 12px;
+    background: rgba(194, 65, 12, 0.102);
+    color: var(--accent);
+    border: 1px solid rgba(194, 65, 12, 0.375);
+    border-radius: 8px;
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 700;
 }
 
 .currency-pill {
-    background: rgba(29, 34, 31, 0.045);
-    color: #5E645D;
-    border: 1px solid rgba(29, 34, 31, 0.11);
-    border-radius: 12px;
+    background: rgba(19, 24, 30, 0.045);
+    color: var(--muted);
+    border: 1px solid rgba(19, 24, 30, 0.11);
+    border-radius: 8px;
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 600;
@@ -100,9 +100,9 @@
 }
 
 .btn-copy-invoice {
-    background: rgba(29, 34, 31, 0.06);
-    color: #1D221F;
-    border: 1px solid rgba(29, 34, 31, 0.165);
+    background: rgba(19, 24, 30, 0.06);
+    color: var(--ink);
+    border: 1px solid rgba(19, 24, 30, 0.165);
     border-radius: 6px;
     padding: 7px 14px;
     font-family: var(--font-mono);
@@ -116,13 +116,13 @@
 }
 
 .btn-copy-invoice:hover {
-    background: rgba(46, 91, 68, 0.128);
-    border-color: rgba(46, 91, 68, 0.525);
-    color: #2E5B44;
+    background: rgba(194, 65, 12, 0.128);
+    border-color: rgba(194, 65, 12, 0.525);
+    color: var(--accent);
 }
 
 .btn-print-invoice {
-    background-color: #2E5B44;
+    background-color: var(--accent);
     color: #FFFFFF;
     border: none;
     border-radius: 6px;
@@ -138,15 +138,15 @@
 }
 
 .btn-print-invoice:hover {
-    background-color: #2E5B44;
+    background-color: var(--accent);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(46, 91, 68, 0.135);
+    box-shadow: 0 4px 12px rgba(194, 65, 12, 0.135);
 }
 
 .btn-close-modal {
-    background: rgba(29, 34, 31, 0.045);
-    color: #5E645D;
-    border: 1px solid rgba(29, 34, 31, 0.165);
+    background: rgba(19, 24, 30, 0.045);
+    color: var(--muted);
+    border: 1px solid rgba(19, 24, 30, 0.165);
     border-radius: 6px;
     width: 32px;
     height: 32px;
@@ -158,7 +158,7 @@
 }
 
 .btn-close-modal:hover {
-    color: #B61616;
+    color: var(--danger);
     border-color: #CC1919;
     background: rgba(227, 28, 28, 0.09);
 }
@@ -168,8 +168,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(29, 34, 31, 0.06);
-    border: 1px solid rgba(29, 34, 31, 0.088);
+    background: rgba(19, 24, 30, 0.06);
+    border: 1px solid rgba(19, 24, 30, 0.088);
     border-radius: 8px;
     padding: 6px 12px;
     flex-wrap: wrap;
@@ -182,7 +182,7 @@
     font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 700;
-    color: #1D221F;
+    color: var(--ink);
     white-space: nowrap;
 }
 
@@ -194,9 +194,9 @@
 }
 
 .tax-preset-chip {
-    background: rgba(29, 34, 31, 0.038);
-    border: 1px solid rgba(29, 34, 31, 0.132);
-    color: #5E645D;
+    background: rgba(19, 24, 30, 0.038);
+    border: 1px solid rgba(19, 24, 30, 0.132);
+    color: var(--muted);
     padding: 4px 10px;
     border-radius: 6px;
     font-size: 11.5px;
@@ -207,17 +207,17 @@
 }
 
 .tax-preset-chip:hover {
-    background: rgba(29, 34, 31, 0.075);
-    color: #1D221F;
-    border-color: rgba(46, 91, 68, 0.45);
+    background: rgba(19, 24, 30, 0.075);
+    color: var(--ink);
+    border-color: rgba(194, 65, 12, 0.45);
 }
 
 .tax-preset-chip.active {
-    background: #2E5B44;
+    background: var(--accent);
     color: #FFFFFF;
     font-weight: 700;
-    border-color: #2E5B44;
-    box-shadow: 0 0 10px rgba(46, 91, 68, 0.113);
+    border-color: var(--accent);
+    box-shadow: 0 0 10px rgba(194, 65, 12, 0.113);
 }
 
 .tax-custom-input-wrap {
@@ -229,7 +229,7 @@
 
 .custom-input-label {
     font-size: 11px;
-    color: #5E645D;
+    color: var(--muted);
     font-family: var(--font-mono);
     font-weight: 600;
 }
@@ -237,8 +237,8 @@
 .custom-input-box-inner {
     display: flex;
     align-items: center;
-    background: #F4F1EC;
-    border: 1px solid rgba(46, 91, 68, 0.525);
+    background: var(--bg-page);
+    border: 1px solid rgba(194, 65, 12, 0.525);
     border-radius: 6px;
     padding: 2px 8px;
 }
@@ -247,7 +247,7 @@
     width: 44px;
     background: transparent;
     border: none;
-    color: #2E5B44;
+    color: var(--accent);
     font-size: 12.5px;
     font-weight: 700;
     text-align: right;
@@ -261,7 +261,7 @@
 }
 
 .tax-percent-symbol {
-    color: #2E5B44;
+    color: var(--accent);
     font-size: 12px;
     font-weight: 700;
     margin-left: 2px;
@@ -291,22 +291,22 @@
 }
 
 .btn-save-tax-rate.has-unsaved {
-    background: #2E5B44;
+    background: var(--accent);
     color: #FFFFFF;
-    border: 1px solid #2E5B44;
-    box-shadow: 0 0 12px rgba(46, 91, 68, 0.18);
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 12px rgba(194, 65, 12, 0.18);
     animation: tax-btn-pulse 2s infinite ease-in-out;
 }
 
 .btn-save-tax-rate.has-unsaved:hover:not(:disabled) {
-    background: #2E5B44;
+    background: var(--accent);
     transform: translateY(-1px);
-    box-shadow: 0 0 16px rgba(46, 91, 68, 0.18);
+    box-shadow: 0 0 16px rgba(194, 65, 12, 0.18);
 }
 
 .btn-save-tax-rate.is-saved {
     background: rgba(22, 179, 127, 0.108);
-    color: #129167;
+    color: var(--success);
     border: 1px solid rgba(22, 179, 127, 0.42);
 }
 
@@ -320,7 +320,7 @@
 }
 
 .btn-save-invoice-top {
-    background: #2E5B44;
+    background: var(--accent);
     color: #FFFFFF;
     border: none;
     border-radius: 6px;
@@ -332,15 +332,15 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    box-shadow: 0 0 12px rgba(46, 91, 68, 0.158);
+    box-shadow: 0 0 12px rgba(194, 65, 12, 0.158);
     transition: all 0.2s ease;
     animation: tax-btn-pulse 2s infinite ease-in-out;
 }
 
 .btn-save-invoice-top:hover:not(:disabled) {
-    background: #2E5B44;
+    background: var(--accent);
     transform: translateY(-1px);
-    box-shadow: 0 0 16px rgba(46, 91, 68, 0.18);
+    box-shadow: 0 0 16px rgba(194, 65, 12, 0.18);
 }
 
 .tax-save-feedback {
@@ -353,26 +353,26 @@
 }
 
 .tax-save-feedback.success-feedback {
-    color: #129167;
+    color: var(--success);
     background: rgba(22, 179, 127, 0.108);
     border: 1px solid rgba(22, 179, 127, 0.3);
 }
 
 .tax-save-feedback.error-feedback {
-    color: #B61616;
+    color: var(--danger);
     background: rgba(227, 28, 28, 0.108);
     border: 1px solid rgba(204, 25, 25, 0.3);
 }
 
 @keyframes tax-btn-pulse {
     0% {
-        box-shadow: 0 0 6px rgba(46, 91, 68, 0.135);
+        box-shadow: 0 0 6px rgba(194, 65, 12, 0.135);
     }
     50% {
-        box-shadow: 0 0 16px rgba(46, 91, 68, 0.18);
+        box-shadow: 0 0 16px rgba(194, 65, 12, 0.18);
     }
     100% {
-        box-shadow: 0 0 6px rgba(46, 91, 68, 0.135);
+        box-shadow: 0 0 6px rgba(194, 65, 12, 0.135);
     }
 }
 
@@ -392,7 +392,7 @@
 
 .tax-locked-chip {
     background: rgba(22, 179, 127, 0.144);
-    color: #129167;
+    color: var(--success);
     border: 1px solid rgba(22, 179, 127, 0.42);
     padding: 3px 10px;
     border-radius: 6px;
@@ -402,7 +402,7 @@
 
 .tax-locked-hint {
     font-size: 11px;
-    color: #5E645D;
+    color: var(--muted);
     font-family: var(--font-mono);
     margin-left: 6px;
 }
@@ -412,7 +412,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(29, 34, 31, 0.06);
+    background: rgba(19, 24, 30, 0.06);
     border: 1px solid rgba(25, 105, 204, 0.24);
     border-radius: 8px;
     padding: 6px 12px;
@@ -426,7 +426,7 @@
     font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 700;
-    color: #1D221F;
+    color: var(--ink);
     white-space: nowrap;
 }
 
@@ -445,21 +445,21 @@
 
 .vat-val-badge.has-vat {
     background: rgba(28, 117, 227, 0.135);
-    color: #165EB6;
+    color: var(--info);
     border: 1px solid rgba(25, 105, 204, 0.42);
 }
 
 .vat-val-badge.no-vat {
-    background: rgba(29, 34, 31, 0.038);
-    color: #7C8179;
-    border: 1px solid rgba(29, 34, 31, 0.11);
+    background: rgba(19, 24, 30, 0.038);
+    color: var(--faint);
+    border: 1px solid rgba(19, 24, 30, 0.11);
     font-style: italic;
 }
 
 .btn-vat-edit-toggle {
-    background: rgba(29, 34, 31, 0.045);
-    color: #1D221F;
-    border: 1px solid rgba(29, 34, 31, 0.165);
+    background: rgba(19, 24, 30, 0.045);
+    color: var(--ink);
+    border: 1px solid rgba(19, 24, 30, 0.165);
     border-radius: 6px;
     padding: 4px 10px;
     font-family: var(--font-mono);
@@ -475,7 +475,7 @@
 .btn-vat-edit-toggle:hover {
     background: rgba(28, 117, 227, 0.18);
     border-color: rgba(25, 105, 204, 0.48);
-    color: #165EB6;
+    color: var(--info);
 }
 
 .vat-strip-edit-wrap {
@@ -486,11 +486,11 @@
 }
 
 .vat-input-field {
-    background: #F4F1EC;
+    background: var(--bg-page);
     border: 1px solid rgba(25, 105, 204, 0.54);
     border-radius: 6px;
     padding: 4px 10px;
-    color: #165EB6;
+    color: var(--info);
     font-size: 12px;
     font-weight: 700;
     outline: none;
@@ -524,9 +524,9 @@
 }
 
 .btn-vat-cancel {
-    background: rgba(29, 34, 31, 0.045);
-    color: #5E645D;
-    border: 1px solid rgba(29, 34, 31, 0.165);
+    background: rgba(19, 24, 30, 0.045);
+    color: var(--muted);
+    border: 1px solid rgba(19, 24, 30, 0.165);
     border-radius: 6px;
     padding: 4px 10px;
     font-family: var(--font-mono);
@@ -535,8 +535,8 @@
 }
 
 .btn-vat-cancel:hover {
-    background: rgba(29, 34, 31, 0.09);
-    color: #1D221F;
+    background: rgba(19, 24, 30, 0.09);
+    color: var(--ink);
 }
 
 /* Document Customer VAT Box inside printable Tax Invoice */
@@ -998,3 +998,21 @@
         break-inside: avoid !important;
     }
 }
+
+/* ==========================================================================
+   v2 chrome: the paper stays a print document; the frame around it becomes
+   a graphite toolbar over a cool steel desk.
+   ========================================================================== */
+.tax-invoice-modal-overlay { background: rgba(10, 13, 16, .6) !important; backdrop-filter: none !important; }
+.tax-invoice-modal-container { border: 1px solid var(--line-strong) !important; border-radius: var(--r-lg) !important; background: var(--bg-page) !important; box-shadow: var(--shadow-lg) !important; }
+.tax-invoice-modal-toolbar { border-bottom: 0 !important; background: var(--graphite) !important; color: #fff; }
+.tax-invoice-modal-toolbar .toolbar-main-heading, .tax-invoice-modal-toolbar .toolbar-title-text { font-family: var(--font-display); color: #fff !important; }
+.tax-invoice-modal-toolbar .toolbar-icon { border-radius: var(--r-md) !important; background: var(--accent) !important; color: #fff !important; border: 0 !important; }
+.toolbar-sub-strips { background: var(--bg-surface) !important; border-bottom: 1px solid var(--line) !important; }
+.btn-print-invoice, .btn-save-invoice-top, .btn-vat-save, .btn-save-tax-rate { border: 1px solid var(--accent) !important; border-radius: var(--r-md) !important; background: var(--accent) !important; color: #fff !important; box-shadow: none !important; }
+.btn-print-invoice:hover, .btn-save-invoice-top:hover, .btn-vat-save:hover, .btn-save-tax-rate:hover { background: var(--accent-hover) !important; }
+.btn-copy-invoice, .btn-close-modal, .btn-vat-cancel, .btn-vat-edit-toggle { border-radius: var(--r-md) !important; }
+.tax-invoice-modal-toolbar .btn-copy-invoice, .tax-invoice-modal-toolbar .btn-close-modal { border: 1px solid rgba(255, 255, 255, .22) !important; background: transparent !important; color: #fff !important; }
+.tax-invoice-modal-toolbar .btn-copy-invoice:hover, .tax-invoice-modal-toolbar .btn-close-modal:hover { background: rgba(255, 255, 255, .1) !important; }
+.tax-preset-chip, .currency-pill, .vat-val-badge, .tax-locked-chip, .invoice-id-pill { border-radius: var(--r-xs) !important; font-family: var(--font-mono); }
+.tax-invoice-paper { border-radius: var(--r-sm) !important; box-shadow: 0 1px 2px rgba(19, 24, 30, .08), 0 12px 32px -12px rgba(19, 24, 30, .25) !important; }

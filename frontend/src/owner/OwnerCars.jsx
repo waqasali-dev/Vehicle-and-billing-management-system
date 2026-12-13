@@ -437,7 +437,7 @@ export default function OwnerCars() {
                         </button>
                         <div className="header-title-badge">
                             <DirectionsCarIcon fontSize="small" />
-                            <span>MY GARAGE / VEHICLES</span>
+                            <span>My cars</span>
                         </div>
                     </div>
 
@@ -446,7 +446,7 @@ export default function OwnerCars() {
                         <SearchIcon className="search-icon" />
                         <input
                             type="text"
-                            placeholder="Search by Owner, Plate #, or VIN..."
+                            placeholder="Search owner, plate or VIN"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -455,24 +455,24 @@ export default function OwnerCars() {
                                 type="button"
                                 className="search-clear-btn"
                                 onClick={() => setSearchTerm('')}
-                                title="Clear Search"
+                                title="Clear search" aria-label="Clear search"
                             >
                                 ✕
                             </button>
                         )}
                     </div>
 
-                    <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div className="header-right">
                         {/* Book Service Appointment CTA */}
                         <button
                             type="button"
                             className="btn-book-appointment-header"
                             onClick={() => handleOpenBooking()}
                             disabled={vehicles.length === 0}
-                            title="Book a workshop bay appointment for your car"
+                            title="Book a service"
                         >
                             <CalendarMonthIcon fontSize="small" />
-                            <span>Book Appointment</span>
+                            <span>Book a service</span>
                         </button>
 
                         <button
@@ -480,7 +480,7 @@ export default function OwnerCars() {
                             className="icon-btn"
                             onClick={handleRefreshAll}
                             disabled={isLoading}
-                            title="Refresh Vehicles & Appointments"
+                            title="Refresh" aria-label="Refresh"
                         >
                             <RefreshIcon className={isLoading ? 'refresh-spin' : ''} fontSize="small" />
                         </button>
@@ -502,16 +502,17 @@ export default function OwnerCars() {
                         {/* Page Intro */}
                         <div className="intro-bar">
                             <div>
-                                <h1 className="page-main-title">
-                                    {user?.role === 'admin' ? "Workshop Fleet & Owner's Cars" : "My Registered Vehicles"}
+                                <span className="page-eyebrow">{user?.role === 'admin' ? 'Customers' : 'My garage'}</span>
+                                <h1 className="page-title">
+                                    {user?.role === 'admin' ? 'Owner cars' : 'Your cars'}
                                 </h1>
-                                <p className="page-sub-title">
-                                    Review registered vehicles, live workshop service status, and complete maintenance histories.
+                                <p className="page-subtitle">
+                                    Where each car is in the workshop, what is booked, and what has been done before.
                                 </p>
                             </div>
                             <div className="intro-meta-box">
                                 <span className="vehicles-count-badge font-mono">
-                                    Showing {filteredVehicles.length} of {vehicles.length} Vehicles
+                                    {filteredVehicles.length} of {vehicles.length} cars
                                 </span>
                             </div>
                         </div>
@@ -521,12 +522,12 @@ export default function OwnerCars() {
                             <section className="customer-bookings-section">
                                 <div className="bookings-section-header">
                                     <div className="section-title-wrap">
-                                        <CalendarMonthIcon style={{ color: 'var(--success)', fontSize: '22px' }} />
-                                        <h2 className="section-title">My Confirmed Workshop Appointments</h2>
-                                        <span className="bookings-count-pill font-mono">{customerAppointments.length} Active</span>
+                                        <CalendarMonthIcon className="section-title-icon" />
+                                        <h2 className="section-title">Upcoming bookings</h2>
+                                        <span className="bookings-count-pill font-mono">{customerAppointments.length} active</span>
                                     </div>
                                     <p className="section-desc">
-                                        Reserved workshop bay slots and scheduled maintenance appointments for your vehicles.
+                                        Bay slots reserved for your cars.
                                     </p>
                                 </div>
 
@@ -539,10 +540,10 @@ export default function OwnerCars() {
                                                     <div className="ticket-time-badge">
                                                         <span className="ticket-date font-mono">{apt.appointment_date}</span>
                                                         <span className="ticket-time font-mono">{apt.start_time} - {apt.end_time}</span>
-                                                        {isToday && <span className="today-badge font-mono">TODAY</span>}
+                                                        {isToday && <span className="today-badge font-mono">Today</span>}
                                                     </div>
                                                     <span className={`apt-status-badge ${apt.status === 'confirmed' ? 'status-confirmed' : 'status-pending'}`}>
-                                                        {(apt.status || 'pending').toUpperCase()}
+                                                        {apt.status || 'pending'}
                                                     </span>
                                                 </div>
 
@@ -559,25 +560,25 @@ export default function OwnerCars() {
                                                             {apt.year} {apt.make} {apt.model}
                                                         </div>
                                                         <div className="ticket-plate font-mono">
-                                                            PLATE: {apt.license_plate || 'N/A'}
+                                                            {apt.license_plate || 'No plate'}
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 <div className="ticket-meta-row">
                                                     <div className="ticket-bay">
-                                                        <span className="lbl">BAY:</span>
+                                                        <span className="lbl">Bay</span>
                                                         <span className="val font-mono">{apt.bay_name || apt.bay_id}</span>
                                                     </div>
                                                     <div className="ticket-service">
-                                                        <span className="lbl">SERVICE:</span>
-                                                        <span className="val">{apt.service_type || 'Routine Service'}</span>
+                                                        <span className="lbl">Service</span>
+                                                        <span className="val">{apt.service_type || 'Routine service'}</span>
                                                     </div>
                                                 </div>
 
                                                 {apt.customer_notes && (
                                                     <div className="ticket-notes">
-                                                        <span className="lbl">Notes:</span> "{apt.customer_notes}"
+                                                        <span className="lbl">Notes</span> {apt.customer_notes}
                                                     </div>
                                                 )}
 
@@ -599,7 +600,7 @@ export default function OwnerCars() {
                                                                     {apt.work_order_id} →
                                                                 </Link>
                                                             ) : (
-                                                                <span className="ticket-wo-link font-mono" style={{ cursor: 'default' }}>
+                                                                <span className="ticket-wo-link is-static font-mono">
                                                                     {apt.work_order_id}
                                                                 </span>
                                                             );
@@ -609,9 +610,9 @@ export default function OwnerCars() {
                                                         type="button"
                                                         className="btn-cancel-booking"
                                                         onClick={() => handleInitiateCancel(apt)}
-                                                        title="Cancel this appointment and free the bay slot"
+                                                        title="Cancel this booking"
                                                     >
-                                                        Cancel Booking
+                                                        Cancel booking
                                                     </button>
                                                 </div>
                                             </div>
@@ -624,36 +625,35 @@ export default function OwnerCars() {
                         {/* Vehicles Cards Grid */}
                         <div className="vehicles-grid">
                             {isLoading ? (
-                                <div style={{ gridColumn: '1 / -1' }}>
+                                <div className="grid-full-row">
                                     <StyledLoading
                                         variant="card"
                                         size="md"
-                                        message="Loading registered vehicles..."
-                                        subtitle="Retrieving vehicle profile, active status & service records"
+                                        message="Loading your cars"
+                                        subtitle="Fetching status and service records"
                                         icon="directions_car"
-                                        badge="Owner Garage"
+                                        badge="My garage"
                                     />
                                 </div>
                             ) : vehicles.length === 0 ? (
                                 <div className="empty-vehicles-box">
-                                    <DirectionsCarIcon style={{ fontSize: '48px', color: 'var(--text-muted)' }} />
-                                    <h3>No Registered Vehicles Found</h3>
-                                    <p>There are currently no vehicles registered under your owner profile.</p>
+                                    <DirectionsCarIcon className="empty-vehicles-icon" />
+                                    <h3>No cars yet</h3>
+                                    <p>Cars appear here after the workshop checks them in under your name.</p>
                                 </div>
                             ) : filteredVehicles.length === 0 ? (
-                                <div className="empty-vehicles-box" style={{ gridColumn: '1 / -1', padding: '40px 20px', textAlign: 'center' }}>
-                                    <DirectionsCarIcon style={{ fontSize: '48px', color: 'var(--accent-yellow)', opacity: 0.6 }} />
-                                    <h3 style={{ marginTop: '12px', color: 'var(--text-main)' }}>No matching vehicles found</h3>
-                                    <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '4px' }}>
-                                        No vehicles found matching "{searchTerm}". Try searching by owner name, license plate, or VIN.
+                                <div className="empty-vehicles-box">
+                                    <DirectionsCarIcon className="empty-vehicles-icon" />
+                                    <h3>No matches</h3>
+                                    <p>
+                                        Nothing matches "{searchTerm}". Try an owner name, plate or VIN.
                                     </p>
                                     <button
                                         type="button"
                                         className="btn-clear-search-pill"
                                         onClick={() => setSearchTerm('')}
-                                        style={{ marginTop: '12px' }}
                                     >
-                                        Clear Search Filter
+                                        Clear search
                                     </button>
                                 </div>
                             ) : (
@@ -672,20 +672,20 @@ export default function OwnerCars() {
                                                     {/* Prominent License Plate Badge */}
                                                     <div className="v-plate-banner">
                                                         <span className="v-plate-icon"></span>
-                                                        <span className="v-plate-lbl">PLATE:</span>
-                                                        <span className="v-plate-val font-mono">{vehicle.license_plate || 'NO PLATE'}</span>
+                                                        <span className="v-plate-lbl">Plate</span>
+                                                        <span className="v-plate-val font-mono">{vehicle.license_plate || 'No plate'}</span>
                                                     </div>
                                                 </div>
 
                                                 {isPending ? (
                                                     <span className={`v-status-badge ${isReady ? 'v-status-ready' : 'v-status-in-shop'}`}>
                                                         <span className="v-pulse-dot"></span>
-                                                        {isReady ? 'READY FOR PICKUP' : (vehicle.active_status || 'IN SHOP').replace('_', ' ').toUpperCase()}
+                                                        {isReady ? 'Ready for pickup' : (vehicle.active_status || 'in shop').replace('_', ' ')}
                                                     </span>
                                                 ) : (
                                                     <span className="v-status-badge v-status-completed">
                                                         <CheckCircleIcon fontSize="inherit" />
-                                                        READY / COMPLETED
+                                                        No open job
                                                     </span>
                                                 )}
                                             </div>
@@ -705,13 +705,13 @@ export default function OwnerCars() {
                                             <div className="v-identifiers-group">
                                                 {vehicle.owner_name && (
                                                     <div className="v-owner-bar">
-                                                        <span className="v-id-label">OWNER:</span>
+                                                        <span className="v-id-label">Owner</span>
                                                         <span className="v-owner-name font-mono">{vehicle.owner_name}</span>
-                                                        {vehicle.is_vip && <span className="vip-star" title="VIP Client">★</span>}
+                                                        {vehicle.is_vip && <span className="vip-star" title="VIP">★</span>}
                                                     </div>
                                                 )}
                                                 <div className="v-vin-bar">
-                                                    <span className="v-vin-label">VIN:</span>
+                                                    <span className="v-vin-label">VIN</span>
                                                     <span className="v-vin-code font-mono">{vehicle.vin}</span>
                                                 </div>
                                             </div>
@@ -725,7 +725,7 @@ export default function OwnerCars() {
                                                             {vehicle.upcoming_appointment.appointment_date} • {vehicle.upcoming_appointment.start_time}-{vehicle.upcoming_appointment.end_time}
                                                         </span>
                                                     </div>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <div className="schedule-strip-right">
                                                         <span className="schedule-bay-pill font-mono">
                                                             {vehicle.upcoming_appointment.bay_name || vehicle.upcoming_appointment.bay_id}
                                                         </span>
@@ -755,15 +755,15 @@ export default function OwnerCars() {
                                                     <span className="v-metric-val">{vehicle.total_services_count}</span>
                                                 </div>
                                                 <div className="v-metric-item">
-                                                    <span className="v-metric-lbl">Total Spent</span>
-                                                    <span className="v-metric-val" style={{ color: 'var(--accent)' }}>
+                                                    <span className="v-metric-lbl">Spent</span>
+                                                    <span className="v-metric-val">
                                                         {formatCurrency(vehicle.total_spent || 0)}
                                                     </span>
                                                 </div>
                                                 <div className="v-metric-item">
-                                                    <span className="v-metric-lbl">Last Service</span>
-                                                    <span className="v-metric-val" style={{ fontSize: '11px' }}>
-                                                        {vehicle.last_service_date || 'New Intake'}
+                                                    <span className="v-metric-lbl">Last service</span>
+                                                    <span className="v-metric-val is-small">
+                                                        {vehicle.last_service_date || 'None yet'}
                                                     </span>
                                                 </div>
                                             </div>
@@ -779,17 +779,17 @@ export default function OwnerCars() {
                                                         title={`This vehicle already has an active appointment booked on ${vehicle.upcoming_appointment?.appointment_date} at ${vehicle.upcoming_appointment?.start_time}. Another appointment cannot be booked until that time passes.`}
                                                     >
                                                         <CalendarMonthIcon fontSize="inherit" />
-                                                        <span>Already Scheduled</span>
+                                                        <span>Booked</span>
                                                     </button>
                                                 ) : (
                                                     <button
                                                         type="button"
                                                         className="btn-book-card-secondary"
                                                         onClick={() => handleOpenBooking(vehicle.vehicle_id)}
-                                                        title="Book service slot for this car"
+                                                        title="Book a service for this car"
                                                     >
                                                         <CalendarMonthIcon fontSize="inherit" />
-                                                        <span>Book Service</span>
+                                                        <span>Book service</span>
                                                     </button>
                                                 )}
 
@@ -814,7 +814,7 @@ export default function OwnerCars() {
                                                         title={
                                                             isAdmin || isStaff
                                                                 ? 'Open active repair order'
-                                                                : 'View active repair status & history'
+                                                                : 'See repair status'
                                                         }
                                                     >
                                                         <span>{vehicle.active_work_order_id}</span>
@@ -840,16 +840,16 @@ export default function OwnerCars() {
                         <div className="customer-modal-header">
                             <div>
                                 <h3>
-                                    <CalendarMonthIcon style={{ color: 'var(--success)' }} />
-                                    <span>Book Service Appointment</span>
+                                    <CalendarMonthIcon />
+                                    <span>Book a service</span>
                                 </h3>
-                                <p>Select your vehicle, service request, and an open workshop bay time slot</p>
+                                <p>Choose the car, the work, and an open bay slot.</p>
                             </div>
                             <button
                                 type="button"
                                 className="modal-close-btn"
                                 onClick={handleCloseBookingModal}
-                                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                                aria-label="Close"
                             >
                                 <CloseIcon />
                             </button>
@@ -858,7 +858,7 @@ export default function OwnerCars() {
                         <form onSubmit={handleCustomerBookingSubmit} className="customer-modal-form">
                             {/* 1. Vehicle Selection */}
                             <div className="customer-form-group">
-                                <label htmlFor="booking_vehicle">1. Select vehicle *</label>
+                                <label htmlFor="booking_vehicle">Car *</label>
                                 <select
                                     id="booking_vehicle"
                                     value={bookingForm.vehicle_id}
@@ -867,21 +867,21 @@ export default function OwnerCars() {
                                 >
                                     {vehicles.map((v) => (
                                         <option key={v.vehicle_id} value={v.vehicle_id} disabled={v.has_active_booking}>
-                                            {v.year} {v.make} {v.model} (Plate: {v.license_plate}) {v.has_active_booking ? '— [Active Schedule Booked]' : ''}
+                                            {v.year} {v.make} {v.model} · {v.license_plate} {v.has_active_booking ? '(already booked)' : ''}
                                         </option>
                                     ))}
                                 </select>
                                 {selectedVehicleObj?.has_active_booking && (
                                     <div className="active-booking-warning-banner">
                                         <div className="warning-title">
-                                            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>lock_clock</span>
-                                            <strong>Active Appointment Already Booked</strong>
+                                            <span className="material-symbols-outlined">lock_clock</span>
+                                            <strong>This car is already booked</strong>
                                         </div>
                                         <p>
                                             This {selectedVehicleObj.year} {selectedVehicleObj.make} {selectedVehicleObj.model} (Plate: {selectedVehicleObj.license_plate}) already has a confirmed appointment on <strong>{selectedVehicleObj.upcoming_appointment?.appointment_date}</strong> from <strong>{selectedVehicleObj.upcoming_appointment?.start_time} to {selectedVehicleObj.upcoming_appointment?.end_time}</strong> in <strong>{selectedVehicleObj.upcoming_appointment?.bay_name || selectedVehicleObj.upcoming_appointment?.bay_id}</strong>.
                                         </p>
                                         <p className="warning-sub">
-                                            You cannot book another schedule for this car until the existing appointment date and time has passed.
+                                            You can book again once that appointment has passed.
                                         </p>
                                     </div>
                                 )}
@@ -894,8 +894,8 @@ export default function OwnerCars() {
                                             size="sm"
                                             showBadge={true}
                                         />
-                                        <div style={{ fontSize: '12px', color: 'var(--success)' }}>
-                                            Vehicle: <strong>{selectedVehicleObj.year} {selectedVehicleObj.make} {selectedVehicleObj.model}</strong> • Plate: <span className="font-mono">{selectedVehicleObj.license_plate}</span>
+                                        <div className="booking-vehicle-text">
+                                            <strong>{selectedVehicleObj.year} {selectedVehicleObj.make} {selectedVehicleObj.model}</strong> · <span className="font-mono">{selectedVehicleObj.license_plate}</span>
                                         </div>
                                     </div>
                                 )}
@@ -904,7 +904,7 @@ export default function OwnerCars() {
                             {/* 2. Service Category */}
                             <div className="customer-form-row">
                                 <div className="customer-form-group">
-                                    <label htmlFor="booking_service">2. Service needed *</label>
+                                    <label htmlFor="booking_service">Service *</label>
                                     <select
                                         id="booking_service"
                                         value={bookingForm.service_type}
@@ -922,7 +922,7 @@ export default function OwnerCars() {
                                 </div>
 
                                 <div className="customer-form-group">
-                                    <label htmlFor="booking_bay">3. Workshop bay *</label>
+                                    <label htmlFor="booking_bay">Bay *</label>
                                     <select
                                         id="booking_bay"
                                         value={bookingForm.bay_id}
@@ -943,7 +943,7 @@ export default function OwnerCars() {
 
                             {/* 3. Appointment Date */}
                             <div className="customer-form-group">
-                                <label htmlFor="booking_date">4. Preferred date *</label>
+                                <label htmlFor="booking_date">Date *</label>
                                 <input
                                     type="date"
                                     id="booking_date"
@@ -960,25 +960,25 @@ export default function OwnerCars() {
 
                             {/* 4. Slot Selection */}
                             <div className="customer-form-group">
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                    <label>5. Available time slots *</label>
+                                <div className="label-row">
+                                    <label>Time *</label>
                                     {bookingForm.start_time && (
-                                        <span style={{ fontSize: '11px', color: 'var(--success)', fontWeight: '700' }}>
-                                            Selected: {bookingForm.start_time} - {bookingForm.end_time}
+                                        <span className="label-row-hint is-ok">
+                                            Selected {bookingForm.start_time} - {bookingForm.end_time}
                                         </span>
                                     )}
                                 </div>
 
                                 {/* Shift and Break indicators */}
                                 {slotMeta.shifts.length > 0 && (
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+                                    <div className="shift-chips">
                                         {slotMeta.shifts.map((s, idx) => (
-                                            <span key={idx} style={{ fontSize: '11px', background: 'rgba(22, 179, 127, 0.09)', color: 'var(--success)', border: '1px solid rgba(22, 179, 127, 0.3)', padding: '2px 8px', borderRadius: '12px' }}>
+                                            <span key={idx} className="shift-chip is-shift">
                                                 {s.label || `Shift ${idx + 1}`}: {s.start} - {s.end}
                                             </span>
                                         ))}
                                         {slotMeta.breaks.map((b, idx) => (
-                                            <span key={idx} style={{ fontSize: '11px', background: 'rgba(194, 65, 12, 0.102)', color: 'var(--warning)', border: '1px solid rgba(194, 65, 12, 0.45)', padding: '2px 8px', borderRadius: '12px' }}>
+                                            <span key={idx} className="shift-chip is-break">
                                                 Break: {b.time_label}
                                             </span>
                                         ))}
@@ -992,15 +992,15 @@ export default function OwnerCars() {
                                         badge=""
                                         subtitle=""
                                         icon="schedule"
-                                        message="Checking workshop slot availability..."
+                                        message="Checking open slots"
                                     />
                                 ) : !slotMeta.isOpen ? (
-                                    <div style={{ textAlign: 'center', padding: '16px', color: 'var(--danger)', background: 'rgba(180, 35, 24, 0.072)', borderRadius: '8px', border: '1px solid rgba(180, 35, 24, 0.24)' }}>
-                                        {slotMeta.reason || 'Workshop is closed on this date. Please choose another operating day.'}
+                                    <div className="slots-note is-closed">
+                                        {slotMeta.reason || 'The workshop is closed that day. Pick another date.'}
                                     </div>
                                 ) : availableSlots.length === 0 ? (
-                                    <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)' }}>
-                                        No open slots available on this date.
+                                    <div className="slots-note">
+                                        No open slots that day.
                                     </div>
                                 ) : (
                                     <div className="customer-slots-grid">
@@ -1025,11 +1025,11 @@ export default function OwnerCars() {
                                                             }));
                                                         }
                                                     }}
-                                                    title={slot.is_available ? 'Click to select this time' : 'Reserved / Unavailable'}
+                                                    title={slot.is_available ? 'Pick this time' : 'Taken'}
                                                 >
                                                     <div>{slot.start_time} - {slot.end_time}</div>
-                                                    <div style={{ fontSize: '10px', marginTop: '2px', opacity: 0.8 }}>
-                                                        {slot.is_available ? (isSelected ? '✓ Picked' : 'Available') : 'Booked'}
+                                                    <div className="slot-state">
+                                                        {slot.is_available ? (isSelected ? 'Picked' : 'Open') : 'Taken'}
                                                     </div>
                                                 </button>
                                             );
@@ -1040,11 +1040,11 @@ export default function OwnerCars() {
 
                             {/* 5. Additional Notes */}
                             <div className="customer-form-group">
-                                <label htmlFor="booking_notes">6. Vehicle observations / symptoms (optional)</label>
+                                <label htmlFor="booking_notes">What have you noticed? (optional)</label>
                                 <textarea
                                     id="booking_notes"
                                     rows="2"
-                                    placeholder="Describe any issues you have noticed (e.g. unusual noise, vibrations, warning lights)..."
+                                    placeholder="Noises, vibrations, warning lights"
                                     value={bookingForm.customer_notes}
                                     onChange={(e) => setBookingForm((prev) => ({ ...prev, customer_notes: e.target.value }))}
                                 />
@@ -1055,7 +1055,6 @@ export default function OwnerCars() {
                                     type="button"
                                     className="btn-modal-cancel"
                                     onClick={handleCloseBookingModal}
-                                    style={{ height: '38px', padding: '0 16px', background: 'none', border: '1px solid var(--border-glass)', borderRadius: '8px', color: 'var(--text-muted)', cursor: 'pointer' }}
                                 >
                                     Cancel
                                 </button>
@@ -1070,10 +1069,10 @@ export default function OwnerCars() {
                                     }
                                 >
                                     {isBookingSubmitting
-                                        ? 'Confirming...'
+                                        ? 'Booking…'
                                         : selectedVehicleObj?.has_active_booking
-                                        ? 'Vehicle Already Scheduled'
-                                        : 'Book My Appointment'}
+                                        ? 'Already booked'
+                                        : 'Book this slot'}
                                 </button>
                             </div>
                         </form>
@@ -1088,11 +1087,11 @@ export default function OwnerCars() {
                         <div className="cancel-modal-header">
                             <div className="cancel-modal-title-group">
                                 <div className="cancel-modal-icon-badge">
-                                    <WarningAmberIcon style={{ color: 'var(--danger)', fontSize: '24px' }} />
+                                    <WarningAmberIcon />
                                 </div>
                                 <div>
-                                    <h3 className="cancel-modal-title">Cancel Workshop Appointment?</h3>
-                                    <span className="cancel-modal-subtitle">Slot release & work order rollback</span>
+                                    <h3 className="cancel-modal-title">Cancel this booking?</h3>
+                                    <span className="cancel-modal-subtitle">The bay slot is released</span>
                                 </div>
                             </div>
                             <button
@@ -1123,7 +1122,7 @@ export default function OwnerCars() {
                                     </div>
                                     <div className="cancel-modal-badges">
                                         <span className="cancel-plate-pill font-mono">
-                                            PLATE: {cancellingAppointment.license_plate || 'N/A'}
+                                            {cancellingAppointment.license_plate || 'No plate'}
                                         </span>
                                         <span className="cancel-bay-pill font-mono">
                                             {cancellingAppointment.bay_name || cancellingAppointment.bay_id}
@@ -1136,7 +1135,7 @@ export default function OwnerCars() {
                             </div>
                             <div className="cancel-warning-banner">
                                 <p>
-                                    <strong>Notice:</strong> Cancelling will immediately release this workshop bay slot for other customers. Any linked repair order will revert safely to intake status.
+                                    The slot opens up for other customers straight away. A linked work order goes back to intake.
                                 </p>
                             </div>
                         </div>
@@ -1147,7 +1146,7 @@ export default function OwnerCars() {
                                 onClick={() => setCancellingAppointment(null)}
                                 disabled={isCancelling}
                             >
-                                Keep Appointment
+                                Keep booking
                             </button>
                             <button
                                 type="button"
@@ -1155,7 +1154,7 @@ export default function OwnerCars() {
                                 onClick={handleConfirmCancelAppointment}
                                 disabled={isCancelling}
                             >
-                                {isCancelling ? 'Cancelling Slot...' : 'Yes, Cancel Booking'}
+                                {isCancelling ? 'Cancelling…' : 'Cancel booking'}
                             </button>
                         </div>
                     </div>
