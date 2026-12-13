@@ -2,6 +2,8 @@ import express from "express";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import pool from "../db.js";
+import { runWithTenant } from "../tenantContext.js";
 import { checkPortalSlug, findCompanyByPortalSlug, PORTAL_SLUG_RULES } from "../utils/portalSlug.js";
 
 // Unauthenticated endpoints that a company's portal sign-in page needs.
@@ -15,6 +17,35 @@ router.get("/portals/:slug", async (req, res) => {
     try {
         const company = await findCompanyByPortalSlug(req.params.slug);
         if (!isOpen(company)) return res.status(404).json({ error: "There is no garage at this address.", code: "PORTAL_NOT_FOUND" });
+        // Business details a customer would look for: how to reach the garage,
+        // where it is, and when it is open. All of it is public-facing information.
+        const details = await runWithTenant({ companyId: company.company_id, locationId: null, userId: null, isPlatformAdmin: false }, async () => {
+            const [contact, locations, settings] = await Promise.all([
+                pool.query("SELECT support_phone,support_email,website FROM companies WHERE company_id=$1", [company.company_id]),
+                pool.query(
+                    `SELECT location_id,location_name,address,phone,timezone FROM workshop_locations
+                     WHERE company_id=$1 AND status='active' ORDER BY location_id LIMIT 5`, [company.company_id]),
+                pool.query("SELECT location_id,working_hours FROM workshop_settings WHERE company_id=$1", [company.company_id]),
+            ]);
+            const hoursByLocation = new Map(settings.rows.map((row) => [String(row.location_id), row.working_hours]));
+            return {
+                contact: contact.rows[0] || {},
+                locations: locations.rows.map((location) => {
+                    const hours = hoursByLocation.get(String(location.location_id)) || null;
+                    return {
+                        name: location.location_name,
+                        address: location.address,
+                        phone: location.phone,
+                        timezone: location.timezone,
+                        hours: hours ? {
+                            operating_days: Array.isArray(hours.operating_days) ? hours.operating_days : [1, 2, 3, 4, 5, 6],
+                            shifts: Array.isArray(hours.shifts) ? hours.shifts.map(({ start, end }) => ({ start, end })) : [],
+                            daily_overrides: hours.daily_overrides || null,
+                        } : null,
+                    };
+                }),
+            };
+        });
         return res.json({
             success: true,
             portal: {
@@ -23,6 +54,10 @@ router.get("/portals/:slug", async (req, res) => {
                 brand_color: company.brand_color,
                 has_logo: Boolean(company.logo_path),
                 is_suspended: company.status === "suspended",
+                phone: details.contact.support_phone || details.locations[0]?.phone || null,
+                email: details.contact.support_email || null,
+                website: details.contact.website || null,
+                locations: details.locations,
             },
         });
     } catch (error) {

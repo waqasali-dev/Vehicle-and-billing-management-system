@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import './css/StaffLogin.css';
 import { API_BASE_URL } from '../config/api';
 import { PORTAL_SLUG, mainSiteUrl, portalHost } from '../config/portal';
+import PortalInfo from './PortalInfo';
 
 const DEMO_ACCOUNTS = [
     {
@@ -194,15 +195,9 @@ export default function StaffLogin() {
                             {portal?.logoUrl ? <img src={portal.logoUrl} alt={`${portalName} logo`} /> : <span className="material-symbols-outlined">car_repair</span>}
                         </div>
                         {portalReady ? <h1>{portalName}</h1> : <h1 className="portal-name-skeleton" aria-label="Loading garage">&nbsp;</h1>}
-                        <span className="portal-host">{portalHost(PORTAL_SLUG)}</span>
-                        <p>Staff, administrators and customers of {portalName || 'this garage'} sign in here.</p>
                         {portalReady && portal.data.is_suspended && <p className="portal-suspended">This garage account is paused. Only its owner can sign in.</p>}
                     </div>
-                    <ul className="portal-roles">
-                        <li><span className="material-symbols-outlined">admin_panel_settings</span><div><strong>Administrators</strong><small>Jobs, stock, invoices and the team</small></div></li>
-                        <li><span className="material-symbols-outlined">construction</span><div><strong>Technicians</strong><small>Your job cards and bay schedule</small></div></li>
-                        <li><span className="material-symbols-outlined">directions_car</span><div><strong>Customers</strong><small>Your cars, bookings and service history</small></div></li>
-                    </ul>
+                    {portalReady && <PortalInfo portal={portal.data} />}
                 </section>
                 ) : (
                 <section className="login-story" aria-label="Precision Garage platform">

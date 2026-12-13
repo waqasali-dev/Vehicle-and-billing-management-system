@@ -184,3 +184,26 @@
 .portal-missing-link { margin-top: 24px; text-decoration: none; justify-content: center; }
 .login-footer a { color: var(--accent); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .portal-name-skeleton { animation: none; } }
+
+/* Portal business details: status, contact, hours */
+.portal-story { justify-content: flex-start; }
+.portal-identity { margin-top: clamp(16px, 8vh, 96px); }
+.portal-info { display: flex; flex-direction: column; gap: 28px; max-width: 540px; margin-top: 28px; }
+.portal-status { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; font-size: 13.5px; font-weight: 600; color: #fff; }
+.portal-status i { width: 8px; height: 8px; border-radius: 50%; background: #F87171; }
+.portal-status.is-open i { background: #4ADE80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .18); }
+.portal-facts { display: grid; gap: 1px; margin: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); border-radius: var(--r-lg); background: rgba(255, 255, 255, .12); }
+.portal-facts > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 13px 16px; background: var(--graphite); }
+.portal-facts dt { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+.portal-facts dt .material-symbols-outlined { font-size: 18px; color: #FDBA8C; }
+.portal-facts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; font-size: 15px; color: #fff; overflow-wrap: anywhere; }
+.portal-facts a { color: #fff; text-decoration: none; }
+.portal-facts a:hover { text-decoration: underline; }
+.portal-facts dd a[target="_blank"]:not(:only-child) { font-size: 13px; font-weight: 600; color: #FDBA8C; }
+.portal-hours-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+.portal-hours ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.portal-hours li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px dashed rgba(255, 255, 255, .12); font-family: var(--font-mono); font-size: 13.5px; color: rgba(255, 255, 255, .85); }
+.portal-hours li span:first-child { color: rgba(255, 255, 255, .6); }
+.portal-hours li.is-closed span:last-child { color: rgba(255, 255, 255, .4); }
+.portal-more-locations { margin: 0; font-size: 13.5px; color: rgba(255, 255, 255, .6); }
+@media (max-width: 960px) { .portal-info { gap: 16px; margin-top: 18px; } .portal-hours, .portal-more-locations { display: none; } .portal-facts > div { grid-template-columns: 96px minmax(0, 1fr); padding: 10px 12px; } .portal-identity h1 { font-size: 32px; } .portal-logo { width: 64px; height: 64px; } }
