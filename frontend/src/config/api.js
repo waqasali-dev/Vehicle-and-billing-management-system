@@ -2,6 +2,8 @@
 // BACKEND API CONFIGURATION & GLOBAL REQUEST DEDUPLICATION
 // ==============================================================================
 
+import { PORTAL_SLUG } from './portal';
+
 const rawUrl = process.env.REACT_APP_API_URL || process.env.REACT_APP_API_BASE_URL;
 
 const formatApiUrl = (url) => {
@@ -71,6 +73,9 @@ if (typeof window !== 'undefined' && window.fetch) {
                 headers.set('X-Location-ID', String(savedUser.location_id));
             }
         } catch (_) {}
+        if (PORTAL_SLUG && !headers.has('X-Portal-Slug')) {
+            headers.set('X-Portal-Slug', PORTAL_SLUG);
+        }
 
         // Automatically inject Authorization Bearer token if present and not manually provided
         if (!headers.has('Authorization') && !headers.has('authorization')) {

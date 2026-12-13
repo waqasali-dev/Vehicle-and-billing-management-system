@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config/api';
+import { PortalAddressPanel } from './PortalSlugField';
 import './css/CompanySettings.css';
 
 const emptyCompany = { display_name: '', legal_name: '', country_code: '', support_email: '', support_phone: '', website: '', tax_identifier: '', brand_color: '#129167' };
@@ -129,6 +130,18 @@ export default function CompanySettings() {
                         <div className="company-settings-actions"><span>Changes apply only to Garage #{companyId}.</span><button type="submit" disabled={saving || loading}>{saving ? 'Saving…' : 'Save company profile'}</button></div>
                     </form>
 
+                    <section className="company-settings-card company-settings-portal">
+                        <div className="company-settings-card-heading"><div><span>Garage portal</span><h2>Sign-in address</h2><p>Staff, administrators and customers of this garage sign in at its own address, showing its name and logo.</p></div></div>
+                        <div className="company-settings-portal-body">
+                            {loading ? <small>Loading…</small> : <PortalAddressPanel
+                                key={companyId}
+                                slug={company.portal_slug || null}
+                                saveUrl={`${API_BASE_URL}/portfolio/garages/${companyId}/portal-slug`}
+                                companyName={company.display_name}
+                                onSaved={(slug) => { setCompany((current) => ({ ...current, portal_slug: slug })); setGarages((current) => current.map((garage) => String(garage.company_id) === String(companyId) ? { ...garage, portal_slug: slug } : garage)); setMessage('Portal address set.'); }}
+                            />}
+                        </div>
+                    </section>
                     <section className="company-settings-card company-settings-logo">
                         <div className="company-settings-card-heading"><div><span>Garage branding</span><h2>Company logo</h2><p>Upload a PNG, JPEG, or WebP image smaller than 2 MB.</p></div></div>
                         <div className="company-settings-logo-row"><div className="company-settings-logo-preview">{logoPreview ? <img src={logoPreview} alt={`${company.display_name} logo`} /> : <span>Logo</span>}</div><label className="company-settings-upload">{logoLoading ? 'Uploading…' : 'Choose logo'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={logoLoading} onChange={uploadLogo} /></label><small>One logo for your whole company. It shows in every garage you own, including ones you add later.</small></div>

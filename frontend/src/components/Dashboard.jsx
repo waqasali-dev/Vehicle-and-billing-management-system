@@ -17,6 +17,7 @@ import { useCurrency } from '../context/CurrencyContext';
 import VehicleVisual from './VehicleVisual';
 import './css/Dashboard.css';
 import { API_BASE_URL } from '../config/api';
+import PortalSetupBanner from './PortalSetupBanner';
 // Local API URL fallback: 'http://localhost:5000/api'
 
 const getStatusBadge = (status) => {
@@ -285,6 +286,7 @@ export default function Dashboard() {
 
                 {/* Dashboard Content */}
                 <main className="dashboard-main">
+                    <PortalSetupBanner />
                     {/* Title Area */}
                     <section className="dashboard-title-bar">
                         <div>

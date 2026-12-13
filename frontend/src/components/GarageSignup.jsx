@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
 import './css/GarageSignup.css';
+import { PortalSlugField, suggestPortalSlug } from './PortalSlugField';
+import { portalHost, portalUrl } from '../config/portal';
 
 const initialForm = {
     owner_name: '', email: '', password: '', company_name: '', country_code: '',
     location_name: '', address: '', phone: '', timezone: 'Asia/Karachi',
-    currency_code: 'PKR', currency_symbol: 'Rs', tax_percentage: 5, terms_accepted: false,
+    currency_code: 'PKR', currency_symbol: 'Rs', tax_percentage: 5, terms_accepted: false, portal_slug: '',
 };
 
 function Field({ label, name, form, change, type = 'text', required = false, ...props }) {
@@ -22,10 +24,22 @@ export default function GarageSignup() {
     const [error, setError] = useState('');
     const [created, setCreated] = useState(null);
     const [loading, setLoading] = useState(false);
-    const change = (event) => setForm((previous) => ({ ...previous, [event.target.name]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
+    const [slugTouched, setSlugTouched] = useState(false);
+    const [slugStatus, setSlugStatus] = useState('idle');
+    const change = (event) => {
+        const { name, type, checked, value } = event.target;
+        setForm((previous) => {
+            const next = { ...previous, [name]: type === 'checkbox' ? checked : value };
+            // Until the owner edits it, the portal address follows the company name.
+            if (name === 'company_name' && !slugTouched) next.portal_slug = suggestPortalSlug(value);
+            return next;
+        });
+    };
 
     const submit = async (event) => {
-        event.preventDefault(); setError(''); setMessage(''); setLoading(true);
+        event.preventDefault(); setError(''); setMessage('');
+        if (slugStatus === 'unavailable') { setError('Choose a different portal address.'); return; }
+        setLoading(true);
         try {
             const response = await fetch(`${API_BASE_URL}/companies/signup`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
@@ -75,6 +89,9 @@ export default function GarageSignup() {
                                 <Field label="Email address" name="email" form={form} change={change} type="email" required autoComplete="email" placeholder="you@yourgarage.com" />
                                 <Field label="Password" name="password" form={form} change={change} type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters" />
                                 <Field label="Garage or company name" name="company_name" form={form} change={change} required autoComplete="organization" placeholder="e.g. Kashif's Workshop" />
+                                <div className="garage-signup-wide">
+                                    <PortalSlugField id="garage-portal_slug" value={form.portal_slug} onChange={(value) => { setSlugTouched(true); setForm((previous) => ({ ...previous, portal_slug: value })); }} onStatus={setSlugStatus} />
+                                </div>
                             </div>
                         </fieldset>
                         <fieldset>
@@ -107,9 +124,12 @@ export default function GarageSignup() {
                     <div className="garage-signup-success-details">
                         <span>Garage account <strong>#{created.company_id}</strong></span>
                         <span>Owner email <strong>{form.email}</strong></span>
+                        {created.portal_slug && <span>Your portal <strong>{portalHost(created.portal_slug)}</strong></span>}
                     </div>
-                    <Link className="garage-signup-submit garage-signup-signin" to="/login">Continue to sign in <span aria-hidden="true">→</span></Link>
-                    <button className="garage-signup-create-another" onClick={() => { setCreated(null); setMessage(''); setForm(initialForm); }}>Create another garage</button>
+                    {created.portal_slug
+                        ? <a className="garage-signup-submit garage-signup-signin" href={`${portalUrl(created.portal_slug)}/login`}>Go to your garage portal <span aria-hidden="true">→</span></a>
+                        : <Link className="garage-signup-submit garage-signup-signin" to="/login">Continue to sign in <span aria-hidden="true">→</span></Link>}
+                    <button className="garage-signup-create-another" onClick={() => { setCreated(null); setMessage(''); setForm(initialForm); setSlugTouched(false); }}>Create another garage</button>
                 </div>}
             </section>
         </div>

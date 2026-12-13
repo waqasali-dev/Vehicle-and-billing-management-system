@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config/api';
+import { PortalSlugField } from './PortalSlugField';
+import { portalHost, portalUrl } from '../config/portal';
 import './css/GarageOwnerDashboard.css';
 
 const blankGarage = {
@@ -25,6 +27,8 @@ export default function GarageOwnerDashboard() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
+    const [newSlug, setNewSlug] = useState('');
+    const [newSlugStatus, setNewSlugStatus] = useState('idle');
 
     const loadPortfolio = useCallback(async () => {
         setLoading(true);
@@ -56,6 +60,8 @@ export default function GarageOwnerDashboard() {
         event.preventDefault(); setError(''); setNotice(''); setSaving(true);
         const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
         payload.tax_percentage = Number(payload.tax_percentage);
+        payload.portal_slug = newSlug;
+        if (newSlugStatus === 'unavailable') { setSaving(false); setError('Choose a different portal address.'); return; }
         try {
             const response = await fetch(`${API_BASE_URL}/portfolio/garages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             const data = await response.json();
@@ -64,7 +70,8 @@ export default function GarageOwnerDashboard() {
             setSelectedId(String(data.garage.company_id));
             setShowCreate(false);
             setAdminTargetId(String(data.garage.company_id));
-            setNotice(`${data.garage.display_name} is ready. Set up its administrator in the garage card.`);
+            setNewSlug('');
+            setNotice(`${data.garage.display_name} is ready at ${portalHost(data.garage.portal_slug)}. Set up its administrator in the garage card.`);
         } catch (e) { setError(e.message); } finally { setSaving(false); }
     };
 
@@ -116,6 +123,7 @@ export default function GarageOwnerDashboard() {
                             <label>Tax rate (%)<input name="tax_percentage" type="number" min="0" max="100" step="0.01" defaultValue="5" /></label>
                             <label>Currency code<input name="currency_code" defaultValue="PKR" /></label>
                             <label>Currency symbol<input name="currency_symbol" defaultValue="Rs" /></label>
+                            <div className="wide"><PortalSlugField id="new-garage-portal" value={newSlug} onChange={setNewSlug} onStatus={setNewSlugStatus} /></div>
                         </div></fieldset>
                         <div className="garage-owner-form-actions"><button type="button" className="garage-owner-secondary" onClick={() => setShowCreate(false)}>Cancel</button><button className="garage-owner-primary" disabled={saving}>{saving ? 'Creating…' : 'Create garage'}</button></div>
                     </form>
@@ -133,6 +141,9 @@ export default function GarageOwnerDashboard() {
                     {garages.map((garage) => <article key={garage.company_id} className={`garage-owner-garage-card ${String(selectedId) === String(garage.company_id) ? 'selected' : ''}`}>
                         <div className="garage-owner-card-top"><span className="garage-owner-garage-icon"><span className="material-symbols-outlined">garage</span></span><span className={`garage-owner-status ${garage.status}`}>{garage.status}</span></div>
                         <h3>{garage.display_name}</h3><p>Garage ID <b>#{garage.company_id}</b> · {garage.location_name || 'No workshop location'}</p>
+                        <p className="garage-owner-portal">{garage.portal_slug
+                            ? <a href={portalUrl(garage.portal_slug)} target="_blank" rel="noreferrer"><span className="material-symbols-outlined" aria-hidden="true">language</span>{portalHost(garage.portal_slug)}</a>
+                            : <span className="admin-missing">No portal address yet. Set one in Company profile.</span>}</p>
                         <div className="garage-owner-card-admin">{garage.admin_email ? <>Admin <strong>{garage.admin_email}</strong></> : <span className="admin-missing">Admin not set up</span>}</div>
                         <div className="garage-owner-card-actions">
                             <button type="button" className="garage-owner-card-open" onClick={() => { setSelectedId(String(garage.company_id)); setError(''); }}>View garage details <b aria-hidden="true">→</b></button>

@@ -9,6 +9,7 @@ import { authenticateToken, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { saveLogoForPortfolio, inheritPortfolioLogo } from "../utils/portfolioLogo.js";
 import { deleteCachePattern } from "../redis.js";
+import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,7 +19,7 @@ router.use(authenticateToken, requireSuperAdmin);
 
 const getOwnedCompany = async (ownerUserId, companyId) => {
     const result = await pool.query(
-        `SELECT c.company_id,c.display_name,c.legal_name,c.country_code,c.status,c.plan_code,c.created_at,
+        `SELECT c.company_id,c.display_name,c.legal_name,c.country_code,c.status,c.plan_code,c.created_at,c.portal_slug,
                 l.location_id,l.location_name,l.address,l.phone,l.timezone,
                 admin.user_id AS admin_user_id,admin.email AS admin_email
          FROM companies c
@@ -121,14 +122,16 @@ router.post("/garages", async (req, res) => {
     if (name.length < 2 || name.length > 180) return res.status(400).json({ error: "Garage name must contain 2 to 180 characters." });
     if (locationName.length < 2 || locationName.length > 180) return res.status(400).json({ error: "Workshop name must contain 2 to 180 characters." });
     if (!Number.isFinite(tax) || tax < 0 || tax > 100) return res.status(400).json({ error: "Tax rate must be between 0 and 100." });
+    const portal = await checkPortalSlug(req.body?.portal_slug);
+    if (portal.error) return res.status(portal.status).json({ error: portal.error, field: "portal_slug" });
 
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
         const company = await client.query(
-            `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at)
-             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP) RETURNING company_id`,
-            [name,`${slugify(name)}-${crypto.randomBytes(3).toString("hex")}`,req.body?.country_code ? String(req.body.country_code).slice(0,2).toUpperCase() : null,req.user.user_id]
+            `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at,portal_slug,portal_slug_set_at)
+             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP,$5,CURRENT_TIMESTAMP) RETURNING company_id`,
+            [name,`${slugify(name)}-${crypto.randomBytes(3).toString("hex")}`,req.body?.country_code ? String(req.body.country_code).slice(0,2).toUpperCase() : null,req.user.user_id,portal.slug]
         );
         const companyId = company.rows[0].company_id;
         const location = await client.query(
@@ -151,9 +154,11 @@ router.post("/garages", async (req, res) => {
         await client.query("INSERT INTO referral_programs(company_id) VALUES($1) ON CONFLICT(company_id) DO NOTHING", [companyId]);
         await client.query("COMMIT");
         await inheritPortfolioLogo(req.user.user_id, companyId).catch((error) => console.error("Logo inherit failed:", error.message));
-        return res.status(201).json({ success: true, garage: { company_id: companyId, display_name: name, location_id: locationId, admin_email: null } });
+        return res.status(201).json({ success: true, garage: { company_id: companyId, display_name: name, portal_slug: portal.slug, location_id: locationId, admin_email: null } });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
+        const slugError = portalSlugDbError(error);
+        if (slugError) return res.status(slugError.status).json({ error: slugError.error, field: "portal_slug" });
         console.error("Garage creation failed:", error.message);
         return res.status(error.status || 500).json({ error: error.status ? error.message : "Garage could not be created." });
     } finally {
@@ -187,7 +192,7 @@ router.post("/garages/:companyId/admin", async (req, res) => {
 const getOwnedCompanyProfile = async (ownerUserId, companyId) => {
     const result = await pool.query(
         `SELECT company_id,display_name,legal_name,country_code,support_email,support_phone,website,
-                tax_identifier,brand_color,logo_path,status,plan_code,created_at
+                tax_identifier,brand_color,logo_path,status,plan_code,created_at,portal_slug
          FROM companies WHERE company_id=$1 AND owner_user_id=$2`,
         [companyId, ownerUserId]
     );
@@ -262,6 +267,30 @@ router.post("/garages/:companyId/locations", async (req, res) => {
     } catch (error) {
         console.error("Garage location creation failed:", error.message);
         return res.status(500).json({ error: "Workshop location could not be added." });
+    }
+});
+
+router.put("/garages/:companyId/portal-slug", async (req, res) => {
+    const companyId = Number(req.params.companyId);
+    if (!Number.isSafeInteger(companyId) || companyId < 1) return res.status(400).json({ error: "A valid garage ID is required." });
+    try {
+        const company = await getOwnedCompanyProfile(req.user.user_id, companyId);
+        if (!company) return res.status(404).json({ error: "This garage is not part of your portfolio." });
+        if (company.portal_slug) return res.status(409).json({ error: "This garage's portal address is already set and cannot be changed." });
+        const portal = await checkPortalSlug(req.body?.portal_slug);
+        if (portal.error) return res.status(portal.status).json({ error: portal.error });
+        const result = await pool.query(
+            "UPDATE companies SET portal_slug=$1,updated_at=CURRENT_TIMESTAMP WHERE company_id=$2 AND owner_user_id=$3 AND portal_slug IS NULL RETURNING portal_slug",
+            [portal.slug, companyId, req.user.user_id]
+        );
+        if (!result.rowCount) return res.status(409).json({ error: "This garage's portal address is already set and cannot be changed." });
+        forgetPortalSlug(portal.slug);
+        return res.json({ success: true, portal_slug: result.rows[0].portal_slug });
+    } catch (error) {
+        const slugError = portalSlugDbError(error);
+        if (slugError) return res.status(slugError.status).json({ error: slugError.error });
+        console.error("Portal address update failed:", error.message);
+        return res.status(500).json({ error: "The portal address could not be saved." });
     }
 });
 

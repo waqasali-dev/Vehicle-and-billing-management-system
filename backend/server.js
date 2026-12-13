@@ -16,6 +16,7 @@ import { authenticateToken, requireRole } from "./middleware/auth.js";
 
 // Modular Express Routers
 import authRoutes from "./routes/auth.routes.js";
+import publicRoutes from "./routes/public.routes.js";
 import inventoryRoutes from "./routes/inventory.routes.js";
 import workOrdersRoutes, { handleIntake, handleGetWorkOrdersList, handleGetSingleWorkOrder } from "./routes/workOrders.routes.js";
 import staffRoutes from "./routes/staff.routes.js";
@@ -62,11 +63,19 @@ const allowedOrigins = new Set([
     "http://127.0.0.1:5000",
 ]);
 
+// Company portals live on subdomains: kashi.localhost:3000 in development,
+// https://kashi.<PORTAL_ROOT_DOMAIN> in production.
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const portalOriginPatterns = [/^http:\/\/[a-z0-9-]+\.localhost:3000$/];
+if (process.env.PORTAL_ROOT_DOMAIN) {
+    portalOriginPatterns.push(new RegExp(`^https:\\/\\/([a-z0-9-]+\\.)?${escapeRegex(process.env.PORTAL_ROOT_DOMAIN.trim().toLowerCase())}$`));
+}
+
 const isOriginAllowed = (origin) => {
     if (!origin) return true;
-    const clean = normalizeOrigin(origin);
+    const clean = normalizeOrigin(origin).toLowerCase();
     if (allowedOrigins.has(clean)) return true;
-    return false;
+    return portalOriginPatterns.some((pattern) => pattern.test(clean));
 };
 
 app.use(
@@ -86,6 +95,7 @@ app.use(
             "X-Idempotency-Key",
         "X-Company-ID",
         "X-Location-ID",
+        "X-Portal-Slug",
         ],
     })
 );
@@ -175,12 +185,13 @@ app.get("/api/health", async (req, res) => {
 // 2. MODULAR ROUTE MOUNTING
 // ==========================================
 app.use("/api/auth", authRoutes);
+app.use("/api/public", publicRoutes);
 app.use("/api/platform", platformRoutes);
 
 // A platform pause blocks garage work while leaving login, health, and the
 // platform recovery controls reachable.
 app.use("/api", async (req, res, next) => {
-    if (req.path === "/health" || req.path.startsWith("/auth/") || req.path.startsWith("/platform/")) return next();
+    if (req.path === "/health" || req.path.startsWith("/auth/") || req.path.startsWith("/platform/") || req.path.startsWith("/public/")) return next();
     try {
         const state = await pool.query("SELECT is_enabled, maintenance_message FROM platform_state WHERE singleton_id=1");
         if (state.rows[0] && !state.rows[0].is_enabled) {
@@ -256,6 +267,7 @@ async function runStartupMigrations() {
                 ["tenant_platform_v2", "tenant_platform_v2.sql"],
                 ["tenant_platform_v3", "tenant_platform_v3.sql"],
                 ["tenant_platform_v4", "tenant_platform_v4.sql"],
+                ["tenant_platform_v5", "tenant_platform_v5.sql"],
             ]) {
                 const existingMigration = await pool.query("SELECT 1 FROM schema_migrations WHERE migration_key=$1", [migrationKey]);
                 if (existingMigration.rowCount) continue;

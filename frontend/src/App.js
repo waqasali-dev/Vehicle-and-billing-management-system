@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { isPortal, mainSiteUrl } from './config/portal';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { CurrencyProvider, useCurrency } from './context/CurrencyContext';
@@ -58,6 +59,11 @@ export function RouteLoadingFallback() {
 }
 
 // Smart Root Redirect based on user role
+function MainSiteRedirect({ path }) {
+    React.useEffect(() => { window.location.replace(mainSiteUrl(path)); }, [path]);
+    return null;
+}
+
 function RootRedirect() {
     const { isAuthenticated, role, loading } = useAuth();
     if (loading) {
@@ -107,7 +113,7 @@ function App() {
                             <Routes>
                     {/* Public Login Route */}
                     <Route path="/login" element={<StaffLogin />} />
-                    <Route path="/signup" element={<GarageSignup />} />
+                    <Route path="/signup" element={isPortal ? <MainSiteRedirect path="/signup" /> : <GarageSignup />} />
 
                     {/* Smart Root Index */}
                     <Route path="/" element={<RootRedirect />} />

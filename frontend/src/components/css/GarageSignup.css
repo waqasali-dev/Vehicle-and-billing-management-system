@@ -113,3 +113,6 @@
   .garage-signup-fields, .garage-signup-fields-three, .garage-signup-success-details { grid-template-columns: 1fr; }
   .garage-signup-footer { flex-direction: column; }
 }
+
+/* Portal address spans the full row */
+.garage-signup-wide { grid-column: 1 / -1; }

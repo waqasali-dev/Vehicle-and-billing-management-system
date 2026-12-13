@@ -6,6 +6,7 @@ import { generateToken, authenticateToken } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
 import { setAuthCookie, clearAuthCookie } from "../middleware/cookies.js";
 import { runWithTenant } from "../tenantContext.js";
+import { findCompanyByPortalSlug } from "../utils/portalSlug.js";
 
 const router = express.Router();
 
@@ -16,6 +17,11 @@ const DUMMY_HASH = "$2b$10$7KROr2LHLE61caOlvY95Rezv3bg9Yaik/g/oDLCeb/uF25fvNvR6W
 router.post("/login", authLimiter, async (req, res) => {
     try {
         const { email, password } = req.body;
+        const portalSlug = req.body?.portal_slug || req.headers["x-portal-slug"] || null;
+        const portalCompany = portalSlug ? await findCompanyByPortalSlug(portalSlug) : null;
+        if (portalSlug && !portalCompany) {
+            return res.status(404).json({ error: "There is no garage at this address.", code: "PORTAL_NOT_FOUND" });
+        }
         if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
             return res.status(400).json({ error: "Valid email and password strings are required." });
         }
@@ -52,7 +58,15 @@ router.post("/login", authLimiter, async (req, res) => {
         );
         const platformAdmin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1 AND is_active=TRUE", [user.user_id]);
         if (!memberships.rowCount && !platformAdmin.rowCount) return res.status(403).json({ error: "This account is not attached to an active garage.", code: "COMPANY_MEMBERSHIP_REQUIRED" });
-        const activeMembership = memberships.rows[0] || null;
+        let activeMembership = memberships.rows[0] || null;
+        if (portalCompany) {
+            const portalMembership = memberships.rows.find((m) => String(m.company_id) === String(portalCompany.company_id));
+            const ownsPortal = String(portalCompany.owner_user_id || "") === String(user.user_id);
+            if (!portalMembership && !ownsPortal) {
+                return res.status(403).json({ error: `This account does not have access to ${portalCompany.display_name}.`, code: "PORTAL_ACCESS_DENIED" });
+            }
+            if (portalMembership) activeMembership = portalMembership;
+        }
         let effectiveLocationId = activeMembership?.location_id || null;
         if (activeMembership && !effectiveLocationId) {
             const locationRes = await pool.query("SELECT location_id FROM workshop_locations WHERE company_id=$1 AND status='active' ORDER BY location_id LIMIT 1", [activeMembership.company_id]);

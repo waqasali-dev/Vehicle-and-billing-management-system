@@ -155,3 +155,10 @@
   .garage-owner-form-grid .wide { grid-column: auto; }
   .garage-owner-admin-row { flex-direction: column; align-items: flex-start; }
 }
+
+/* Portal address on each garage card */
+.garage-owner-garage-card .garage-owner-portal { margin: 6px 0 0; font-size: 13px; }
+.garage-owner-portal a { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); text-decoration: none; }
+.garage-owner-portal a:hover { text-decoration: underline; }
+.garage-owner-portal .material-symbols-outlined { font-size: 16px; }
+.garage-owner-form-grid > .wide { grid-column: 1 / -1; }

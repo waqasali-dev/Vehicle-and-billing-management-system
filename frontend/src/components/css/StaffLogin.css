@@ -156,3 +156,31 @@
 @media (prefers-reduced-motion: reduce) {
   .lb-bar i, .login-spin, .login-card { animation: none; }
 }
+
+/* ==========================================================================
+   COMPANY PORTAL (kashi.localhost:3000): the garage's own identity replaces
+   the platform story.
+   ========================================================================== */
+.portal-story { justify-content: space-between; }
+.portal-identity { max-width: 560px; margin-top: clamp(24px, 12vh, 140px); }
+.portal-logo { display: grid; place-items: center; width: 88px; height: 88px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .16); border-radius: var(--r-lg); background: #fff; }
+.portal-logo img { width: 100%; height: 100%; object-fit: contain; }
+.portal-logo .material-symbols-outlined { font-size: 40px; color: var(--accent); }
+.portal-identity h1 { margin: 24px 0 8px; font-family: var(--font-display); font-size: clamp(36px, 4.4vw, 58px); font-weight: 800; font-stretch: 112%; letter-spacing: -.03em; line-height: 1; text-wrap: balance; color: #fff; }
+.portal-name-skeleton { width: min(420px, 80%); border-radius: var(--r-sm); background: rgba(255, 255, 255, .08); animation: portalPulse 1.2s ease-in-out infinite; }
+@keyframes portalPulse { 50% { opacity: .5; } }
+.portal-host { display: inline-block; padding: 3px 8px; border: 1px solid rgba(255, 255, 255, .16); border-radius: var(--r-xs); font-family: var(--font-mono); font-size: 12px; color: #FDBA8C; }
+.portal-identity p { max-width: 440px; margin: 18px 0 0; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, .68); }
+.portal-identity .portal-suspended { padding: 10px 12px; border-left: 3px solid var(--warning); border-radius: var(--r-sm); background: rgba(245, 158, 11, .12); font-size: 14px; color: #FCD34D; }
+.portal-roles { display: grid; gap: 1px; max-width: 540px; margin: 40px 0 0; padding: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); border-radius: var(--r-lg); background: rgba(255, 255, 255, .12); list-style: none; }
+.portal-roles li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--graphite); }
+.portal-roles .material-symbols-outlined { font-size: 22px; color: #FDBA8C; }
+.portal-roles strong { display: block; font-size: 14px; color: #fff; }
+.portal-roles small { font-size: 13px; color: rgba(255, 255, 255, .58); }
+
+.portal-missing { display: grid; place-items: center; padding: 24px; background: var(--bg-page); }
+.portal-missing-card { max-width: 460px; padding: 40px 32px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-surface); text-align: center; }
+.portal-missing-icon { margin: 0 auto 12px; font-size: 40px; color: var(--accent); }
+.portal-missing-link { margin-top: 24px; text-decoration: none; justify-content: center; }
+.login-footer a { color: var(--accent); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .portal-name-skeleton { animation: none; } }

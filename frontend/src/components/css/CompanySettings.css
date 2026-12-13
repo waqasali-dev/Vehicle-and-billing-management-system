@@ -110,3 +110,7 @@
   .company-settings-logo-row small { grid-column: 1 / -1; }
   .company-settings-actions { flex-direction: column; align-items: stretch; }
 }
+
+/* Portal (sign-in address) card */
+.company-settings-portal-body { padding: 18px 20px 20px; }
+.company-settings-portal-body .pslug-panel { max-width: 620px; }

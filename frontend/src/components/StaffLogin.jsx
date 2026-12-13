@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './css/StaffLogin.css';
 import { API_BASE_URL } from '../config/api';
+import { PORTAL_SLUG, mainSiteUrl, portalHost } from '../config/portal';
 
 const DEMO_ACCOUNTS = [
     {
@@ -40,7 +41,7 @@ const DEMO_ACCOUNTS = [
     },
 ];
 
-const showDemoLogins = process.env.REACT_APP_SHOW_DEMO_LOGINS !== 'false';
+const showDemoLogins = process.env.REACT_APP_SHOW_DEMO_LOGINS !== 'false' && !PORTAL_SLUG;
 
 export default function StaffLogin() {
     const navigate = useNavigate();
@@ -52,6 +53,35 @@ export default function StaffLogin() {
     const [isLoading, setIsLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
+    // On a company portal: { status: 'loading' | 'ready' | 'missing' | 'error', data, logoUrl }
+    const [portal, setPortal] = useState(PORTAL_SLUG ? { status: 'loading' } : null);
+
+    useEffect(() => {
+        if (!PORTAL_SLUG) return undefined;
+        let cancelled = false;
+        let objectUrl = '';
+        (async () => {
+            try {
+                const res = await fetch(`${API_BASE_URL}/public/portals/${PORTAL_SLUG}`);
+                if (res.status === 404) { if (!cancelled) setPortal({ status: 'missing' }); return; }
+                const json = await res.json();
+                if (!res.ok || !json?.portal) throw new Error(json?.error || 'Portal unavailable');
+                let logoUrl = '';
+                if (json.portal.has_logo) {
+                    const logoRes = await fetch(`${API_BASE_URL}/public/portals/${PORTAL_SLUG}/logo`);
+                    if (logoRes.ok) { objectUrl = URL.createObjectURL(await logoRes.blob()); logoUrl = objectUrl; }
+                }
+                if (!cancelled) {
+                    setPortal({ status: 'ready', data: json.portal, logoUrl });
+                    document.title = `${json.portal.display_name} · Sign in`;
+                }
+            } catch (_) {
+                if (!cancelled) setPortal({ status: 'error' });
+            }
+        })();
+        const previousTitle = document.title;
+        return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); document.title = previousTitle; };
+    }, []);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -73,6 +103,7 @@ export default function StaffLogin() {
                 body: JSON.stringify({
                     email: emailToUse.trim(),
                     password: passwordToUse,
+                    ...(PORTAL_SLUG ? { portal_slug: PORTAL_SLUG } : {}),
                 }),
             });
 
@@ -136,9 +167,44 @@ export default function StaffLogin() {
         }
     };
 
+    if (portal && (portal.status === 'missing' || portal.status === 'error')) {
+        return (
+            <div className="login-wrapper portal-missing">
+                <main className="login-card portal-missing-card">
+                    <span className="material-symbols-outlined portal-missing-icon">{portal.status === 'missing' ? 'travel_explore' : 'cloud_off'}</span>
+                    <span className="login-card-eyebrow">{portalHost(PORTAL_SLUG)}</span>
+                    <h2 className="brand-title">{portal.status === 'missing' ? 'There is no garage at this address' : 'This garage could not be loaded'}</h2>
+                    <p className="brand-subtitle">{portal.status === 'missing' ? 'Check the address with your garage, or go to the main site.' : 'Please refresh the page in a moment.'}</p>
+                    <a className="submit-btn portal-missing-link" href={mainSiteUrl('/')}>Go to the main site</a>
+                </main>
+            </div>
+        );
+    }
+
+    const portalReady = portal?.status === 'ready';
+    const portalName = portalReady ? portal.data.display_name : '';
+
     return (
-        <div className="login-wrapper">
+        <div className={`login-wrapper${PORTAL_SLUG ? ' is-portal' : ''}`}>
             <div className="login-shell">
+                {PORTAL_SLUG ? (
+                <section className="login-story portal-story" aria-label={portalName || 'Garage portal'}>
+                    <div className="portal-identity" data-enter>
+                        <div className="portal-logo">
+                            {portal?.logoUrl ? <img src={portal.logoUrl} alt={`${portalName} logo`} /> : <span className="material-symbols-outlined">car_repair</span>}
+                        </div>
+                        {portalReady ? <h1>{portalName}</h1> : <h1 className="portal-name-skeleton" aria-label="Loading garage">&nbsp;</h1>}
+                        <span className="portal-host">{portalHost(PORTAL_SLUG)}</span>
+                        <p>Staff, administrators and customers of {portalName || 'this garage'} sign in here.</p>
+                        {portalReady && portal.data.is_suspended && <p className="portal-suspended">This garage account is paused. Only its owner can sign in.</p>}
+                    </div>
+                    <ul className="portal-roles">
+                        <li><span className="material-symbols-outlined">admin_panel_settings</span><div><strong>Administrators</strong><small>Jobs, stock, invoices and the team</small></div></li>
+                        <li><span className="material-symbols-outlined">construction</span><div><strong>Technicians</strong><small>Your job cards and bay schedule</small></div></li>
+                        <li><span className="material-symbols-outlined">directions_car</span><div><strong>Customers</strong><small>Your cars, bookings and service history</small></div></li>
+                    </ul>
+                </section>
+                ) : (
                 <section className="login-story" aria-label="Precision Garage platform">
                     <div className="login-story-brand"><div className="brand-icon"><span className="material-symbols-outlined">car_repair</span></div><span>Precision Garage</span></div>
                     <div className="login-story-copy" data-enter><span className="login-eyebrow">Garage operations platform</span><h1>Your whole workshop, working as one.</h1><p>Keep service work, parts, people and customer updates moving together from one clear workspace.</p></div>
@@ -154,13 +220,14 @@ export default function StaffLogin() {
                         <article><span className="material-symbols-outlined">groups</span><div><strong>One team, one view</strong><small>Admins, staff and owners each get the right workspace.</small></div></article>
                     </div>
                 </section>
+                )}
 
                 {/* Main Login Card */}
                 <main className="login-card">
                 <header className="login-header">
                     <span className="login-card-eyebrow">Sign in</span>
                     <h2 className="brand-title">Welcome back</h2>
-                    <p className="brand-subtitle">Sign in to continue to your garage portal.</p>
+                    <p className="brand-subtitle">{PORTAL_SLUG ? `Sign in to ${portalName || 'your garage'}.` : 'Sign in to continue to your garage portal.'}</p>
                 </header>
 
                 {/* Error Notice */}
@@ -212,18 +279,18 @@ export default function StaffLogin() {
                     </div>
 
                     {/* Submit Action */}
-                    <button type="submit" className="submit-btn" disabled={isLoading}>
+                    <button type="submit" className="submit-btn" disabled={isLoading || portal?.status === 'loading'}>
                         <span className={`material-symbols-outlined icon-sm ${isLoading ? 'login-spin' : ''}`}>
                             {isLoading ? 'sync' : 'login'}
                         </span>
                         <span>{isLoading ? 'Signing you in…' : 'Sign in'}</span>
                     </button>
                 </form>
-                <div className="login-signup"><span>Own a garage?</span><Link to="/signup">Create your garage account <span aria-hidden="true">→</span></Link></div>
+                {!PORTAL_SLUG && <div className="login-signup"><span>Own a garage?</span><Link to="/signup">Create your garage account <span aria-hidden="true">→</span></Link></div>}
 
                 {/* Technical Footer */}
                 <footer className="login-footer">
-                    <p>One sign-in opens the right workspace for your role.</p>
+                    <p>{PORTAL_SLUG ? <>Not your garage? <a href={mainSiteUrl('/')}>Go to the main site</a></> : 'One sign-in opens the right workspace for your role.'}</p>
                 </footer>
             </main>
             </div>

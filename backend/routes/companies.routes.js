@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pool from "../db.js";
 import { saveLogoForPortfolio } from "../utils/portfolioLogo.js";
+import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
 import { authenticateToken, requireRole, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { deleteCachePattern } from "../redis.js";
@@ -25,6 +26,8 @@ router.post("/signup", async (req, res) => {
     if (terms_accepted !== true) return res.status(400).json({ error: "Accept the service terms to create a garage account." });
     const tax = Number(tax_percentage ?? 5);
     if (!Number.isFinite(tax) || tax < 0 || tax > 100) return res.status(400).json({ error: "Tax rate must be between 0 and 100." });
+    const portal = await checkPortalSlug(req.body?.portal_slug);
+    if (portal.error) return res.status(portal.status).json({ error: portal.error, field: "portal_slug" });
 
     const cleanEmail = email.trim().toLowerCase();
     const client = await pool.connect();
@@ -44,9 +47,9 @@ router.post("/signup", async (req, res) => {
         const owner = userRes.rows[0];
         const companySlug = `${slugify(company_name)}-${crypto.randomBytes(3).toString("hex")}`;
         const companyRes = await client.query(
-            `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at)
-             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP) RETURNING company_id`,
-            [company_name.trim(), companySlug, country_code ? String(country_code).slice(0, 2).toUpperCase() : null, owner.user_id]
+            `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at,portal_slug,portal_slug_set_at)
+             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP,$5,CURRENT_TIMESTAMP) RETURNING company_id`,
+            [company_name.trim(), companySlug, country_code ? String(country_code).slice(0, 2).toUpperCase() : null, owner.user_id, portal.slug]
         );
         const companyId = companyRes.rows[0].company_id;
         const locationRes = await client.query(
@@ -77,9 +80,12 @@ router.post("/signup", async (req, res) => {
             message: "Garage account created successfully.",
             company_id: companyId,
             location_id: locationId,
+            portal_slug: portal.slug,
         });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
+        const slugError = portalSlugDbError(error);
+        if (slugError) return res.status(slugError.status).json({ error: slugError.error, field: "portal_slug" });
         console.error("Company signup failed:", error.message);
         return res.status(500).json({ error: "Garage account could not be created." });
     } finally {
@@ -132,11 +138,45 @@ router.get("/logo", authenticateToken, async (req, res) => {
     }
 });
 
+router.get("/portal", authenticateToken, async (req, res) => {
+    try {
+        const result = await pool.query("SELECT display_name,portal_slug FROM companies WHERE company_id=$1", [req.user.company_id]);
+        if (!result.rowCount) return res.status(404).json({ error: "Garage account not found." });
+        const role = req.user.membership_role;
+        return res.json({ success: true, portal: { ...result.rows[0], can_set: !result.rows[0].portal_slug && (role === "owner" || role === "company_admin" || req.user.is_super_admin) } });
+    } catch (error) {
+        console.error("Portal read failed:", error.message);
+        return res.status(500).json({ error: "The portal address could not be loaded." });
+    }
+});
+
+router.put("/portal", authenticateToken, async (req, res) => {
+    const role = req.user.membership_role;
+    if (!(role === "owner" || role === "company_admin")) return res.status(403).json({ error: "Only the garage owner or an administrator can set the portal address." });
+    try {
+        const portal = await checkPortalSlug(req.body?.portal_slug);
+        if (portal.error) return res.status(portal.status).json({ error: portal.error });
+        const result = await pool.query(
+            "UPDATE companies SET portal_slug=$1,updated_at=CURRENT_TIMESTAMP WHERE company_id=$2 AND portal_slug IS NULL RETURNING portal_slug",
+            [portal.slug, req.user.company_id]
+        );
+        if (!result.rowCount) return res.status(409).json({ error: "This garage's portal address is already set and cannot be changed." });
+        forgetPortalSlug(portal.slug);
+        await pool.query("INSERT INTO audit_logs(event_type,description,payload_json) VALUES('COMPANY_PORTAL_SET','Garage portal address was set',$1::jsonb)", [JSON.stringify({ company_id: req.user.company_id, portal_slug: portal.slug })]).catch(() => {});
+        return res.json({ success: true, portal_slug: result.rows[0].portal_slug });
+    } catch (error) {
+        const slugError = portalSlugDbError(error);
+        if (slugError) return res.status(slugError.status).json({ error: slugError.error });
+        console.error("Portal address update failed:", error.message);
+        return res.status(500).json({ error: "The portal address could not be saved." });
+    }
+});
+
 router.get("/me", authenticateToken, requireSuperAdmin, async (req, res) => {
     try {
         const companyId = req.user.company_id;
         const [company, locations] = await Promise.all([
-            pool.query(`SELECT company_id,legal_name,display_name,slug,country_code,status,plan_code,trial_ends_at,logo_path,brand_color,support_email,support_phone,website,tax_identifier,created_at FROM companies WHERE company_id=$1 AND owner_user_id=$2`, [companyId, req.user.user_id]),
+            pool.query(`SELECT company_id,legal_name,display_name,slug,portal_slug,country_code,status,plan_code,trial_ends_at,logo_path,brand_color,support_email,support_phone,website,tax_identifier,created_at FROM companies WHERE company_id=$1 AND owner_user_id=$2`, [companyId, req.user.user_id]),
             pool.query(`SELECT location_id,location_name,slug,address,phone,timezone,booking_email,status,created_at FROM workshop_locations WHERE company_id=$1 ORDER BY location_id`, [companyId]),
         ]);
         if (!company.rowCount) return res.status(404).json({ error: "Garage account not found." });

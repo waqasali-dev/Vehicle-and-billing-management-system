@@ -6,6 +6,7 @@ import pool from "../db.js";
 import { getCache, setCache } from "../redis.js";
 import { extractToken } from "./cookies.js";
 import { runWithTenant } from "../tenantContext.js";
+import { findCompanyByPortalSlug } from "../utils/portalSlug.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, "../.env") });
@@ -113,7 +114,22 @@ export const authenticateToken = async (req, res, next) => {
                 pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1 AND is_active=TRUE", [decoded.user_id]),
             ]);
             const memberships = membershipRes.rows;
-            const requestedCompanyId = req.headers["x-company-id"];
+            let requestedCompanyId = req.headers["x-company-id"];
+            const portalSlug = req.headers["x-portal-slug"];
+            if (portalSlug) {
+                // On a company portal the session can only act inside that company,
+                // whatever company the browser asks for.
+                const portalCompany = await findCompanyByPortalSlug(portalSlug);
+                if (!portalCompany) {
+                    return res.status(404).json({ error: "There is no garage at this address.", code: "PORTAL_NOT_FOUND" });
+                }
+                const isMember = memberships.some((item) => String(item.company_id) === String(portalCompany.company_id));
+                const ownsPortal = String(portalCompany.owner_user_id || "") === String(decoded.user_id);
+                if (!isMember && !ownsPortal && platformRes.rowCount === 0) {
+                    return res.status(403).json({ error: `This account does not have access to ${portalCompany.display_name}.`, code: "PORTAL_ACCESS_DENIED" });
+                }
+                if (isMember) requestedCompanyId = String(portalCompany.company_id);
+            }
             let membership = requestedCompanyId
                 ? memberships.find((item) => String(item.company_id) === String(requestedCompanyId))
                 : memberships.find((item) => item.is_default) || memberships[0];
