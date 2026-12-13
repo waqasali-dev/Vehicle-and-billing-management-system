@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import pool from "../db.js";
 import { getCache, setCache, deleteCache, deleteCachePattern } from "../redis.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
+import { normalizePhone, normalizeEmail, companyCountry } from "../utils/loginIdentity.js";
 
 const router = express.Router();
 
@@ -20,6 +21,7 @@ router.get("/", authenticateToken, requireRole(["admin"]), async (req, res) => {
             SELECT 
                 u.user_id,
                 u.email,
+                u.phone,
                 CASE WHEN m.role='company_admin' THEN 'admin' ELSE m.role END AS role,
                 m.staff_id,
                 m.owner_id,
@@ -119,27 +121,59 @@ export const handleCreateUser = async (req, res) => {
             });
         }
 
-        let targetEmail = (email || "").trim().toLowerCase();
+        // Logins are identified by phone number. Email is optional.
+        if (email !== undefined && email !== null && typeof email !== "string") {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ error: "Email must be text." });
+        }
+        let targetEmail = null;
+        if (typeof email === "string" && email.trim()) {
+            targetEmail = normalizeEmail(email);
+            if (!targetEmail) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({ error: "That email address does not look right.", field: "email" });
+            }
+        }
+        if (typeof password !== "string" || password.length < 6 || password.length > 72) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ error: "The password must be 6 to 72 characters." , field: "password" });
+        }
+        const country = await companyCountry(req.user.company_id, client);
+        const rawPhone = role === "staff" ? staff_phone : owner_phone;
+        let loginPhone = null;
+        if (rawPhone !== undefined && rawPhone !== null && rawPhone !== "") {
+            if (typeof rawPhone !== "string") {
+                await client.query("ROLLBACK");
+                return res.status(400).json({ error: "Phone number must be text." , field: "phone" });
+            }
+            loginPhone = normalizePhone(rawPhone, country);
+            if (!loginPhone) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({ error: "That phone number does not look right. Check the digits, or add the country code (e.g. +92).", field: "phone" });
+            }
+        }
         let targetStaffId = null;
         let targetOwnerId = null;
 
         if (role === "staff") {
-            if (!staff_name || !staff_role || !targetEmail) {
+            if (!staff_name || !staff_role || !loginPhone) {
                 await client.query("ROLLBACK");
                 return res.status(400).json({
-                    error: "Full Name, Role, and Email are required to create staff member.",
+                    error: "Full name, job role and phone number are required to add a staff member.",
                 });
             }
 
-            const checkStaff = await client.query(
-                "SELECT staff_id FROM staff_data WHERE LOWER(email) = LOWER($1);",
-                [targetEmail]
-            );
-            if (checkStaff.rows.length > 0) {
-                await client.query("ROLLBACK");
-                return res.status(409).json({
-                    error: `A staff member with email '${targetEmail}' already exists in staff_data.`,
-                });
+            if (targetEmail) {
+                const checkStaff = await client.query(
+                    "SELECT staff_id FROM staff_data WHERE LOWER(email) = LOWER($1);",
+                    [targetEmail]
+                );
+                if (checkStaff.rows.length > 0) {
+                    await client.query("ROLLBACK");
+                    return res.status(409).json({
+                        error: `A staff member in this garage already uses the email ${targetEmail}.`,
+                    });
+                }
             }
 
             const insertStaffQuery = `
@@ -159,7 +193,7 @@ export const handleCreateUser = async (req, res) => {
                 staff_name.trim(),
                 staff_role.trim(),
                 targetEmail,
-                staff_phone ? staff_phone.trim() : null,
+                loginPhone,
                 staff_address ? staff_address.trim() : null,
                 staff_hourly_rate ? parseFloat(staff_hourly_rate) : 0.0,
                 Boolean(is_active),
@@ -204,7 +238,7 @@ export const handleCreateUser = async (req, res) => {
                          WHERE owner_id = $7;`,
                         [
                             owner_name ? owner_name.trim() : null,
-                            owner_phone ? owner_phone.trim() : null,
+                            owner_phone ? loginPhone : null,
                             targetEmail || null,
                             owner_address ? owner_address.trim() : null,
                             owner_is_vip !== undefined ? Boolean(owner_is_vip) : null,
@@ -215,14 +249,18 @@ export const handleCreateUser = async (req, res) => {
                 }
 
                 targetOwnerId = existing_owner_id;
-                if (!targetEmail && checkExisting.rows[0].email_address) {
-                    targetEmail = checkExisting.rows[0].email_address.trim().toLowerCase();
+                if (!loginPhone) {
+                    loginPhone = normalizePhone(checkExisting.rows[0].phone_number || "", country);
+                    if (!loginPhone) {
+                        await client.query("ROLLBACK");
+                        return res.status(400).json({ error: "This customer's saved phone number is not valid. Enter their phone number.", field: "phone" });
+                    }
                 }
             } else {
-                if (!owner_name || !owner_phone || !targetEmail) {
+                if (!owner_name || !loginPhone) {
                     await client.query("ROLLBACK");
                     return res.status(400).json({
-                        error: "Full Name, Phone Number, and Email are required to create car owner.",
+                        error: "Full name and phone number are required to add a customer.",
                     });
                 }
 
@@ -240,7 +278,7 @@ export const handleCreateUser = async (req, res) => {
                 `;
                 const ownerResult = await client.query(insertOwnerQuery, [
                     owner_name.trim(),
-                    owner_phone.trim(),
+                    loginPhone,
                     targetEmail,
                     owner_address ? owner_address.trim() : null,
                     Boolean(owner_is_vip),
@@ -251,49 +289,42 @@ export const handleCreateUser = async (req, res) => {
             }
         }
 
-        const checkUserEmail = await client.query(
-            "SELECT user_id FROM users WHERE LOWER(email) = LOWER($1);",
-            [targetEmail]
-        );
-        if (checkUserEmail.rows.length > 0) {
+        // One login per person across the platform. If this phone number already
+        // has a login (for example at another garage), attach this garage's
+        // profile to it instead of creating a second account.
+        const existingByPhone = await client.query("SELECT user_id, email, phone, role, staff_id, owner_id, is_active, created_at, updated_at FROM users WHERE phone = $1", [loginPhone]);
+        const existingByEmail = targetEmail ? await client.query("SELECT user_id FROM users WHERE LOWER(email) = $1", [targetEmail]) : { rows: [] };
+        const phoneUser = existingByPhone.rows[0] || null;
+        if (existingByEmail.rows[0] && (!phoneUser || existingByEmail.rows[0].user_id !== phoneUser.user_id)) {
             await client.query("ROLLBACK");
-            return res.status(409).json({
-                error: `A user account with email '${targetEmail}' already exists in users table.`,
-            });
+            return res.status(409).json({ error: `The email ${targetEmail} already belongs to a different account. Leave email empty or use another one.`, field: "email" });
         }
 
-        const saltRounds = 10;
-        const password_hash = await bcrypt.hash(password, saltRounds);
-
-        const insertUserQuery = `
-            INSERT INTO users (
-                email, 
-                password, 
-                role, 
-                staff_id, 
-                owner_id, 
-                is_active
-            )
-            VALUES ($1, $2, $3, $4, $5, $6)
-            RETURNING 
-                user_id, 
-                email, 
-                role, 
-                staff_id, 
-                owner_id, 
-                is_active, 
-                created_at, 
-                updated_at;
-        `;
-
-        const userResult = await client.query(insertUserQuery, [
-            targetEmail,
-            password_hash,
-            role,
-            targetStaffId,
-            targetOwnerId,
-            Boolean(is_active),
-        ]);
+        let userRow;
+        let linkedExisting = false;
+        if (phoneUser) {
+            const alreadyHere = await client.query(
+                "SELECT 1 FROM company_memberships WHERE company_id=$1 AND user_id=$2 AND is_active=TRUE", [req.user.company_id, phoneUser.user_id]);
+            if (alreadyHere.rowCount) {
+                await client.query("ROLLBACK");
+                return res.status(409).json({ error: `${loginPhone} already has an account in this garage.`, field: "phone" });
+            }
+            if (targetEmail && !phoneUser.email) {
+                await client.query("UPDATE users SET email=$1, updated_at=CURRENT_TIMESTAMP WHERE user_id=$2", [targetEmail, phoneUser.user_id]);
+            }
+            userRow = { ...phoneUser, email: phoneUser.email || targetEmail };
+            linkedExisting = true;
+        } else {
+            const password_hash = await bcrypt.hash(password, 10);
+            const userResult = await client.query(
+                `INSERT INTO users (email, phone, password, role, staff_id, owner_id, is_active)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)
+                 RETURNING user_id, email, phone, role, staff_id, owner_id, is_active, created_at, updated_at;`,
+                [targetEmail, loginPhone, password_hash, role, targetStaffId, targetOwnerId, Boolean(is_active)]
+            );
+            userRow = userResult.rows[0];
+        }
+        const userResult = { rows: [userRow] };
 
         const membershipRole = role;
         await client.query(
@@ -312,7 +343,10 @@ export const handleCreateUser = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: `User account created successfully with '${role}' role.`,
+            linked_existing: linkedExisting,
+            message: linkedExisting
+                ? `${loginPhone} already had a login, so it now also opens this garage. They keep their existing password.`
+                : `Login created for ${loginPhone}.`,
             user: userResult.rows[0],
         });
     } catch (err) {

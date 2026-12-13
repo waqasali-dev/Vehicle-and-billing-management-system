@@ -200,16 +200,16 @@ export default function UserManagement() {
 
         // Validation for Staff
         if (formData.role === 'staff') {
-            if (!formData.staff_name.trim() || !formData.staff_role.trim() || !formData.email.trim()) {
-                showNotification('Please provide Staff Full Name, Role, and Email Address.', 'error');
+            if (!formData.staff_name.trim() || !formData.staff_role.trim() || !formData.staff_phone.trim()) {
+                showNotification('Enter the staff member\'s name, job role and mobile number.', 'error');
                 return;
             }
         }
 
         // Validation for Car Owner
         if (formData.role === 'car_owner') {
-            if (!formData.owner_name.trim() || !formData.owner_phone.trim() || !formData.email.trim()) {
-                showNotification('Please provide Owner Full Name, Phone Number, and Email Address.', 'error');
+            if (!formData.owner_name.trim() || !formData.owner_phone.trim()) {
+                showNotification('Enter the customer\'s name and mobile number.', 'error');
                 return;
             }
         }
@@ -236,10 +236,7 @@ export default function UserManagement() {
                 return;
             }
 
-            showNotification(
-                `Success: Created ${formData.role.toUpperCase()} account for [${data.user?.email || formData.email}] successfully!`,
-                'success'
-            );
+            showNotification(data.message || 'Login created.', 'success');
             setIsModalOpen(false);
             loadDatabaseData(); // Reload list directly from database
         } catch (err) {
@@ -551,7 +548,8 @@ export default function UserManagement() {
                                                             )}
                                                         </div>
                                                         <div>
-                                                            <div className="user-email-text">{user.email}</div>
+                                                            <div className="user-email-text">{user.phone || user.email}</div>
+                                                            {user.phone && user.email && <div className="user-id-text">{user.email}</div>}
                                                             <div className="user-id-text">Account #{user.user_id}</div>
                                                         </div>
                                                     </div>
@@ -617,7 +615,7 @@ export default function UserManagement() {
                                                                                 : 'Activate Account'
                                                                         }
                                                                         disabled={Boolean(isSelf)}
-                                                                        onClick={() => handleToggleStatus(user.user_id, user.is_active, user.email)}
+                                                                        onClick={() => handleToggleStatus(user.user_id, user.is_active, user.phone || user.email)}
                                                                     >
                                                                         {user.is_active ? (
                                                                             <BlockIcon fontSize="small" />
@@ -634,7 +632,7 @@ export default function UserManagement() {
                                                                                 : 'Revoke & Delete Account'
                                                                         }
                                                                         disabled={Boolean(isSelf)}
-                                                                        onClick={() => handleDeleteUser(user.user_id, user.email)}
+                                                                        onClick={() => handleDeleteUser(user.user_id, user.phone || user.email)}
                                                                     >
                                                                         <DeleteIcon fontSize="small" />
                                                                     </button>
@@ -773,32 +771,35 @@ export default function UserManagement() {
                                         </div>
 
                                         <div className="form-group">
+                                            <label className="form-label" htmlFor="staff_phone">
+                                                <PhoneIcon fontSize="inherit" /> Mobile number *
+                                            </label>
+                                            <input
+                                                type="tel"
+                                                inputMode="tel"
+                                                id="staff_phone"
+                                                name="staff_phone"
+                                                placeholder="0300 1234567"
+                                                value={formData.staff_phone}
+                                                onChange={handleFormChange}
+                                                required
+                                                autoComplete="off"
+                                                className="form-input"
+                                            />
+                                            <small className="form-hint">They sign in with this number.</small>
+                                        </div>
+
+                                        <div className="form-group">
                                             <label className="form-label" htmlFor="email">
                                                 <span className="material-symbols-outlined label-icon">mail</span>
-                                                Staff Work Email *
+                                                Email (optional)
                                             </label>
                                             <input
                                                 type="email"
                                                 id="email"
                                                 name="email"
-                                                placeholder="marcus.v@precision.garage"
+                                                placeholder="name@example.com"
                                                 value={formData.email}
-                                                onChange={handleFormChange}
-                                                required
-                                                className="form-input"
-                                            />
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label className="form-label" htmlFor="staff_phone">
-                                                <PhoneIcon fontSize="inherit" /> Phone Number
-                                            </label>
-                                            <input
-                                                type="text"
-                                                id="staff_phone"
-                                                name="staff_phone"
-                                                placeholder="(555) 234-5678"
-                                                value={formData.staff_phone}
                                                 onChange={handleFormChange}
                                                 className="form-input"
                                             />
@@ -914,18 +915,19 @@ export default function UserManagement() {
                                             </div>
                                         )}
 
-                                        {/* Email Address & Customer Dropdown placed at the TOP */}
+                                        {/* Mobile number (the login) & existing-customer picker at the top */}
                                         <div className="form-group grid-full" ref={emailDropdownRef}>
-                                            <label className="form-label" htmlFor="email">
-                                                <span className="material-symbols-outlined label-icon">mail</span>
-                                                Customer login email *
+                                            <label className="form-label" htmlFor="owner_phone">
+                                                <PhoneIcon fontSize="inherit" /> Mobile number *
                                             </label>
                                             <input
-                                                type="email"
-                                                id="email"
-                                                name="email"
-                                                placeholder="sarah.j@example.com"
-                                                value={formData.email}
+                                                type="tel"
+                                                inputMode="tel"
+                                                id="owner_phone"
+                                                name="owner_phone"
+                                                placeholder="0300 1234567"
+                                                autoComplete="off"
+                                                value={formData.owner_phone}
                                                 onChange={handleFormChange}
                                                 onFocus={() => {
                                                     if (isAlreadyCustomer && unlinkedOwners.length > 0) {
@@ -935,6 +937,7 @@ export default function UserManagement() {
                                                 required
                                                 className="form-input"
                                             />
+                                            <small className="form-hint">They sign in with this number.{isAlreadyCustomer ? ' Type a number or name to find a customer from intake.' : ''}</small>
 
                                             {/* Unlinked Customers Dropdown */}
                                             {isAlreadyCustomer && showEmailDropdown && unlinkedOwners.length > 0 && (
@@ -946,9 +949,9 @@ export default function UserManagement() {
                                                         {unlinkedOwners
                                                             .filter(
                                                                 (o) =>
-                                                                    !formData.email ||
-                                                                    (o.email_address || '').toLowerCase().includes(formData.email.toLowerCase()) ||
-                                                                    (o.full_name || '').toLowerCase().includes(formData.email.toLowerCase())
+                                                                    !formData.owner_phone ||
+                                                                    (o.phone_number || '').replace(/[^0-9]/g, '').includes(formData.owner_phone.replace(/[^0-9]/g, '') || '~') ||
+                                                                    (o.full_name || '').toLowerCase().includes(formData.owner_phone.toLowerCase())
                                                             )
                                                             .map((owner) => (
                                                                 <div
@@ -997,17 +1000,17 @@ export default function UserManagement() {
                                         </div>
 
                                         <div className="form-group">
-                                            <label className="form-label" htmlFor="owner_phone">
-                                                <PhoneIcon fontSize="inherit" /> Phone Number *
+                                            <label className="form-label" htmlFor="email">
+                                                <span className="material-symbols-outlined label-icon">mail</span>
+                                                Email (optional)
                                             </label>
                                             <input
-                                                type="text"
-                                                id="owner_phone"
-                                                name="owner_phone"
-                                                placeholder="(555) 012-3456"
-                                                value={formData.owner_phone}
+                                                type="email"
+                                                id="email"
+                                                name="email"
+                                                placeholder="name@example.com"
+                                                value={formData.email}
                                                 onChange={handleFormChange}
-                                                required
                                                 className="form-input"
                                             />
                                         </div>

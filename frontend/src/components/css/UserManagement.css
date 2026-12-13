@@ -151,3 +151,5 @@
 }
 .form-group.grid-full { position: relative; }
 .linked-pill-icon { color: var(--success); }
+
+.form-hint { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }

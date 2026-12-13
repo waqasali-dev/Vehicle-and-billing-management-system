@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import pool from "../db.js";
 import { saveLogoForPortfolio } from "../utils/portfolioLogo.js";
 import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
+import { normalizePhone, normalizeEmail } from "../utils/loginIdentity.js";
 import { authenticateToken, requireRole, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { deleteCachePattern } from "../redis.js";
@@ -19,9 +20,14 @@ const slugify = (value) => String(value || "garage").toLowerCase().normalize("NF
 // immediately usable; email verification can be added later when delivery is ready.
 router.post("/signup", async (req, res) => {
     const { owner_name, email, password, company_name, country_code, location_name, address, phone, timezone, currency_code, currency_symbol, tax_percentage, terms_accepted } = req.body || {};
-    if (![owner_name, email, password, company_name].every((v) => typeof v === "string" && v.trim())) {
-        return res.status(400).json({ error: "Owner name, email, password, and garage name are required." });
+    if (![owner_name, password, company_name].every((v) => typeof v === "string" && v.trim())) {
+        return res.status(400).json({ error: "Your name, phone number, password and garage name are required." });
     }
+    if (email !== undefined && email !== null && typeof email !== "string") return res.status(400).json({ error: "Email must be text." });
+    const ownerPhone = normalizePhone(typeof req.body?.owner_phone === "string" ? req.body.owner_phone : "", country_code);
+    if (!ownerPhone) return res.status(400).json({ error: "Enter your mobile number. Add the country code if it is not a local number.", field: "owner_phone" });
+    const cleanEmail = typeof email === "string" && email.trim() ? normalizeEmail(email) : null;
+    if (typeof email === "string" && email.trim() && !cleanEmail) return res.status(400).json({ error: "That email address does not look right.", field: "email" });
     if (password.length < 10 || password.length > 72) return res.status(400).json({ error: "Password must contain 10 to 72 characters." });
     if (terms_accepted !== true) return res.status(400).json({ error: "Accept the service terms to create a garage account." });
     const tax = Number(tax_percentage ?? 5);
@@ -29,20 +35,19 @@ router.post("/signup", async (req, res) => {
     const portal = await checkPortalSlug(req.body?.portal_slug);
     if (portal.error) return res.status(portal.status).json({ error: portal.error, field: "portal_slug" });
 
-    const cleanEmail = email.trim().toLowerCase();
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        const existing = await client.query("SELECT 1 FROM users WHERE LOWER(email)=LOWER($1)", [cleanEmail]);
+        const existing = await client.query("SELECT phone FROM users WHERE phone=$1 OR ($2::text IS NOT NULL AND LOWER(email)=$2)", [ownerPhone, cleanEmail]);
         if (existing.rowCount) {
             await client.query("ROLLBACK");
-            return res.status(409).json({ error: "An account with this email already exists." });
+            return res.status(409).json({ error: existing.rows[0].phone === ownerPhone ? "An account with this phone number already exists. Sign in instead." : "An account with this email already exists." });
         }
         const passwordHash = await bcrypt.hash(password, 12);
         const userRes = await client.query(
-            `INSERT INTO users(email,password,role,is_active,email_verified_at)
-             VALUES($1,$2,'admin',TRUE,CURRENT_TIMESTAMP) RETURNING user_id,email`,
-            [cleanEmail, passwordHash]
+            `INSERT INTO users(email,phone,password,role,is_active,email_verified_at)
+             VALUES($1,$2,$3,'admin',TRUE,CURRENT_TIMESTAMP) RETURNING user_id,email,phone`,
+            [cleanEmail, ownerPhone, passwordHash]
         );
         const owner = userRes.rows[0];
         const companySlug = `${slugify(company_name)}-${crypto.randomBytes(3).toString("hex")}`;
@@ -81,6 +86,7 @@ router.post("/signup", async (req, res) => {
             company_id: companyId,
             location_id: locationId,
             portal_slug: portal.slug,
+            login_phone: ownerPhone,
         });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});

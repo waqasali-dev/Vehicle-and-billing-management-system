@@ -6,7 +6,7 @@ import { PortalSlugField, suggestPortalSlug } from './PortalSlugField';
 import { portalHost, portalUrl } from '../config/portal';
 
 const initialForm = {
-    owner_name: '', email: '', password: '', company_name: '', country_code: '',
+    owner_name: '', owner_phone: '', email: '', password: '', company_name: '', country_code: '',
     location_name: '', address: '', phone: '', timezone: 'Asia/Karachi',
     currency_code: 'PKR', currency_symbol: 'Rs', tax_percentage: 5, terms_accepted: false, portal_slug: '',
 };
@@ -86,7 +86,8 @@ export default function GarageSignup() {
                             <legend><span>01</span> Company owner</legend>
                             <div className="garage-signup-fields">
                                 <Field label="Your full name" name="owner_name" form={form} change={change} required autoComplete="name" placeholder="e.g. Waqas Ali" />
-                                <Field label="Email address" name="email" form={form} change={change} type="email" required autoComplete="email" placeholder="you@yourgarage.com" />
+                                <Field label="Mobile number" name="owner_phone" form={form} change={change} type="tel" inputMode="tel" required autoComplete="tel" placeholder="0300 1234567" />
+                                <Field label="Email (optional)" name="email" form={form} change={change} type="email" autoComplete="email" placeholder="you@yourgarage.com" />
                                 <Field label="Password" name="password" form={form} change={change} type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters" />
                                 <Field label="Garage or company name" name="company_name" form={form} change={change} required autoComplete="organization" placeholder="e.g. Kashif's Workshop" />
                                 <div className="garage-signup-wide">
@@ -123,7 +124,7 @@ export default function GarageSignup() {
                     <p>{message}</p>
                     <div className="garage-signup-success-details">
                         <span>Garage account <strong>#{created.company_id}</strong></span>
-                        <span>Owner email <strong>{form.email}</strong></span>
+                        <span>Sign in with <strong>{created.login_phone || form.owner_phone}</strong></span>
                         {created.portal_slug && <span>Your portal <strong>{portalHost(created.portal_slug)}</strong></span>}
                     </div>
                     {created.portal_slug

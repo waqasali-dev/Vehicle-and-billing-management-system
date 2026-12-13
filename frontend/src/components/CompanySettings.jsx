@@ -111,7 +111,7 @@ export default function CompanySettings() {
             <header className="company-settings-header">
                 <button type="button" className="company-settings-menu" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}>☰</button>
                 <div><span>Portfolio</span><h1>Company profile</h1></div>
-                <span className="company-settings-owner">{user?.email}</span>
+                <span className="company-settings-owner">{user?.email || user?.phone}</span>
             </header>
             <main className="company-settings-content">
                 <section className="company-settings-intro"><div><span className="company-settings-eyebrow">Brand & workshop control</span><h2>Make each garage feel like its own business.</h2><p>Choose one of your garages to manage its public company details, brand, logo, and workshop locations.</p></div><div className="company-settings-intro-icon"></div></section>

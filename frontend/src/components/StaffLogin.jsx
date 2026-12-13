@@ -102,7 +102,7 @@ export default function StaffLogin() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    email: emailToUse.trim(),
+                    identifier: emailToUse.trim(),
                     password: passwordToUse,
                     ...(PORTAL_SLUG ? { portal_slug: PORTAL_SLUG } : {}),
                 }),
@@ -239,13 +239,16 @@ export default function StaffLogin() {
                     <div className="form-group">
                         <label htmlFor="email">
                             <span className="material-symbols-outlined icon-sm">badge</span>
-                            Email address
+                            Phone number or email
                         </label>
                         <input
-                            type="email"
+                            type="text"
+                            inputMode="email"
                             id="email"
                             name="email"
-                            placeholder="you@yourgarage.com"
+                            placeholder="0300 1234567 or you@example.com"
+                            spellCheck={false}
+                            autoCapitalize="none"
                             value={formData.email}
                             onChange={handleChange}
                             required

@@ -45,7 +45,7 @@ export const findCompanyByPortalSlug = async (raw) => {
     const hit = cache.get(slug);
     if (hit && hit.expires > Date.now()) return hit.company;
     const result = await pool.query(
-        "SELECT company_id,display_name,brand_color,logo_path,status,owner_user_id,portal_slug FROM companies WHERE portal_slug=$1",
+        "SELECT company_id,display_name,brand_color,logo_path,status,owner_user_id,portal_slug,country_code FROM companies WHERE portal_slug=$1",
         [slug]
     );
     const company = result.rows[0] || null;

@@ -84,7 +84,7 @@ export default function GarageOwnerDashboard() {
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Could not create the garage administrator.');
             setAdminTargetId('');
-            setNotice(`Garage administrator created: ${data.admin_email}`);
+            setNotice(`Garage administrator created. They sign in with ${data.admin_login}.`);
             await loadPortfolio();
             if (String(selectedId) === String(targetId)) await loadGarage(targetId);
         } catch (e) { setError(e.message); } finally { setSaving(false); }
@@ -150,7 +150,7 @@ export default function GarageOwnerDashboard() {
                             {!garage.admin_email && <button type="button" className="garage-owner-secondary" onClick={() => { setAdminTargetId((current) => current === String(garage.company_id) ? '' : String(garage.company_id)); setError(''); }}>{adminTargetId === String(garage.company_id) ? 'Cancel setup' : 'Set up admin'}</button>}
                         </div>
                         {adminTargetId === String(garage.company_id) && !garage.admin_email && <form className="garage-owner-inline-admin" onSubmit={createAdmin}>
-                            <label>Admin name<input name="admin_name" required minLength="2" maxLength="150" /></label><label>Admin email<input name="admin_email" type="email" required /></label><label>Password<input name="admin_password" type="password" required minLength="10" maxLength="72" /></label>
+                            <label>Admin name<input name="admin_name" required minLength="2" maxLength="150" /></label><label>Mobile number<input name="admin_phone" type="tel" inputMode="tel" required placeholder="0300 1234567" /></label><label>Email (optional)<input name="admin_email" type="email" /></label><label>Password<input name="admin_password" type="password" required minLength="10" maxLength="72" /></label>
                             <button className="garage-owner-primary" disabled={saving}>{saving ? 'Saving…' : 'Create this garage admin'}</button>
                         </form>}
                     </article>)}

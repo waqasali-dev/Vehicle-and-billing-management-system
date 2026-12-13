@@ -7,6 +7,7 @@ import { authLimiter } from "../middleware/rateLimiter.js";
 import { setAuthCookie, clearAuthCookie } from "../middleware/cookies.js";
 import { runWithTenant } from "../tenantContext.js";
 import { findCompanyByPortalSlug } from "../utils/portalSlug.js";
+import { parseLoginIdentifier } from "../utils/loginIdentity.js";
 
 const router = express.Router();
 
@@ -16,22 +17,28 @@ const DUMMY_HASH = "$2b$10$7KROr2LHLE61caOlvY95Rezv3bg9Yaik/g/oDLCeb/uF25fvNvR6W
 // POST /api/auth/login (Rate-limited against brute force)
 router.post("/login", authLimiter, async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { password } = req.body || {};
+        // "identifier" is a phone number or an email; "email" is the older field name.
+        const rawIdentifier = req.body?.identifier ?? req.body?.email;
         const portalSlug = req.body?.portal_slug || req.headers["x-portal-slug"] || null;
         const portalCompany = portalSlug ? await findCompanyByPortalSlug(portalSlug) : null;
         if (portalSlug && !portalCompany) {
             return res.status(404).json({ error: "There is no garage at this address.", code: "PORTAL_NOT_FOUND" });
         }
-        if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
-            return res.status(400).json({ error: "Valid email and password strings are required." });
+        if (typeof rawIdentifier !== "string" || typeof password !== "string" || !password) {
+            return res.status(400).json({ error: "Enter your phone number or email address and your password." });
         }
+        const identifier = parseLoginIdentifier(rawIdentifier, portalCompany?.country_code);
+        if (identifier.error) return res.status(400).json({ error: identifier.error, code: "LOGIN_IDENTIFIER_INVALID" });
         if (password.length > 72) {
             return res.status(401).json({ error: "Invalid credentials." });
         }
 
         const result = await pool.query(
-            "SELECT user_id, email, password, role, staff_id, owner_id, is_active FROM users WHERE LOWER(email) = LOWER($1);",
-            [email.trim()]
+            identifier.type === "email"
+                ? "SELECT user_id, email, phone, password, role, staff_id, owner_id, is_active FROM users WHERE LOWER(email) = $1;"
+                : "SELECT user_id, email, phone, password, role, staff_id, owner_id, is_active FROM users WHERE phone = $1;",
+            [identifier.value]
         );
 
         const user = result.rows[0];
@@ -41,7 +48,7 @@ router.post("/login", authLimiter, async (req, res) => {
         // Constant response for invalid user, wrong password, or suspended account (CWE-204 / SEC-14)
         if (!user || !isMatch || !user.is_active) {
             if (user && !user.is_active && isMatch) {
-                console.warn(`[AUTH] Login attempt for deactivated account: ${user.email}`);
+                console.warn(`[AUTH] Login attempt for deactivated account #${user.user_id}`);
             }
             return res.status(401).json({ error: "Invalid credentials." });
         }

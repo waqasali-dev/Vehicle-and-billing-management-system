@@ -77,7 +77,7 @@ const instrumentClient = (client) => {
                 await originalQuery('COMMIT');
                 return result;
             } catch (error) {
-                await originalQuery('ROLLBACK').catch(() => {});
+                await originalQuery('ROLLBACK').catch(() => { });
                 throw error;
             } finally {
                 transactionOpen = false;

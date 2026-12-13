@@ -247,13 +247,13 @@ export default function Sidebar({ isOpen, onClose }) {
                         {user ? (
                             <div className="mast-account" ref={accountRef}>
                                 <button type="button" className={`mast-avatar ${roleBadgeClass}`} onClick={() => setAccountOpen((v) => !v)} aria-expanded={accountOpen} aria-label="Account menu">
-                                    {getInitials(user.full_name || user.email)}
+                                    {getInitials(user.full_name || user.email || user.phone)}
                                 </button>
                                 {accountOpen && (
                                     <div className="mast-account-menu" role="menu">
                                         <div className="mast-account-head">
                                             <span className="mast-account-name">{user.full_name || 'Signed in'}</span>
-                                            <span className="mast-account-email">{user.email}</span>
+                                            <span className="mast-account-email">{user.email || user.phone}</span>
                                             <span className={`mast-role-tag ${roleBadgeClass}`}>{(role || 'user').replace('_', ' ')}</span>
                                         </div>
                                         {isAdmin && (
@@ -323,10 +323,10 @@ export default function Sidebar({ isOpen, onClose }) {
                     {user && (
                         <div className="mast-drawer-foot">
                             <div className="mast-drawer-user">
-                                <span className={`mast-avatar ${roleBadgeClass}`}>{getInitials(user.full_name || user.email)}</span>
+                                <span className={`mast-avatar ${roleBadgeClass}`}>{getInitials(user.full_name || user.email || user.phone)}</span>
                                 <span className="mast-drawer-user-text">
                                     <span className="mast-account-name">{user.full_name || 'Signed in'}</span>
-                                    <span className="mast-account-email">{user.email}</span>
+                                    <span className="mast-account-email">{user.email || user.phone}</span>
                                 </span>
                             </div>
                             <button type="button" className="logout-btn-action" onClick={handleLogout}>

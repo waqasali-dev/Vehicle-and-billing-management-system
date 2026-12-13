@@ -10,6 +10,7 @@ import { runWithTenant } from "../tenantContext.js";
 import { saveLogoForPortfolio, inheritPortfolioLogo } from "../utils/portfolioLogo.js";
 import { deleteCachePattern } from "../redis.js";
 import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
+import { normalizePhone, normalizeEmail, companyCountry } from "../utils/loginIdentity.js";
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +29,7 @@ const getOwnedCompany = async (ownerUserId, companyId) => {
             FROM workshop_locations WHERE company_id=c.company_id ORDER BY location_id LIMIT 1
          ) l ON TRUE
          LEFT JOIN LATERAL (
-            SELECT u.user_id,u.email FROM company_memberships m JOIN users u ON u.user_id=m.user_id
+            SELECT u.user_id,COALESCE(u.email,u.phone) AS email FROM company_memberships m JOIN users u ON u.user_id=m.user_id
             WHERE m.company_id=c.company_id AND m.role='company_admin' AND m.is_active=TRUE
             ORDER BY m.membership_id LIMIT 1
          ) admin ON TRUE
@@ -90,23 +91,30 @@ router.get("/garages/:companyId", async (req, res) => {
     }
 });
 
-const validateAdmin = (body) => {
-    const name = String(body?.admin_name || "").trim();
-    const email = String(body?.admin_email || "").trim().toLowerCase();
-    const password = String(body?.admin_password || "");
-    if (name.length < 2 || name.length > 150 || !email.includes("@") || password.length < 10 || password.length > 72) {
-        return { error: "Enter the garage admin's name, a valid email, and a password between 10 and 72 characters." };
-    }
-    return { name, email, password };
+const validateAdmin = (body, country) => {
+    const name = typeof body?.admin_name === "string" ? body.admin_name.trim() : "";
+    const password = typeof body?.admin_password === "string" ? body.admin_password : "";
+    const phone = normalizePhone(typeof body?.admin_phone === "string" ? body.admin_phone : "", country);
+    const rawEmail = typeof body?.admin_email === "string" ? body.admin_email.trim() : "";
+    const email = rawEmail ? normalizeEmail(rawEmail) : null;
+    if (name.length < 2 || name.length > 150) return { error: "Enter the administrator's name (2 to 150 characters)." };
+    if (!phone) return { error: "Enter the administrator's phone number. Add the country code if it is not a local number." };
+    if (rawEmail && !email) return { error: "That email address does not look right." };
+    if (password.length < 10 || password.length > 72) return { error: "The password must be 10 to 72 characters." };
+    return { name, phone, email, password };
 };
 
 const insertGarageAdmin = async (client, companyId, admin) => {
-    const existing = await client.query("SELECT 1 FROM users WHERE LOWER(email)=LOWER($1)", [admin.email]);
-    if (existing.rowCount) throw Object.assign(new Error("An account with this admin email already exists."), { status: 409 });
+    const byPhone = await client.query("SELECT 1 FROM users WHERE phone=$1", [admin.phone]);
+    if (byPhone.rowCount) throw Object.assign(new Error("An account with this phone number already exists."), { status: 409 });
+    if (admin.email) {
+        const byEmail = await client.query("SELECT 1 FROM users WHERE LOWER(email)=$1", [admin.email]);
+        if (byEmail.rowCount) throw Object.assign(new Error("An account with this email already exists."), { status: 409 });
+    }
     const passwordHash = await bcrypt.hash(admin.password, 12);
     const account = await client.query(
-        `INSERT INTO users(email,password,role,is_active,email_verified_at)
-         VALUES($1,$2,'admin',TRUE,CURRENT_TIMESTAMP) RETURNING user_id,email`, [admin.email,passwordHash]
+        `INSERT INTO users(email,phone,password,role,is_active,email_verified_at)
+         VALUES($1,$2,$3,'admin',TRUE,CURRENT_TIMESTAMP) RETURNING user_id,email,phone`, [admin.email,admin.phone,passwordHash]
     );
     await client.query(
         `INSERT INTO company_memberships(company_id,location_id,user_id,role,is_default)
@@ -169,7 +177,7 @@ router.post("/garages", async (req, res) => {
 router.post("/garages/:companyId/admin", async (req, res) => {
     const companyId = Number(req.params.companyId);
     if (!Number.isSafeInteger(companyId) || companyId < 1) return res.status(400).json({ error: "A valid garage ID is required." });
-    const admin = validateAdmin(req.body);
+    const admin = validateAdmin(req.body, await companyCountry(companyId));
     if (admin.error) return res.status(400).json({ error: admin.error });
     const client = await pool.connect();
     try {
@@ -180,7 +188,7 @@ router.post("/garages/:companyId/admin", async (req, res) => {
         if (adminExists.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: "This garage already has an active administrator." }); }
         const account = await insertGarageAdmin(client,companyId,admin);
         await client.query("COMMIT");
-        return res.status(201).json({ success: true, admin_email: account.email });
+        return res.status(201).json({ success: true, admin_email: account.email, admin_phone: account.phone, admin_login: account.phone || account.email });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
         return res.status(error.status || 500).json({ error: error.status ? error.message : "Garage administrator could not be created." });

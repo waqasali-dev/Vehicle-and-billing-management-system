@@ -71,8 +71,10 @@ export const authLimiter = createRateLimiter({
     message: "Too many authentication attempts. For your security, this endpoint has been temporarily locked. Please try again in 15 minutes.",
     keyGenerator: (req) => {
         const ip = req.ip || req.socket?.remoteAddress || "unknown-ip";
-        const email = req.body?.email ? String(req.body.email).trim().toLowerCase() : "";
-        return `auth:${ip}:${email}`;
+        // Sign-in accepts a phone number or an email ("identifier"; "email" is the older name).
+        const raw = req.body?.identifier ?? req.body?.email;
+        const login = typeof raw === "string" ? raw.toLowerCase().replace(/[\s().-]/g, "") : "";
+        return `auth:${ip}:${login}`;
     },
 });
 
