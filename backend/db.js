@@ -1,0 +1,114 @@
+import pg from 'pg';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { getTenantContext } from './tenantContext.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, '.env') });
+
+const { Pool } = pg;
+
+if (!process.env.DATABASE_URL) {
+    console.error('❌ DATABASE_URL is missing in backend/.env');
+}
+
+const databaseUrl = process.env.DATABASE_URL || "";
+let databaseHost = "";
+try {
+    databaseHost = new URL(databaseUrl).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+} catch {
+    throw new Error("DATABASE_URL must be a valid local PostgreSQL connection URL.");
+}
+if (!["localhost", "127.0.0.1", "::1"].includes(databaseHost)) {
+    throw new Error("Local-only configuration: DATABASE_URL must point to localhost.");
+}
+
+const poolConfig = {
+    connectionString: databaseUrl,
+    ssl: false,
+    max: parseInt(process.env.PG_MAX_CONNECTIONS, 10) || 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 30000,
+};
+
+export const pool = new Pool(poolConfig);
+
+// Apply the authenticated tenant context inside each database transaction.
+// PostgreSQL row policies then protect every legacy query, even before each
+// endpoint has been rewritten to include an explicit company_id predicate.
+const originalConnect = pool.connect.bind(pool);
+const instrumentClient = (client) => {
+    if (client.__tenantContextWrapped) return client;
+    const originalQuery = client.query.bind(client);
+    let transactionOpen = false;
+    let tenantApplied = false;
+    client.query = async (...args) => {
+        const tenant = getTenantContext();
+        if (!tenant) return originalQuery(...args);
+        const command = String(typeof args[0] === 'string' ? args[0] : args[0]?.text || '').trim().toUpperCase();
+        const applyTenant = async () => {
+            await originalQuery("SELECT set_config('app.company_id', $1, true), set_config('app.location_id', $2, true), set_config('app.user_id', $3, true), set_config('app.platform_admin', $4, true)", [
+                tenant.companyId == null ? '' : String(tenant.companyId),
+                tenant.locationId == null ? '' : String(tenant.locationId),
+                tenant.userId == null ? '' : String(tenant.userId),
+                tenant.isPlatformAdmin ? 'true' : 'false',
+            ]);
+            tenantApplied = true;
+        };
+
+        if (/^BEGIN\b/.test(command)) {
+            const result = await originalQuery(...args);
+            transactionOpen = true;
+            tenantApplied = false;
+            await applyTenant();
+            return result;
+        }
+        if (/^(COMMIT|ROLLBACK)\b/.test(command)) {
+            try { return await originalQuery(...args); }
+            finally { transactionOpen = false; tenantApplied = false; }
+        }
+        if (!transactionOpen) {
+            await originalQuery('BEGIN');
+            transactionOpen = true;
+            await applyTenant();
+            try {
+                const result = await originalQuery(...args);
+                await originalQuery('COMMIT');
+                return result;
+            } catch (error) {
+                await originalQuery('ROLLBACK').catch(() => {});
+                throw error;
+            } finally {
+                transactionOpen = false;
+                tenantApplied = false;
+            }
+        }
+        if (!tenantApplied) await applyTenant();
+        return originalQuery(...args);
+    };
+    client.__tenantContextWrapped = true;
+    return client;
+};
+
+pool.connect = (...args) => {
+    if (typeof args[0] === 'function') {
+        const callback = args[0];
+        return originalConnect((error, client, release) => callback(error, client ? instrumentClient(client) : client, release));
+    }
+    return originalConnect().then(instrumentClient);
+};
+
+// Test database connection on startup
+pool.connect((err, client, release) => {
+    if (err) {
+        console.error('❌ Local PostgreSQL connection failed:');
+        console.error(`   Error Message: ${err.message}`);
+        console.error('   👉 Please verify the local PostgreSQL service and DATABASE_URL in backend/.env');
+    } else {
+        console.log('✅ Connected to local PostgreSQL database.');
+        release();
+    }
+});
+
+export default pool;

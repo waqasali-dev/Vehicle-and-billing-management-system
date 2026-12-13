@@ -1,0 +1,1000 @@
+/* Tax Invoice Print & PDF Styling */
+
+.tax-invoice-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(22, 26, 23, 0.42);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.tax-invoice-modal-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 850px;
+    width: 100%;
+}
+
+.tax-invoice-modal-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F4F1EC 100%);
+    border: 1px solid rgba(46, 91, 68, 0.375);
+    border-radius: 10px;
+    padding: 12px 18px;
+    color: #1D221F;
+    box-shadow: 0 8px 32px rgba(29, 34, 31, 0.135);
+}
+
+/* Top Row: Title, Badges, Actions */
+.toolbar-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.toolbar-left-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.toolbar-main-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolbar-icon {
+    font-size: 20px;
+    color: #2E5B44;
+}
+
+.toolbar-title-text {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: #1D221F;
+    letter-spacing: 0.5px;
+}
+
+.toolbar-sub-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.invoice-id-pill {
+    background: rgba(46, 91, 68, 0.102);
+    color: #2E5B44;
+    border: 1px solid rgba(46, 91, 68, 0.375);
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.currency-pill {
+    background: rgba(29, 34, 31, 0.045);
+    color: #5E645D;
+    border: 1px solid rgba(29, 34, 31, 0.11);
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-copy-invoice {
+    background: rgba(29, 34, 31, 0.06);
+    color: #1D221F;
+    border: 1px solid rgba(29, 34, 31, 0.165);
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+}
+
+.btn-copy-invoice:hover {
+    background: rgba(46, 91, 68, 0.128);
+    border-color: rgba(46, 91, 68, 0.525);
+    color: #2E5B44;
+}
+
+.btn-print-invoice {
+    background-color: #2E5B44;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+}
+
+.btn-print-invoice:hover {
+    background-color: #2E5B44;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(46, 91, 68, 0.135);
+}
+
+.btn-close-modal {
+    background: rgba(29, 34, 31, 0.045);
+    color: #5E645D;
+    border: 1px solid rgba(29, 34, 31, 0.165);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-close-modal:hover {
+    color: #B61616;
+    border-color: #CC1919;
+    background: rgba(227, 28, 28, 0.09);
+}
+
+/* Bottom Strip: Dedicated Tax (VAT) Settings Strip */
+.toolbar-tax-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(29, 34, 31, 0.06);
+    border: 1px solid rgba(29, 34, 31, 0.088);
+    border-radius: 8px;
+    padding: 6px 12px;
+    flex-wrap: wrap;
+}
+
+.tax-strip-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: #1D221F;
+    white-space: nowrap;
+}
+
+.tax-strip-presets {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.tax-preset-chip {
+    background: rgba(29, 34, 31, 0.038);
+    border: 1px solid rgba(29, 34, 31, 0.132);
+    color: #5E645D;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.tax-preset-chip:hover {
+    background: rgba(29, 34, 31, 0.075);
+    color: #1D221F;
+    border-color: rgba(46, 91, 68, 0.45);
+}
+
+.tax-preset-chip.active {
+    background: #2E5B44;
+    color: #FFFFFF;
+    font-weight: 700;
+    border-color: #2E5B44;
+    box-shadow: 0 0 10px rgba(46, 91, 68, 0.113);
+}
+
+.tax-custom-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.custom-input-label {
+    font-size: 11px;
+    color: #5E645D;
+    font-family: var(--font-mono);
+    font-weight: 600;
+}
+
+.custom-input-box-inner {
+    display: flex;
+    align-items: center;
+    background: #F4F1EC;
+    border: 1px solid rgba(46, 91, 68, 0.525);
+    border-radius: 6px;
+    padding: 2px 8px;
+}
+
+.tax-num-field {
+    width: 44px;
+    background: transparent;
+    border: none;
+    color: #2E5B44;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: right;
+    outline: none;
+}
+
+.tax-num-field::-webkit-inner-spin-button,
+.tax-num-field::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.tax-percent-symbol {
+    color: #2E5B44;
+    font-size: 12px;
+    font-weight: 700;
+    margin-left: 2px;
+}
+
+/* Save Tax Button in Strip */
+.tax-save-action-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 10px;
+}
+
+.btn-save-tax-rate {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    white-space: nowrap;
+}
+
+.btn-save-tax-rate.has-unsaved {
+    background: #2E5B44;
+    color: #FFFFFF;
+    border: 1px solid #2E5B44;
+    box-shadow: 0 0 12px rgba(46, 91, 68, 0.18);
+    animation: tax-btn-pulse 2s infinite ease-in-out;
+}
+
+.btn-save-tax-rate.has-unsaved:hover:not(:disabled) {
+    background: #2E5B44;
+    transform: translateY(-1px);
+    box-shadow: 0 0 16px rgba(46, 91, 68, 0.18);
+}
+
+.btn-save-tax-rate.is-saved {
+    background: rgba(22, 179, 127, 0.108);
+    color: #129167;
+    border: 1px solid rgba(22, 179, 127, 0.42);
+}
+
+.btn-save-tax-rate.is-saved:hover {
+    background: rgba(22, 179, 127, 0.198);
+}
+
+.btn-save-tax-rate:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-save-invoice-top {
+    background: #2E5B44;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 0 12px rgba(46, 91, 68, 0.158);
+    transition: all 0.2s ease;
+    animation: tax-btn-pulse 2s infinite ease-in-out;
+}
+
+.btn-save-invoice-top:hover:not(:disabled) {
+    background: #2E5B44;
+    transform: translateY(-1px);
+    box-shadow: 0 0 16px rgba(46, 91, 68, 0.18);
+}
+
+.tax-save-feedback {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.tax-save-feedback.success-feedback {
+    color: #129167;
+    background: rgba(22, 179, 127, 0.108);
+    border: 1px solid rgba(22, 179, 127, 0.3);
+}
+
+.tax-save-feedback.error-feedback {
+    color: #B61616;
+    background: rgba(227, 28, 28, 0.108);
+    border: 1px solid rgba(204, 25, 25, 0.3);
+}
+
+@keyframes tax-btn-pulse {
+    0% {
+        box-shadow: 0 0 6px rgba(46, 91, 68, 0.135);
+    }
+    50% {
+        box-shadow: 0 0 16px rgba(46, 91, 68, 0.18);
+    }
+    100% {
+        box-shadow: 0 0 6px rgba(46, 91, 68, 0.135);
+    }
+}
+
+/* Multi-strip container for tax & customer VAT */
+.toolbar-sub-strips {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+/* Locked Tax Strip for Settled / Paid Invoices */
+.toolbar-tax-strip.tax-strip-locked {
+    background: rgba(22, 179, 127, 0.072);
+    border: 1px solid rgba(22, 179, 127, 0.3);
+}
+
+.tax-locked-chip {
+    background: rgba(22, 179, 127, 0.144);
+    color: #129167;
+    border: 1px solid rgba(22, 179, 127, 0.42);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.tax-locked-hint {
+    font-size: 11px;
+    color: #5E645D;
+    font-family: var(--font-mono);
+    margin-left: 6px;
+}
+
+/* Customer VAT Management Strip */
+.toolbar-vat-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(29, 34, 31, 0.06);
+    border: 1px solid rgba(25, 105, 204, 0.24);
+    border-radius: 8px;
+    padding: 6px 12px;
+    flex-wrap: wrap;
+}
+
+.vat-strip-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: #1D221F;
+    white-space: nowrap;
+}
+
+.vat-strip-display-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.vat-val-badge {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.vat-val-badge.has-vat {
+    background: rgba(28, 117, 227, 0.135);
+    color: #165EB6;
+    border: 1px solid rgba(25, 105, 204, 0.42);
+}
+
+.vat-val-badge.no-vat {
+    background: rgba(29, 34, 31, 0.038);
+    color: #7C8179;
+    border: 1px solid rgba(29, 34, 31, 0.11);
+    font-style: italic;
+}
+
+.btn-vat-edit-toggle {
+    background: rgba(29, 34, 31, 0.045);
+    color: #1D221F;
+    border: 1px solid rgba(29, 34, 31, 0.165);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s ease;
+}
+
+.btn-vat-edit-toggle:hover {
+    background: rgba(28, 117, 227, 0.18);
+    border-color: rgba(25, 105, 204, 0.48);
+    color: #165EB6;
+}
+
+.vat-strip-edit-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vat-input-field {
+    background: #F4F1EC;
+    border: 1px solid rgba(25, 105, 204, 0.54);
+    border-radius: 6px;
+    padding: 4px 10px;
+    color: #165EB6;
+    font-size: 12px;
+    font-weight: 700;
+    outline: none;
+    min-width: 190px;
+}
+
+.vat-input-field:focus {
+    border-color: #1969CC;
+    box-shadow: 0 0 8px rgba(25, 105, 204, 0.135);
+}
+
+.btn-vat-save {
+    background: #245099;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+}
+
+.btn-vat-save:hover:not(:disabled) {
+    background: #244899;
+    box-shadow: 0 0 10px rgba(25, 93, 204, 0.16);
+}
+
+.btn-vat-cancel {
+    background: rgba(29, 34, 31, 0.045);
+    color: #5E645D;
+    border: 1px solid rgba(29, 34, 31, 0.165);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.btn-vat-cancel:hover {
+    background: rgba(29, 34, 31, 0.09);
+    color: #1D221F;
+}
+
+/* Document Customer VAT Box inside printable Tax Invoice */
+.doc-customer-vat-box {
+    margin-top: 3px;
+    padding-top: 2px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 11.5px;
+    color: #0f172a;
+}
+
+/* ========================================================================== */
+/* EXACT TAX INVOICE DOCUMENT PAPER (A4 Dimension Matching Provided Image)    */
+/* ========================================================================== */
+.tax-invoice-paper {
+    background-color: #ffffff !important;
+    color: #1a1a1a !important;
+    font-family: var(--font-sans);
+    padding: 32px 36px;
+    border-radius: 4px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+
+/* Authentic Official Rubber Stamp */
+.invoice-stamp {
+    position: absolute;
+    top: 120px;
+    right: 42px;
+    transform: rotate(-13deg);
+    pointer-events: none;
+    user-select: none;
+    z-index: 25;
+    opacity: 0.86;
+    mix-blend-mode: multiply;
+}
+
+.stamp-inner-border {
+    border: 3px double currentColor;
+    border-radius: 8px;
+    padding: 6px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 0 0 1px currentColor inset;
+}
+
+.stamp-title {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    font-family: var(--font-mono);
+    line-height: 1.1;
+}
+
+.stamp-sub {
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    margin-top: 2px;
+}
+
+.stamp-paid {
+    color: #059669;
+}
+
+.stamp-pending {
+    color: #dc2626;
+}
+
+/* Warranty & Guarantee Assurance Banner */
+.invoice-guarantee-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 16px 0;
+    color: #334155;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.guarantee-icon {
+    font-size: 20px;
+    color: #0284c7;
+    flex-shrink: 0;
+}
+
+/* Header */
+.invoice-doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 12px;
+    gap: 12px;
+}
+
+.invoice-brand-box {
+    background-color: #4a4238 !important;
+    color: #ffffff !important;
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 130px;
+    height: 52px;
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+
+.brand-main-txt {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #ffffff !important;
+    letter-spacing: -0.02em;
+}
+
+.brand-sub-txt {
+    font-size: 11px;
+    font-weight: 600;
+    color: #ffffff !important;
+    letter-spacing: 0.04em;
+}
+
+.invoice-center-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    flex: 1;
+}
+
+.invoice-company-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #2b2b2b !important;
+    margin: 0 0 2px 0;
+    letter-spacing: 0.02em;
+}
+
+.invoice-company-title span {
+    color: #a39580 !important;
+}
+
+.invoice-company-details {
+    font-size: 10.5px;
+    color: #444444 !important;
+    line-height: 1.35;
+    margin: 0;
+}
+
+.invoice-doc-type-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: #222222 !important;
+    margin-top: 4px;
+    letter-spacing: 0.08em;
+}
+
+.invoice-arabic-box {
+    background-color: #4a4238 !important;
+    color: #ffffff !important;
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: right;
+    min-width: 130px;
+    height: 52px;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+
+.arabic-main-txt {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #ffffff !important;
+}
+
+.arabic-sub-txt {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #ffffff !important;
+}
+
+/* Metadata Grid */
+.invoice-metadata-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 1fr;
+    gap: 12px;
+    padding: 12px 0 14px 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #222222 !important;
+}
+
+.meta-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.meta-label-strong {
+    font-weight: 700;
+    color: #111111 !important;
+}
+
+.meta-right-align {
+    text-align: right;
+}
+
+.meta-row-right {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Items Table */
+.invoice-table-section {
+    margin-top: 6px;
+}
+
+.invoice-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.invoice-items-table thead tr {
+    background-color: #383028 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+
+.invoice-items-table th {
+    padding: 6px 8px;
+    text-align: left;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    font-size: 10.5px;
+    color: #ffffff !important;
+    background-color: #383028 !important;
+}
+
+.invoice-items-table th.col-center,
+.invoice-items-table td.col-center {
+    text-align: center;
+}
+
+.invoice-items-table th.col-right,
+.invoice-items-table td.col-right {
+    text-align: right;
+}
+
+.invoice-items-table tbody tr td {
+    padding: 7px 8px;
+    color: #222222 !important;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.table-summary-bar {
+    border-top: 2px solid #555555;
+    border-bottom: 2px solid #555555;
+    font-weight: 700;
+}
+
+.table-summary-bar td {
+    padding: 6px 8px !important;
+    font-size: 11px;
+}
+
+/* Totals Section */
+.invoice-totals-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+    margin-bottom: 24px;
+}
+
+.invoice-totals-box {
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11.5px;
+}
+
+.totals-line-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+    color: #333333 !important;
+}
+
+.totals-grand-bar {
+    background-color: #383028 !important;
+    color: #ffffff !important;
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 2px;
+    font-weight: 800;
+    font-size: 12px;
+    margin: 2px 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+
+.totals-grand-bar span {
+    color: #ffffff !important;
+}
+
+/* Signatures & Seal Section */
+.invoice-signatures-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    align-items: flex-end;
+    padding-top: 12px;
+    font-size: 10.5px;
+}
+
+.sig-box-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.sig-name {
+    font-weight: 700;
+    color: #111111 !important;
+}
+
+.sig-sub-label {
+    color: #555555 !important;
+}
+
+.sig-box-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 3px;
+}
+
+.sig-ack-title {
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #111111 !important;
+}
+
+.sig-box-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    position: relative;
+}
+
+.seal-sign-space {
+    width: 140px;
+    height: 50px;
+    border-bottom: 1px dashed #cccccc;
+    margin-bottom: 6px;
+}
+
+/* ========================================================================== */
+/* EXACT PRINT MEDIA RULES (Enforces Single Page & Eliminates Browser Headers)*/
+/* ========================================================================== */
+@page {
+    size: A4 portrait;
+    margin: 0 !important; /* Removes browser default headers and footers completely */
+}
+
+@media print {
+    html, body {
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    .tax-invoice-modal-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        display: block !important;
+        overflow: hidden !important;
+        z-index: 99999 !important;
+    }
+
+    .tax-invoice-modal-container {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .tax-invoice-modal-toolbar {
+        display: none !important;
+    }
+
+    .tax-invoice-paper,
+    .tax-invoice-paper * {
+        visibility: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .tax-invoice-paper {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
+        max-width: 210mm !important;
+        height: 297mm !important;
+        max-height: 297mm !important;
+        padding: 12mm 16mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        box-sizing: border-box !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+        break-after: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .invoice-table-section,
+    .invoice-totals-wrapper,
+    .invoice-signatures-section {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+}

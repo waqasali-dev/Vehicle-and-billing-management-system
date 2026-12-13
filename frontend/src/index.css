@@ -1,0 +1,576 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..700&display=swap');
+
+/* ==========================================================================
+   PRECISION GARAGE DESIGN SYSTEM
+   Warm stone neutrals, one pine accent, Geist type, quiet purposeful motion.
+   Every page reads these tokens; the legacy names (--bg-olive-*, --accent-yellow)
+   are kept as aliases so older component CSS follows the new system.
+   ========================================================================== */
+:root {
+  /* Grounds */
+  --bg-page: #F4F1EC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #FAF8F5;
+  --bg-sunken: #EFEBE4;
+  --bg-hover: rgba(29, 34, 31, 0.045);
+
+  /* Ink */
+  --ink: #1D221F;
+  --ink-2: #3B413C;
+  --muted: #5E645D;
+  --faint: #8A8F87;
+
+  /* Lines */
+  --line: rgba(29, 34, 31, 0.10);
+  --line-strong: rgba(29, 34, 31, 0.18);
+
+  /* Accent: pine */
+  --accent: #2E5B44;
+  --accent-hover: #244A37;
+  --accent-soft: rgba(46, 91, 68, 0.09);
+  --accent-ring: rgba(46, 91, 68, 0.22);
+  --on-accent: #FFFFFF;
+
+  /* Status */
+  --success: #1D7A55;
+  --success-soft: rgba(29, 122, 85, 0.10);
+  --warning: #9A6A0C;
+  --warning-soft: rgba(214, 150, 20, 0.12);
+  --danger: #B42318;
+  --danger-soft: rgba(180, 35, 24, 0.09);
+  --info: #1E64B4;
+  --info-soft: rgba(30, 100, 180, 0.09);
+
+  /* Shape and depth */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow-xs: 0 1px 2px rgba(29, 34, 31, 0.05);
+  --shadow-sm: 0 1px 2px rgba(29, 34, 31, 0.04), 0 2px 8px rgba(29, 34, 31, 0.05);
+  --shadow-md: 0 2px 4px rgba(29, 34, 31, 0.04), 0 10px 24px rgba(29, 34, 31, 0.08);
+  --shadow-lg: 0 8px 16px rgba(29, 34, 31, 0.06), 0 24px 48px rgba(29, 34, 31, 0.12);
+
+  /* Type */
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Data labels and figures use Geist with tabular numbers; true code keeps a mono face */
+  --font-mono: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-code: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Motion */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-enter: cubic-bezier(.22, 1, .36, 1);
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+
+  /* Legacy aliases used across component CSS */
+  --bg-olive-dark: var(--bg-page);
+  --bg-olive: var(--bg-surface);
+  --bg-olive-card: var(--bg-surface);
+  --bg-olive-subtle: var(--bg-subtle);
+  --bg-olive-light: var(--bg-sunken);
+  --bg-dark: var(--bg-page);
+  --text-main: var(--ink);
+  --text-muted: var(--muted);
+  --accent-yellow: var(--accent);
+  --accent-yellow-dark: var(--accent-hover);
+  --accent-green: var(--success);
+  --accent-red: var(--danger);
+  --accent-blue: var(--info);
+  --border-glass: var(--line);
+  --border-glass-strong: var(--line-strong);
+  --status-success: var(--success);
+  --status-warning: var(--warning);
+  --status-error: var(--danger);
+  --status-info: var(--info);
+  --shadow-card: var(--shadow-sm);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4 { letter-spacing: -0.02em; }
+
+input, select, textarea, button { font-family: inherit; }
+
+::selection { background: rgba(46, 91, 68, 0.18); color: var(--ink); }
+
+/* Quiet scrollbars */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(29, 34, 31, 0.14);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(29, 34, 31, 0.28); background-clip: padding-box; }
+* { scrollbar-width: thin; scrollbar-color: rgba(29, 34, 31, 0.18) transparent; }
+
+code, pre, kbd { font-family: var(--font-code); }
+
+/* Numbers line up in tables, KPIs and money */
+td, th, .font-mono, [class*="kpi-val"], [class*="stat-value"], [class*="amount"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   MOTION LAYER
+   Hover steps, press sinks, focus rings, page entrance, panels and loading.
+   Uses the individual translate/scale properties so it never fights a
+   component's own transform (centred close buttons, rotated chevrons).
+   ========================================================================== */
+
+/* Buttons: step up 1px on hover, sink and compress on press */
+html body :is(button, a, [role="button"], label):is([class*="btn"], [class*="-button"], .nav-item, .tab, [role="tab"]):not([class*="btn-row"]):not([class*="btn-group"]):not([class*="btn-label"]) {
+  transition:
+    background-color var(--m-in) var(--ease),
+    border-color var(--m-in) var(--ease),
+    color var(--m-in) var(--ease),
+    box-shadow var(--m-in) var(--ease),
+    opacity var(--m-in) var(--ease),
+    transform 180ms var(--ease),
+    translate var(--m-in) var(--ease),
+    scale var(--m-press) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html body :is(button, a, [role="button"]):is([class*="btn"], [class*="-button"]):not([class*="btn-row"]):not([class*="btn-group"]):not(:disabled):not([aria-disabled="true"]):hover {
+    translate: 0 -1px;
+  }
+}
+
+html body :is(button, a, [role="button"]):is([class*="btn"], [class*="-button"]):not([class*="btn-row"]):not([class*="btn-group"]):not(:disabled):not([aria-disabled="true"]):active {
+  translate: 0 1px;
+  scale: .985;
+  transition-duration: var(--m-press);
+}
+
+button:disabled, [class*="btn"]:disabled { cursor: not-allowed; }
+
+/* One focus ring, in the accent colour, 2px off the control */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Fields: accent border and a soft 3px ring */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-ring) !important;
+  outline: none;
+}
+input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent); }
+
+/* Table rows answer the pointer */
+tbody tr { transition: background-color var(--m-in) var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  tbody tr:hover { background-color: var(--bg-hover); }
+}
+
+/* Page entrance: the work area settles in once per navigation */
+@keyframes pg-page-in {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+main:not(.login-card):not(.garage-signup-page) {
+  animation: pg-page-in 420ms var(--ease-enter) backwards;
+}
+
+/* Panels and dialogs open with a short rise; backdrops fade */
+@keyframes pg-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pg-dialog-in {
+  from { opacity: 0; translate: 0 8px; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+[class*="modal-overlay"], [class*="modal-backdrop"], [class$="-overlay"], .sidebar-backdrop {
+  animation: pg-backdrop-in var(--m-panel) var(--ease) backwards;
+}
+[class*="modal-overlay"] > :first-child,
+[class*="modal-backdrop"] > :first-child,
+[class$="modal-content"],
+[class*="modal-container"],
+[class*="modal-card"],
+[class*="modal-box"],
+[class*="dropdown-menu"],
+[class$="popover"] {
+  animation: pg-dialog-in 240ms var(--ease-enter) backwards;
+}
+
+/* Loading: skeleton shimmer and a soft live dot, available to any component */
+@keyframes pg-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-sunken) 0%, #F7F4EF 45%, var(--bg-sunken) 90%) !important;
+  background-size: 250% 100% !important;
+  animation: pg-shimmer 1.4s linear infinite;
+  border-color: transparent !important;
+  color: transparent !important;
+  border-radius: var(--r-sm);
+}
+@keyframes pg-live { 0% { box-shadow: 0 0 0 0 currentColor; opacity: 1; } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Respect reduced motion: everything rests, nothing stays hidden */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Global spinner helper */
+.spinning-icon {
+  display: inline-block !important;
+  transform-origin: center center !important;
+  animation: globalSpin 1s linear infinite !important;
+}
+@keyframes globalSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinning-icon { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
+}
+
+/* ========================================================================== */
+/* UNIVERSAL TEXT & WIDGET / ICON ALIGNMENT                                  */
+/* Ensures icons, text, buttons, and badges align seamlessly across the app  */
+/* ========================================================================== */
+
+/* All Material Symbols & SVG icons - exact vertical optical centering */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+/* Material UI and general SVG icons */
+svg.MuiSvgIcon-root,
+.MuiSvgIcon-root {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  flex-shrink: 0;
+}
+
+/* Universal Button Widget & Text Alignment */
+button,
+.btn,
+.primary-btn,
+.secondary-btn,
+.danger-btn,
+.action-btn,
+.tab-btn,
+.filter-btn,
+.see-full-log-btn,
+.back-btn,
+.icon-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  line-height: 1 !important;
+  box-sizing: border-box;
+}
+
+/* Standard button icons */
+button > .material-symbols-outlined,
+.btn > .material-symbols-outlined,
+.primary-btn > .material-symbols-outlined,
+.secondary-btn > .material-symbols-outlined,
+.danger-btn > .material-symbols-outlined,
+.action-btn > .material-symbols-outlined,
+.tab-btn > .material-symbols-outlined,
+.filter-btn > .material-symbols-outlined,
+.see-full-log-btn > .material-symbols-outlined,
+.back-btn > .material-symbols-outlined {
+  font-size: 19px !important;
+  width: 19px !important;
+  height: 19px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  flex-shrink: 0;
+  margin: 0 !important;
+}
+
+/* MUI icons inside buttons */
+button > .MuiSvgIcon-root,
+.btn > .MuiSvgIcon-root,
+.primary-btn > .MuiSvgIcon-root,
+.secondary-btn > .MuiSvgIcon-root,
+.danger-btn > .MuiSvgIcon-root,
+.action-btn > .MuiSvgIcon-root,
+.tab-btn > .MuiSvgIcon-root {
+  font-size: 19px !important;
+  width: 19px !important;
+  height: 19px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  flex-shrink: 0;
+  margin: 0 !important;
+}
+
+/* Button direct text spans */
+button > span:not(.material-symbols-outlined),
+.btn > span:not(.material-symbols-outlined),
+.primary-btn > span:not(.material-symbols-outlined),
+.secondary-btn > span:not(.material-symbols-outlined),
+.danger-btn > span:not(.material-symbols-outlined),
+.action-btn > span:not(.material-symbols-outlined) {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+/* Small button variants */
+.primary-btn-sm,
+.secondary-btn-sm,
+.secondary-btn-small,
+.btn-sm {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  vertical-align: middle !important;
+  line-height: 1 !important;
+}
+
+.primary-btn-sm > .material-symbols-outlined,
+.secondary-btn-sm > .material-symbols-outlined,
+.secondary-btn-small > .material-symbols-outlined,
+.btn-sm > .material-symbols-outlined,
+.primary-btn-sm > .MuiSvgIcon-root,
+.secondary-btn-sm > .MuiSvgIcon-root,
+.secondary-btn-small > .MuiSvgIcon-root {
+  font-size: 16px !important;
+  width: 16px !important;
+  height: 16px !important;
+  line-height: 1 !important;
+}
+
+/* Universal Badges, Status Pills, and Tags */
+.badge,
+.status-badge,
+.tag,
+.status-pill,
+.meta-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  vertical-align: middle !important;
+  line-height: 1 !important;
+  box-sizing: border-box;
+}
+
+.badge > .material-symbols-outlined,
+.status-badge > .material-symbols-outlined,
+.tag > .material-symbols-outlined,
+.status-pill > .material-symbols-outlined,
+.meta-pill > .material-symbols-outlined {
+  font-size: 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+  line-height: 1 !important;
+}
+
+.badge > .MuiSvgIcon-root,
+.status-badge > .MuiSvgIcon-root {
+  font-size: 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* Universal Header Search Box & Bar */
+.search-box,
+.header-search,
+.search-bar {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 480px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.search-box input,
+.header-search input,
+.search-bar input {
+  width: 100% !important;
+  height: 40px !important;
+  background-color: var(--bg-olive, #FFFFFF) !important;
+  border: 1px solid var(--border-glass, rgba(46, 91, 68, 0.225)) !important;
+  border-radius: 10px !important;
+  padding-left: 42px !important;
+  padding-right: 48px !important;
+  color: var(--text-main, #1D221F) !important;
+  font-size: 13px !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+  transition: all 0.2s ease !important;
+}
+
+.search-box input:focus,
+.header-search input:focus,
+.search-bar input:focus {
+  border-color: var(--accent) !important;
+  background-color: #FFFFFF !important;
+  box-shadow: 0 0 0 3px var(--accent-ring) !important;
+}
+
+.search-box .search-icon,
+.header-search .search-icon,
+.search-bar .search-icon {
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  color: var(--text-muted, #5E645D) !important;
+  font-size: 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+}
+
+/* In-form search inputs */
+.search-input-wrapper {
+  display: flex !important;
+  align-items: center !important;
+}
+
+.search-input-wrapper input {
+  vertical-align: middle;
+}
+
+.search-input-wrapper .search-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+}
+
+/* Mobile Menu Button - Hidden on desktop (> 768px), visible on mobile */
+.mobile-menu-btn {
+  display: none !important;
+  background: none;
+  border: none;
+  color: var(--text-main, #1D221F);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .mobile-menu-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+}
+
+/* ==========================================================================
+   POLISH LAYER
+   Small system-wide corrections applied after the recolour.
+   ========================================================================== */
+
+/* Buttons speak in sentence case, at normal tracking */
+html body :is(button, a)[class*="btn"]:not([class*="pill"]):not([class*="tag"]) {
+  text-transform: none;
+  letter-spacing: -0.005em;
+}
+
+/* Cards on the stone ground get one soft shadow and a 2px lift when they are links */
+@media (hover: hover) and (pointer: fine) {
+  html body :is(a[class*="card"], [class*="card"][role="button"], [class*="card"][onclick]):hover {
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* Selects get a consistent chevron and pointer */
+select { cursor: pointer; }
+
+/* Icon-only refresh button on the users page had no styling */
+.users-layout .icon-btn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--ink-2);
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+}
+.users-layout .icon-btn:hover { background: var(--bg-subtle); color: var(--ink); }
+.users-layout .icon-btn:active svg { transform: rotate(-90deg); transition: transform 200ms var(--ease); }
+
+/* Portfolio refresh button inherited a 22px heading-button size */
+html body .garage-owner-section-title .garage-owner-refresh {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Refresh icons spin a quarter turn when pressed: a small sign the click landed */
+[title*="Refresh" i]:active svg, [title*="Reload" i]:active svg, [aria-label*="Refresh" i]:active svg {
+  transform: rotate(-120deg);
+  transition: transform 260ms var(--ease);
+}
+
+/* Ready-for-pickup statuses referenced classes that were never defined */
+html body .badge-cyan,
+html body .status-pill.status-info {
+  background: rgba(15, 118, 110, 0.09);
+  color: #0F766E;
+  border: 1px solid rgba(15, 118, 110, 0.28);
+}
+html body .status-pill.status-info { padding: 4px 10px; border-radius: 999px; font-weight: 600; }

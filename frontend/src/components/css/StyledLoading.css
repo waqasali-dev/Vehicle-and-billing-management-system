@@ -1,0 +1,365 @@
+/* StyledLoading.css - High-fidelity animated loading states */
+
+.styled-loading-root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    text-align: center;
+    overflow: hidden;
+    animation: fadeInLoader 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    user-select: none;
+}
+
+/* Fullscreen / Full Page View Mode */
+.styled-loading-root.variant-fullscreen {
+    min-height: 80vh;
+    padding: 60px 24px;
+    flex: 1;
+}
+
+/* Card / Section View Mode */
+.styled-loading-root.variant-card {
+    min-height: 280px;
+    padding: 40px 20px;
+    background: rgba(29, 34, 31, 0.06);
+    border: 1px solid var(--border-glass, rgba(29, 34, 31, 0.088));
+    border-radius: 12px;
+    backdrop-filter: blur(8px);
+}
+
+/* Table Row / Inline Mode */
+.styled-loading-root.variant-table {
+    min-height: 180px;
+    padding: 32px 16px;
+}
+
+.styled-loading-root.variant-inline {
+    min-height: auto;
+    padding: 12px 14px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    border-radius: 10px;
+    background: rgba(29, 34, 31, 0.06);
+    border: 1px solid var(--border-glass, rgba(29, 34, 31, 0.088));
+}
+
+.styled-loading-root.variant-inline .loading-ambient-glow {
+    width: 100px;
+    height: 100px;
+    opacity: 0.45;
+}
+
+.styled-loading-root.variant-inline .loading-orbit-system {
+    margin-bottom: 0;
+    flex-shrink: 0;
+}
+
+.styled-loading-root.variant-inline .loading-content-wrap {
+    align-items: flex-start;
+    text-align: left;
+    padding: 0;
+    gap: 3px;
+}
+
+.styled-loading-root.variant-inline .loading-shimmer-track {
+    width: 100px;
+    margin-top: 4px;
+}
+
+/* Ambient Radial Glow */
+.loading-ambient-glow {
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, rgba(46, 91, 68, 0.102) 0%, rgba(22, 179, 127, 0.06) 45%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: ambientBreathe 3.5s ease-in-out infinite alternate;
+    z-index: 0;
+}
+
+/* Orbital Rings Container */
+.loading-orbit-system {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    z-index: 1;
+}
+
+.styled-loading-root.size-lg .loading-orbit-system {
+    width: 88px;
+    height: 88px;
+}
+
+.styled-loading-root.size-md .loading-orbit-system {
+    width: 76px;
+    height: 76px;
+}
+
+.styled-loading-root.size-sm .loading-orbit-system {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 12px;
+}
+
+/* Outer Precision Ring */
+.loading-ring-outer {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px dashed rgba(46, 91, 68, 0.45);
+    border-top: 2.5px solid var(--accent-yellow, #2E5B44);
+    border-right: 2.5px solid var(--accent-yellow, #2E5B44);
+    box-shadow: 0 0 16px rgba(46, 91, 68, 0.099);
+    animation: orbitClockwise 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Inner Counter Ring */
+.loading-ring-inner {
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-left: 2px solid #1995CC;
+    border-bottom: 2px solid #16B37F;
+    animation: orbitCounter 1.8s linear infinite;
+    opacity: 0.85;
+}
+
+.styled-loading-root.size-sm .loading-ring-inner {
+    inset: 4px;
+}
+
+/* Core Icon / Emblem */
+.loading-emblem-core {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-yellow, #2E5B44);
+    animation: mechanicWiggle 2.5s ease-in-out infinite;
+    z-index: 2;
+}
+
+.loading-emblem-core .material-symbols-outlined {
+    font-size: 34px;
+    line-height: 1;
+    filter: drop-shadow(0 0 10px rgba(46, 91, 68, 0.18));
+}
+
+.styled-loading-root.size-lg .loading-emblem-core .material-symbols-outlined {
+    font-size: 42px;
+}
+
+.styled-loading-root.size-sm .loading-emblem-core .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.loading-emblem-core svg {
+    font-size: 34px;
+    filter: drop-shadow(0 0 10px rgba(46, 91, 68, 0.18));
+}
+
+.styled-loading-root.size-lg .loading-emblem-core svg {
+    font-size: 42px;
+}
+
+.styled-loading-root.size-sm .loading-emblem-core svg {
+    font-size: 22px;
+}
+
+/* Metadata & Text Content */
+.loading-content-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 1;
+    max-width: 480px;
+    padding: 0 16px;
+}
+
+/* Telemetry Badge */
+.loading-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    background: rgba(46, 91, 68, 0.068);
+    border: 1px solid rgba(46, 91, 68, 0.375);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-yellow, #2E5B44);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+
+.pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--accent-green, #249972);
+    box-shadow: 0 0 8px var(--accent-green, rgba(22, 179, 127, 0.16));
+    animation: liveDotPulse 1.4s ease-in-out infinite;
+}
+
+/* Primary Message */
+.loading-primary-text {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main, #1D221F);
+    letter-spacing: 0.03em;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.styled-loading-root.size-lg .loading-primary-text {
+    font-size: 17px;
+}
+
+.styled-loading-root.size-sm .loading-primary-text {
+    font-size: 13px;
+}
+
+/* Secondary Subtitle */
+.loading-subtitle-text {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--text-muted, #5E645D);
+    margin: 0;
+    line-height: 1.5;
+    opacity: 0.9;
+}
+
+/* Precision Shimmer Track */
+.loading-shimmer-track {
+    width: 140px;
+    height: 3px;
+    background: rgba(29, 34, 31, 0.045);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+    margin-top: 10px;
+}
+
+.loading-shimmer-bar {
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--accent-yellow, #2E5B44), var(--accent-green, #249972), transparent);
+    border-radius: 999px;
+    animation: shimmerSlide 1.8s ease-in-out infinite;
+}
+
+/* Keyframe Animations */
+@keyframes fadeInLoader {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ambientBreathe {
+    0% {
+        transform: scale(0.85);
+        opacity: 0.5;
+    }
+    100% {
+        transform: scale(1.15);
+        opacity: 0.9;
+    }
+}
+
+@keyframes orbitClockwise {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes orbitCounter {
+    0% {
+        transform: rotate(360deg);
+    }
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes mechanicWiggle {
+    0%, 100% {
+        transform: rotate(-8deg) scale(0.96);
+    }
+    50% {
+        transform: rotate(14deg) scale(1.04);
+    }
+}
+
+@keyframes liveDotPulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.4;
+        transform: scale(0.75);
+    }
+}
+
+@keyframes shimmerSlide {
+    0% {
+        left: -60%;
+    }
+    100% {
+        left: 140%;
+    }
+}
+
+@media (max-width: 768px) {
+    .styled-loading-root.variant-fullscreen {
+        min-height: 65vh;
+        min-height: 65dvh;
+        padding: 36px 16px;
+    }
+
+    .styled-loading-root.variant-card {
+        min-height: 220px;
+        padding: 28px 14px;
+    }
+
+    .loading-ambient-glow {
+        width: 200px;
+        height: 200px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-ring-outer,
+    .loading-ring-inner,
+    .loading-emblem-core,
+    .loading-ambient-glow,
+    .loading-shimmer-bar,
+    .pulse-dot {
+        animation: none !important;
+    }
+}

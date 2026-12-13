@@ -1,0 +1,99 @@
+.garage-signup-page {
+    --signup-bg: #14241B;
+    --signup-panel: #1B2E23;
+    --signup-card: #FFFFFF;
+    --signup-ink: #1D221F;
+    --signup-muted: #5E645D;
+    --signup-green: #A9CDB7;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: #f4f5ef;
+    background: radial-gradient(ellipse at 85% 110%, rgba(120, 170, 140, .2), transparent 45%), var(--signup-bg);
+    font-family: var(--font-sans);
+    padding: 0 5.5vw;
+    box-sizing: border-box;
+}
+.garage-signup-topbar { height: 82px; max-width: 1440px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.09); }
+.garage-signup-brand { display: inline-flex; align-items: center; gap: 11px; color: #f4f5ef; font-weight: 600; font-size: 15px; letter-spacing: -.01em; text-decoration: none; }
+.garage-signup-brand-light { color: var(--signup-green); }
+.garage-signup-brand-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #14241B; background: #F2F5F1; font-size: 18px; letter-spacing: 0; }
+.garage-signup-top-login { color: #aeb9ae; font-size: 13px; }
+.garage-signup-top-login a { margin-left: 8px; color: var(--signup-green); font-weight: 700; text-decoration: none; }
+.garage-signup-layout { max-width: 1240px; min-height: calc(100vh - 145px); margin: 34px auto 0; display: grid; grid-template-columns: minmax(250px, .78fr) minmax(480px, 1.22fr); align-items: center; gap: clamp(32px, 6vw, 88px); padding-bottom: 32px; }
+.garage-signup-intro { padding: 20px 0; }
+.garage-signup-eyebrow, .garage-signup-step { font-size: 13px; letter-spacing: 0; font-weight: 500; }
+.garage-signup-eyebrow { color: #b5c5b4; display: flex; align-items: center; gap: 9px; }
+.garage-signup-eyebrow > span { width: 7px; height: 7px; border-radius: 50%; background: var(--signup-green); color: rgba(169,205,183,.4); animation: pg-live 2.4s var(--ease) infinite; }
+.garage-signup-intro h1 { margin: 23px 0 15px; color: #f5f6ef; font-size: clamp(42px, 5vw, 64px); letter-spacing: -.055em; line-height: 1.02; font-weight: 500; }
+.garage-signup-intro h1 em { color: var(--signup-green); font-style: normal; }
+.garage-signup-lead { max-width: 410px; color: #b1bbb1; font-size: 15px; line-height: 1.75; }
+.garage-signup-benefits { display: grid; gap: 21px; margin-top: 39px; }
+.garage-signup-benefits > div { display: flex; align-items: flex-start; gap: 14px; }
+.garage-signup-benefits b { color: var(--signup-green); font-size: 10px; letter-spacing: .1em; padding-top: 2px; }
+.garage-signup-benefits span { display: grid; gap: 4px; }
+.garage-signup-benefits strong { color: #f0f3ec; font-size: 13px; }
+.garage-signup-benefits small { color: #929e93; font-size: 12px; }
+.garage-signup-note { margin-top: 34px; padding-top: 19px; border-top: 1px solid rgba(255,255,255,.1); color: #a2afa3; font-size: 12px; }
+.garage-signup-note span { color: var(--signup-green); margin-right: 8px; }
+.garage-signup-card { color: var(--signup-ink); background: var(--signup-card); border-radius: 19px; padding: clamp(25px, 4vw, 43px); box-shadow: 0 24px 64px rgba(0,0,0,.28); animation: pg-dialog-in 560ms var(--ease-enter) 100ms backwards; }
+.garage-signup-card-head { margin-bottom: 25px; }
+.garage-signup-card .garage-signup-step { color: #637263; }
+.garage-signup-card .garage-signup-step span { color: var(--accent); margin: 0 7px; }
+.garage-signup-card h2 { margin: 9px 0 8px; font-size: clamp(25px, 3vw, 32px); letter-spacing: -.04em; line-height: 1.15; color: #1a2a1d; }
+.garage-signup-card-head p, .garage-signup-success > p { margin: 0; color: var(--signup-muted); font-size: 13px; line-height: 1.6; }
+.garage-signup-form { display: grid; gap: 22px; }
+.garage-signup-form fieldset { padding: 0; margin: 0; border: 0; }
+.garage-signup-form legend { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; color: #243327; font-size: 13px; font-weight: 800; }
+.garage-signup-form legend span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); font-size: 10px; }
+.garage-signup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 14px; }
+.garage-signup-fields-three { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.garage-signup-field { min-width: 0; display: grid; gap: 6px; color: #4c5c4e; font-size: 13px; font-weight: 500; }
+.garage-signup-field i { color: #c1664c; font-style: normal; margin-left: 3px; }
+.garage-signup-field input { width: 100%; height: 42px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: 10px; padding: 0 11px; outline: none; background: #fff; color: #1c2a20; font: inherit; font-size: 13px; transition: border-color .16s, box-shadow .16s; }
+.garage-signup-field input::placeholder { color: #a3ada4; font-weight: 450; }
+.garage-signup-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.garage-signup-terms { display: flex; align-items: center; gap: 9px; color: #526052; font-size: 12px; }
+.garage-signup-terms input { accent-color: var(--accent); width: 15px; height: 15px; }
+.garage-signup-submit { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 10px; background: var(--accent); color: #FFFFFF; font-size: 15px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(29,34,31,.16); text-decoration: none; cursor: pointer; transition: background .18s, transform .18s; }
+.garage-signup-submit:hover { background: var(--accent-hover); }
+.garage-signup-submit:disabled { cursor: wait; opacity: .7; }
+.garage-signup-submit span { color: #FFFFFF; font-size: 17px; transition: transform var(--m-in) var(--ease); }
+.garage-signup-submit:hover span { transform: translateX(3px); }
+.garage-signup-privacy { margin: -10px 0 0; text-align: center; color: #89958b; font-size: 10px; }
+.garage-signup-alert { padding: 11px 13px; margin: -9px 0 20px; border: 1px solid #edc4b9; border-radius: 8px; background: #fff0eb; color: #9a3927; font-size: 12px; }
+.garage-signup-success { min-height: 460px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.garage-signup-success-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 22px; border-radius: 16px; background: var(--success-soft); color: var(--success); font-size: 26px; font-weight: 800; }
+.garage-signup-success-details { width: 100%; display: grid; gap: 12px; margin: 24px 0; padding: 17px; box-sizing: border-box; border: 1px solid #e1e5dd; border-radius: 10px; background: #fff; }
+.garage-signup-success-details span { display: flex; justify-content: space-between; gap: 12px; color: #778278; font-size: 9px; letter-spacing: .1em; }
+.garage-signup-success-details strong { color: #243327; font-size: 11px; letter-spacing: 0; }
+.garage-signup-signin { width: 100%; box-sizing: border-box; }
+.garage-signup-create-another { margin: 16px auto 0; border: 0; background: none; color: #617261; font: inherit; font-size: 12px; cursor: pointer; }
+.garage-signup-footer { max-width: 1240px; height: 45px; display: flex; justify-content: space-between; align-items: center; margin: 0 auto; border-top: 1px solid rgba(255,255,255,.08); color: #78867a; font-size: 9px; letter-spacing: .13em; }
+.garage-signup-footer span:first-child { color: #abb7ac; font-weight: 800; }
+@media (max-width: 900px) {
+    .garage-signup-page { padding: 0 24px; }
+    .garage-signup-layout { grid-template-columns: 1fr; gap: 25px; max-width: 620px; margin-top: 20px; }
+    .garage-signup-intro { padding: 12px 0 0; }
+    .garage-signup-intro h1 { font-size: 43px; margin: 14px 0 8px; }
+    .garage-signup-lead { margin: 0; }
+    .garage-signup-benefits, .garage-signup-note { display: none; }
+    .garage-signup-card { order: 2; }
+    .garage-signup-footer { max-width: 620px; }
+}
+@media (max-width: 540px) {
+    .garage-signup-page { padding: 0 16px; }
+    .garage-signup-topbar { height: 65px; }
+    .garage-signup-top-login { font-size: 11px; }
+    .garage-signup-top-login a { margin-left: 3px; }
+    .garage-signup-intro h1 { font-size: 36px; }
+    .garage-signup-lead { font-size: 13px; }
+    .garage-signup-card { padding: 23px 18px; border-radius: 14px; }
+    .garage-signup-fields, .garage-signup-fields-three { grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+    .garage-signup-field { font-size: 10px; }
+    .garage-signup-field input { height: 40px; padding: 0 9px; font-size: 12px; }
+    .garage-signup-footer { font-size: 8px; letter-spacing: .08em; }
+}
+@media (max-width: 370px) {
+    .garage-signup-fields, .garage-signup-fields-three { grid-template-columns: 1fr; }
+    .garage-signup-top-login { max-width: 150px; text-align: right; line-height: 1.5; }
+}

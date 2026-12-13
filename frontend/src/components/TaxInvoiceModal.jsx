@@ -1,0 +1,706 @@
+import React, { useState, useEffect, useRef } from 'react';
+import PrintIcon from '@mui/icons-material/Print';
+import CloseIcon from '@mui/icons-material/Close';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import CheckIcon from '@mui/icons-material/Check';
+import SaveIcon from '@mui/icons-material/Save';
+import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
+import { API_BASE_URL } from '../config/api';
+import VehicleVisual from './VehicleVisual';
+import './css/TaxInvoiceModal.css';
+
+export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) {
+    const { isAdmin } = useAuth();
+    const { currency, taxPercentage: defaultTaxRate, workshopName } = useCurrency();
+    const [copied, setCopied] = useState(false);
+
+    // Initial tax rate resolution from invoice or global settings (default 5%)
+    const getInitialTax = () => {
+        if (invoice?.tax_percentage !== undefined && invoice?.tax_percentage !== null) {
+            return String(parseFloat(invoice.tax_percentage));
+        }
+        return String(defaultTaxRate !== undefined ? defaultTaxRate : 5);
+    };
+
+    const [taxPercentage, setTaxPercentage] = useState(getInitialTax);
+    const [savedTaxPercentage, setSavedTaxPercentage] = useState(() => parseFloat(getInitialTax()) || 0);
+    const [isSavingTax, setIsSavingTax] = useState(false);
+    const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
+    const [saveErrorMsg, setSaveErrorMsg] = useState('');
+
+    // Customer VAT State
+    const [customerVat, setCustomerVat] = useState(invoice?.customer_vat || '');
+    const [isEditingVat, setIsEditingVat] = useState(false);
+    const [vatInput, setVatInput] = useState(invoice?.customer_vat || '');
+    const [isSavingVat, setIsSavingVat] = useState(false);
+    const [vatSuccessMsg, setVatSuccessMsg] = useState('');
+    const [vatErrorMsg, setVatErrorMsg] = useState('');
+    const prevInvoiceKeyRef = useRef(null);
+
+    // Keep state in sync with invoice prop, clearing feedback toasts only when switching invoices
+    useEffect(() => {
+        if (invoice) {
+            const invoiceKey = `${invoice.invoice_id || ''}::${invoice.work_order_id || ''}`;
+            const isDifferentInvoice = prevInvoiceKeyRef.current !== invoiceKey;
+            prevInvoiceKeyRef.current = invoiceKey;
+
+            const tax = invoice.tax_percentage !== undefined && invoice.tax_percentage !== null
+                ? parseFloat(invoice.tax_percentage)
+                : (defaultTaxRate !== undefined ? defaultTaxRate : 5);
+            setTaxPercentage(String(tax));
+            setSavedTaxPercentage(tax);
+            setCustomerVat(invoice.customer_vat || '');
+            setVatInput(invoice.customer_vat || '');
+            if (isDifferentInvoice) {
+                setSaveSuccessMsg('');
+                setSaveErrorMsg('');
+                setVatSuccessMsg('');
+                setVatErrorMsg('');
+                setIsEditingVat(false);
+            }
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [invoice?.invoice_id, invoice?.work_order_id, invoice?.tax_percentage, invoice?.customer_vat, defaultTaxRate]);
+
+    if (!invoice) return null;
+
+    const handlePrint = () => {
+        window.print();
+    };
+
+    // Customer & Vehicle data resolution
+    const ownerName = invoice.owner_name || invoice.full_name || 'Valued Customer';
+    const ownerPhone = invoice.owner_phone || invoice.phone_number || '--';
+    const vehiclePlate = invoice.license_plate || '--';
+    const vehicleModel = `${invoice.year || ''} ${invoice.make || ''} ${invoice.model || ''}`.trim() || 'Vehicle';
+    const vehicleVin = invoice.vin ? `${invoice.vin}` : '196320 Kms';
+    const invoiceId = invoice.invoice_id || `INV-${invoice.work_order_id || '82-4756'}`;
+    // Format date as DD-MM-YY safely from YYYY-MM-DD, ISO string, or Date
+    let formattedDate = '--';
+    const rawDateStr = invoice.date_issued
+        ? (typeof invoice.date_issued === 'string' ? invoice.date_issued : new Date(invoice.date_issued).toISOString())
+        : new Date().toISOString();
+    const dateOnly = rawDateStr.split('T')[0].trim();
+    const dateParts = dateOnly.split('-');
+    if (dateParts.length === 3 && dateParts[0].length === 4) {
+        formattedDate = `${dateParts[2].padStart(2, '0')}-${dateParts[1].padStart(2, '0')}-${dateParts[0].slice(-2)}`;
+    } else {
+        const d = new Date(rawDateStr);
+        if (!isNaN(d.getTime())) {
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = String(d.getFullYear()).slice(-2);
+            formattedDate = `${day}-${month}-${year}`;
+        } else {
+            formattedDate = dateOnly || '--';
+        }
+    }
+
+    // Items list resolution
+    const rawItems = invoice.items || [];
+    const fallbackAmount = parseFloat(invoice.subtotal ?? invoice.total_cost ?? invoice.total_amount ?? 0);
+    const resolvedFallbackAmount = Number.isFinite(fallbackAmount) ? fallbackAmount : 0;
+    const items = rawItems.length > 0 ? rawItems : [
+        {
+            item_id: 1,
+            description: invoice.initial_observations || 'Comprehensive Vehicle Repair & Diagnostic Service',
+            quantity_or_hours: 1,
+            unit_price: resolvedFallbackAmount,
+            total_price: resolvedFallbackAmount,
+        }
+    ];
+
+    // Calculate line items breakdown with customizable VAT rate (Default 5%)
+    // Base unit price is exclusive of tax; Tax is generated ON TOP of the base price.
+    const currDecimals = currency?.decimals !== undefined ? currency.decimals : 2;
+    const currSymbol = currency?.symbol || currency?.code || '$';
+    const currentTaxRate = (parseFloat(taxPercentage) || 0) / 100;
+    let totalExclVatSum = 0;
+    let totalVatSum = 0;
+    let totalInclVatSum = 0;
+    let totalQtySum = 0;
+
+    const tableRows = items.map((item, index) => {
+        const qty = parseFloat(item.quantity_or_hours || 1);
+        const unitPriceBase = parseFloat(
+            item.unit_price !== undefined && item.unit_price !== null
+                ? item.unit_price
+                : (item.total_price ? item.total_price / qty : 0)
+        );
+
+        const lineBase = qty * unitPriceBase;
+        const lineVat = lineBase * currentTaxRate;
+        const lineTotal = lineBase + lineVat;
+
+        totalQtySum += qty;
+        totalExclVatSum += lineBase;
+        totalVatSum += lineVat;
+        totalInclVatSum += lineTotal;
+
+        return {
+            index: index + 1,
+            description: item.description || item.part_name || 'Vehicle Service',
+            qty: qty,
+            unitPrice: unitPriceBase.toFixed(currDecimals),
+            amountExcl: lineBase.toFixed(currDecimals),
+            vat: lineVat.toFixed(currDecimals),
+            amountTotal: lineTotal.toFixed(currDecimals),
+        };
+    });
+
+    const isPaid = invoice.status === 'paid';
+    const paidAmount = isPaid ? totalInclVatSum.toFixed(currDecimals) : (0).toFixed(currDecimals);
+    const outstandingAmount = isPaid ? (0).toFixed(currDecimals) : totalInclVatSum.toFixed(currDecimals);
+
+    const parsedTaxInput = parseFloat(taxPercentage);
+    const hasUnsavedTaxChanges =
+        taxPercentage !== '' &&
+        Number.isFinite(parsedTaxInput) &&
+        parsedTaxInput !== parseFloat(savedTaxPercentage ?? 0);
+
+    const handleSaveTaxRate = async () => {
+        const targetId = invoice.invoice_id || invoice.work_order_id;
+        if (!targetId) return;
+
+        // Hard Lock: Settled/paid invoices cannot have tax percentage changed
+        if (isPaid) {
+            setSaveErrorMsg("This invoice is marked as 'Paid'. The tax percentage is locked on settled invoices.");
+            setTimeout(() => setSaveErrorMsg(''), 4000);
+            return;
+        }
+
+        const numTax = parseFloat(taxPercentage);
+        if (isNaN(numTax) || numTax < 0 || numTax > 100) {
+            setSaveErrorMsg('Tax rate must be between 0% and 100%');
+            setTimeout(() => setSaveErrorMsg(''), 4000);
+            return;
+        }
+
+        setIsSavingTax(true);
+        setSaveErrorMsg('');
+        setSaveSuccessMsg('');
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/invoices/${encodeURIComponent(targetId)}/tax`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tax_percentage: numTax }),
+            });
+            const json = await res.json();
+            if (res.ok && json.success) {
+                setSavedTaxPercentage(numTax);
+                setSaveSuccessMsg(`Saved! Tax rate set to ${numTax}%`);
+                setTimeout(() => setSaveSuccessMsg(''), 4000);
+
+                const updatedInvoice = {
+                    ...invoice,
+                    ...(json.data || {}),
+                    tax_percentage: numTax,
+                    tax_amount: json.data?.tax_amount !== undefined ? json.data.tax_amount : totalVatSum.toFixed(currDecimals),
+                    total_amount: json.data?.total_amount !== undefined ? json.data.total_amount : totalInclVatSum.toFixed(currDecimals),
+                };
+
+                if (onInvoiceUpdated) {
+                    onInvoiceUpdated(updatedInvoice);
+                }
+            } else {
+                setSaveErrorMsg(json.error || 'Failed to save tax rate');
+                setTimeout(() => setSaveErrorMsg(''), 4000);
+            }
+        } catch (err) {
+            setSaveErrorMsg(`Error: ${err.message}`);
+            setTimeout(() => setSaveErrorMsg(''), 4000);
+        } finally {
+            setIsSavingTax(false);
+        }
+    };
+
+    // Save or update Customer VAT / TRN
+    const handleSaveCustomerVat = async () => {
+        const targetId = invoice.invoice_id || invoice.work_order_id;
+        if (!targetId) return;
+
+        setIsSavingVat(true);
+        setVatErrorMsg('');
+        setVatSuccessMsg('');
+
+        try {
+            const cleanVat = (vatInput || '').trim();
+            const res = await fetch(`${API_BASE_URL}/invoices/${encodeURIComponent(targetId)}/customer-vat`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ customer_vat: cleanVat }),
+            });
+            const json = await res.json();
+            if (res.ok && json.success) {
+                setCustomerVat(cleanVat);
+                setIsEditingVat(false);
+                setVatSuccessMsg(cleanVat ? `Customer VAT saved as ${cleanVat}!` : 'Customer VAT cleared!');
+                setTimeout(() => setVatSuccessMsg(''), 4000);
+
+                const updatedInvoice = {
+                    ...invoice,
+                    customer_vat: cleanVat,
+                };
+
+                if (onInvoiceUpdated) {
+                    onInvoiceUpdated(updatedInvoice);
+                }
+            } else {
+                setVatErrorMsg(json.error || 'Failed to update customer VAT');
+                setTimeout(() => setVatErrorMsg(''), 4000);
+            }
+        } catch (err) {
+            setVatErrorMsg(`Error: ${err.message}`);
+            setTimeout(() => setVatErrorMsg(''), 4000);
+        } finally {
+            setIsSavingVat(false);
+        }
+    };
+
+    const handleCopySummary = () => {
+        const text = `Official Tax Invoice #${invoiceId}
+Date: ${formattedDate}
+Customer: ${ownerName} (${ownerPhone})${customerVat ? ` | VAT: ${customerVat}` : ''}
+Vehicle: ${vehicleModel} [Plate: ${vehiclePlate} | VIN: ${vehicleVin}]
+VAT Rate: ${(parseFloat(taxPercentage) || 0)}%
+Total Amount: ${currSymbol} ${totalInclVatSum.toFixed(currDecimals)} (${isPaid ? 'PAID IN FULL' : 'PAYMENT DUE: ' + currSymbol + ' ' + outstandingAmount})
+Precision Garage Workshop Management System`;
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+    };
+
+    return (
+        <div className="tax-invoice-modal-overlay" onClick={onClose}>
+            <div className="tax-invoice-modal-container" onClick={(e) => e.stopPropagation()}>
+                {/* On-Screen Action Toolbar */}
+                <div className="tax-invoice-modal-toolbar">
+                    {/* Top Row: Title, ID Badge, Actions */}
+                    <div className="toolbar-top-row">
+                        <div className="toolbar-left-info">
+                            <div className="toolbar-main-heading">
+                                <span className="material-symbols-outlined toolbar-icon">receipt_long</span>
+                                <span className="toolbar-title-text">Official Tax Invoice</span>
+                            </div>
+                            <div className="toolbar-sub-badges">
+                                <span className="invoice-id-pill font-mono">{invoiceId}</span>
+                                <span className="currency-pill">{currency?.code || 'USD'} Standard</span>
+                            </div>
+                        </div>
+
+                        <div className="toolbar-actions">
+                            {isAdmin && !isPaid && hasUnsavedTaxChanges && (
+                                <button
+                                    type="button"
+                                    className="btn-save-invoice-top"
+                                    onClick={handleSaveTaxRate}
+                                    disabled={isSavingTax}
+                                    title="Save modified tax rate to database"
+                                >
+                                    <SaveIcon fontSize="small" />
+                                    <span>{isSavingTax ? 'Saving...' : `Save Tax (${taxPercentage}%)`}</span>
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className="btn-copy-invoice"
+                                onClick={handleCopySummary}
+                                title="Copy invoice summary to clipboard"
+                            >
+                                {copied ? (
+                                    <>
+                                        <CheckIcon fontSize="small" style={{ color: '#129167' }} />
+                                        <span style={{ color: '#129167', fontWeight: 700 }}>Copied!</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <ContentCopyIcon fontSize="small" />
+                                        <span>Copy Summary</span>
+                                    </>
+                                )}
+                            </button>
+                            <button type="button" className="btn-print-invoice" onClick={handlePrint}>
+                                <PrintIcon fontSize="small" />
+                                <span>Print / Save as PDF</span>
+                            </button>
+                            <button type="button" className="btn-close-modal" onClick={onClose} title="Close Preview">
+                                <CloseIcon fontSize="small" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Bottom Strips: Tax Rate Selector & Customer VAT Option (Admin only) */}
+                    {isAdmin && (
+                        <div className="toolbar-sub-strips">
+                            {/* Tax Rate Strip: Locked when Paid, Editable when Pending/Overdue */}
+                            {isPaid ? (
+                                <div className="toolbar-tax-strip tax-strip-locked">
+                                    <div className="tax-strip-label">
+                                        <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#129167' }}>lock</span>
+                                        <span>VAT Tax Rate:</span>
+                                    </div>
+                                    <div className="tax-locked-chip font-mono">
+                                        🔒 {parseFloat(taxPercentage) || 0}% VAT (LOCKED - SETTLED)
+                                    </div>
+                                    <span className="tax-locked-hint">
+                                        This invoice has been marked as <strong>PAID</strong>. Tax percentage is locked on settled invoices.
+                                    </span>
+                                </div>
+                            ) : (
+                                <div className="toolbar-tax-strip">
+                                    <div className="tax-strip-label">
+                                        <span className="material-symbols-outlined" style={{ fontSize: '17px', color: '#2E5B44' }}>tune</span>
+                                        <span>VAT Tax Rate:</span>
+                                    </div>
+
+                                    <div className="tax-strip-presets">
+                                        {[
+                                            { val: 0, label: '0% (Tax Free)' },
+                                            { val: 5, label: '5% (Standard Default)' },
+                                            { val: 10, label: '10%' },
+                                            { val: 15, label: '15%' }
+                                        ].map((preset) => {
+                                            const isActive = parseFloat(taxPercentage) === preset.val;
+                                            return (
+                                                <button
+                                                    key={preset.val}
+                                                    type="button"
+                                                    className={`tax-preset-chip ${isActive ? 'active' : ''}`}
+                                                    onClick={() => setTaxPercentage(preset.val)}
+                                                    title={`Set invoice VAT to ${preset.val}%`}
+                                                >
+                                                    {preset.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="tax-custom-input-wrap">
+                                        <span className="custom-input-label">Custom:</span>
+                                        <div className="custom-input-box-inner">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                step="0.5"
+                                                className="tax-num-field font-mono"
+                                                value={taxPercentage}
+                                                onChange={(e) => setTaxPercentage(e.target.value)}
+                                                title="Custom VAT percentage"
+                                                placeholder="5"
+                                            />
+                                            <span className="tax-percent-symbol">%</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Prominent Save Tax Rate Button */}
+                                    <div className="tax-save-action-wrap">
+                                        <button
+                                            type="button"
+                                            className={`btn-save-tax-rate ${hasUnsavedTaxChanges ? 'has-unsaved' : 'is-saved'}`}
+                                            onClick={handleSaveTaxRate}
+                                            disabled={isSavingTax}
+                                            title={hasUnsavedTaxChanges ? `Click to save ${taxPercentage}% tax rate to DB` : 'Tax rate is saved'}
+                                        >
+                                            {isSavingTax ? (
+                                                <span>Saving...</span>
+                                            ) : hasUnsavedTaxChanges ? (
+                                                <>
+                                                    <SaveIcon fontSize="small" />
+                                                    <span>Save Tax ({taxPercentage}%)</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <CheckIcon fontSize="small" style={{ color: '#129167' }} />
+                                                    <span>Saved ({savedTaxPercentage}%)</span>
+                                                </>
+                                            )}
+                                        </button>
+
+                                        {saveSuccessMsg && (
+                                            <span className="tax-save-feedback success-feedback">
+                                                ✓ {saveSuccessMsg}
+                                            </span>
+                                        )}
+                                        {saveErrorMsg && (
+                                            <span className="tax-save-feedback error-feedback">
+                                                ⚠️ {saveErrorMsg}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Customer VAT / TRN Management Strip */}
+                            <div className="toolbar-vat-strip">
+                                <div className="vat-strip-label">
+                                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#165EB6' }}>badge</span>
+                                    <span>Customer VAT / TRN:</span>
+                                </div>
+
+                                {isEditingVat ? (
+                                    <div className="vat-strip-edit-wrap">
+                                        <input
+                                            type="text"
+                                            className="vat-input-field font-mono"
+                                            value={vatInput}
+                                            onChange={(e) => setVatInput(e.target.value)}
+                                            placeholder="Enter Customer VAT # (e.g. OM1100349203)"
+                                            autoFocus
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') handleSaveCustomerVat();
+                                                if (e.key === 'Escape') {
+                                                    setVatInput(customerVat);
+                                                    setIsEditingVat(false);
+                                                }
+                                            }}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn-vat-save"
+                                            onClick={handleSaveCustomerVat}
+                                            disabled={isSavingVat}
+                                        >
+                                            <SaveIcon fontSize="small" />
+                                            <span>{isSavingVat ? 'Saving...' : 'Save VAT'}</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn-vat-cancel"
+                                            onClick={() => {
+                                                setVatInput(customerVat);
+                                                setIsEditingVat(false);
+                                            }}
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="vat-strip-display-wrap">
+                                        <span className={`vat-val-badge font-mono ${customerVat ? 'has-vat' : 'no-vat'}`}>
+                                            {customerVat ? customerVat : 'No Customer VAT on file'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            className="btn-vat-edit-toggle"
+                                            onClick={() => {
+                                                setVatInput(customerVat);
+                                                setIsEditingVat(true);
+                                            }}
+                                            title="Add or update Customer VAT number"
+                                        >
+                                            <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>edit</span>
+                                            <span>{customerVat ? 'Change VAT' : '+ Add Customer VAT'}</span>
+                                        </button>
+                                    </div>
+                                )}
+
+                                {vatSuccessMsg && (
+                                    <span className="tax-save-feedback success-feedback">
+                                        ✓ {vatSuccessMsg}
+                                    </span>
+                                )}
+                                {vatErrorMsg && (
+                                    <span className="tax-save-feedback error-feedback">
+                                        ⚠️ {vatErrorMsg}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* ========================================================= */}
+                {/* TAX INVOICE A4 DOCUMENT CONTAINER (MATCHING SAMPLE IMAGE) */}
+                {/* ========================================================= */}
+                <div className="tax-invoice-paper" id="printable-tax-invoice">
+                    {/* Authentic Official Rubber Watermark Stamp */}
+                    <div className={`invoice-stamp ${isPaid ? 'stamp-paid' : 'stamp-pending'}`}>
+                        <div className="stamp-inner-border">
+                            <span className="stamp-title">{isPaid ? 'PAID IN FULL' : 'PAYMENT DUE'}</span>
+                            <span className="stamp-sub font-mono">{isPaid ? 'OFFICIALLY CLEARED' : 'SETTLEMENT REQUIRED'}</span>
+                        </div>
+                    </div>
+
+                    {/* Header */}
+                    <header className="invoice-doc-header">
+                        {/* Brand Logo Box Left */}
+                        <div className="invoice-brand-box">
+                            <span className="brand-main-txt">{workshopName || 'Precision Garage'}</span>
+                            <span className="brand-sub-txt">Auto Care</span>
+                        </div>
+
+                        {/* Company Details Center */}
+                        <div className="invoice-center-info">
+                            <h1 className="invoice-company-title">
+                                {workshopName || 'Precision Garage'}
+                            </h1>
+                            <p className="invoice-company-details">
+                                Phone # 9966 9403
+                            </p>
+                            <p className="invoice-company-details">
+                                Oman Oil Modern Hayy As Sarah Rustaq Oman
+                            </p>
+                            <p className="invoice-company-details">
+                                VAT # OM1100349203
+                            </p>
+                            <div className="invoice-doc-type-title">
+                                TAX INVOICE
+                            </div>
+                        </div>
+
+                        {/* Arabic Brand Box Right */}
+                        <div className="invoice-arabic-box">
+                            <span className="arabic-main-txt">برودرايف</span>
+                            <span className="arabic-sub-txt">للعناية بالسيارات</span>
+                        </div>
+                    </header>
+
+                    {/* Metadata Section */}
+                    <section className="invoice-metadata-grid">
+                        {/* Column 1: Bill To */}
+                        <div className="meta-column">
+                            <div>CR # 1470856</div>
+                            <div className="meta-label-strong">Bill To :</div>
+                            <div className="meta-label-strong">{ownerName}</div>
+                            <div>{ownerPhone}</div>
+                            {customerVat ? (
+                                <div className="doc-customer-vat-box">
+                                    <span className="meta-label-strong">VAT / TRN #: </span>
+                                    <span className="font-mono">{customerVat}</span>
+                                </div>
+                            ) : null}
+                        </div>
+
+                        {/* Column 2: Vehicle */}
+                        <div className="meta-column" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
+                            <VehicleVisual
+                                type={invoice.vehicle_type}
+                                make={invoice.make}
+                                model={invoice.model}
+                                size="xs"
+                                showBadge={false}
+                            />
+                            <div>
+                                <div className="meta-label-strong">Vehicle: {vehicleModel}</div>
+                                <div>Plate: {vehiclePlate}</div>
+                                <div>VIN: {vehicleVin}</div>
+                            </div>
+                        </div>
+
+                        {/* Column 3: Tax Invoice Details */}
+                        <div className="meta-column meta-right-align">
+                            <div className="meta-row-right">
+                                <span className="meta-label-strong">Tax Invoice #</span>
+                                <span>{invoiceId}</span>
+                            </div>
+                            <div className="meta-row-right">
+                                <span className="meta-label-strong">Date:</span>
+                                <span>{formattedDate}</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Items Table */}
+                    <section className="invoice-table-section">
+                        <table className="invoice-items-table">
+                            <thead>
+                                <tr>
+                                    <th style={{ width: '35px' }} className="col-center">#</th>
+                                    <th>Service</th>
+                                    <th style={{ width: '45px' }} className="col-center">Qty</th>
+                                    <th style={{ width: '80px' }} className="col-right">Unit Price</th>
+                                    <th style={{ width: '80px' }} className="col-right">Amount</th>
+                                    <th style={{ width: '75px' }} className="col-right">
+                                        VAT ({parseFloat(taxPercentage) || 0}%)
+                                    </th>
+                                    <th style={{ width: '85px' }} className="col-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {tableRows.map((row) => (
+                                    <tr key={row.index}>
+                                        <td className="col-center">{row.index}</td>
+                                        <td>{row.description}</td>
+                                        <td className="col-center">{row.qty}</td>
+                                        <td className="col-right">{row.unitPrice}</td>
+                                        <td className="col-right">{row.amountExcl}</td>
+                                        <td className="col-right">{row.vat}</td>
+                                        <td className="col-right">{row.amountTotal}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                            <tfoot>
+                                <tr className="table-summary-bar">
+                                    <td colSpan="2"></td>
+                                    <td className="col-center">{totalQtySum}</td>
+                                    <td></td>
+                                    <td className="col-right">{totalExclVatSum.toFixed(currDecimals)}</td>
+                                    <td className="col-right">{totalVatSum.toFixed(currDecimals)}</td>
+                                    <td className="col-right">{totalInclVatSum.toFixed(currDecimals)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </section>
+
+                    {/* Financial Totals Breakdown Box (Right Aligned) */}
+                    <section className="invoice-totals-wrapper">
+                        <div className="invoice-totals-box">
+                            <div className="totals-line-row">
+                                <span>Sub Total</span>
+                                <span>{totalExclVatSum.toFixed(currDecimals)}</span>
+                            </div>
+                            <div className="totals-line-row">
+                                <span>VAT ({parseFloat(taxPercentage) || 0}%)</span>
+                                <span>{totalVatSum.toFixed(currDecimals)}</span>
+                            </div>
+                            <div className="totals-grand-bar">
+                                <span>Grand Total ({currency?.code || currSymbol})</span>
+                                <span>{totalInclVatSum.toFixed(currDecimals)}</span>
+                            </div>
+                            <div className="totals-line-row" style={{ marginTop: '4px' }}>
+                                <span>Paid Amount</span>
+                                <span>{paidAmount}</span>
+                            </div>
+                            <div className="totals-line-row">
+                                <span>Outstanding</span>
+                                <span>{outstandingAmount}</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Warranty & Guarantee Assurance Banner */}
+                    <div className="invoice-guarantee-banner">
+                        <span className="material-symbols-outlined guarantee-icon">verified_user</span>
+                        <div className="guarantee-text">
+                            <strong>Precision Workshop Quality Guarantee:</strong> All installed replacement parts and mechanical craftsmanship are protected under our comprehensive 90-Day or 5,000 KM service assurance warranty.
+                        </div>
+                    </div>
+
+                    {/* Signatures & Seal Section */}
+                    <footer className="invoice-signatures-section">
+                        {/* Receiver Sign Left */}
+                        <div className="sig-box-left">
+                            <div className="sig-name">{ownerName}</div>
+                            <div className="sig-sub-label">Receiver's Sign</div>
+                        </div>
+
+                        {/* Acknowledgment Center */}
+                        <div className="sig-box-center">
+                            <div className="sig-ack-title">ACKNOWLEDGMENT</div>
+                            <div className="sig-sub-label">{workshopName || 'Precision Garage'}</div>
+                        </div>
+
+                        {/* Physical Seal & Sign Placeholder Right */}
+                        <div className="sig-box-right">
+                            <div className="seal-sign-space"></div>
+                            <div className="sig-sub-label">Workshop Seal & Sign</div>
+                        </div>
+                    </footer>
+                </div>
+            </div>
+        </div>
+    );
+}
