@@ -83,6 +83,7 @@ router.post("/login", authLimiter, async (req, res) => {
         const detailsResult = await runWithTenant({
             companyId: activeMembership?.company_id || null,
             locationId: effectiveLocationId,
+            locationScope: activeMembership?.location_id ? "location" : "company",
             userId: user.user_id,
             isPlatformAdmin: platformAdmin.rowCount > 0,
         }, () => pool.query(

@@ -162,6 +162,10 @@ export const authenticateToken = async (req, res, next) => {
             }
             req.user.company_id = membership?.company_id || null;
             req.user.location_id = effectiveLocationId;
+            // A garage admin or staff member belongs to one garage (location) and only
+            // sees that garage's data; owners and customers see the whole company.
+            const locationScope = membership?.location_id ? "location" : "company";
+            req.user.location_scope = locationScope;
             req.user.membership_role = membership?.role || null;
             req.user.staff_id = membership?.staff_id || null;
             req.user.owner_id = membership?.owner_id || null;
@@ -171,6 +175,7 @@ export const authenticateToken = async (req, res, next) => {
             return runWithTenant({
                 companyId: membership?.company_id || null,
                 locationId: effectiveLocationId,
+                locationScope,
                 userId: decoded.user_id,
                 isPlatformAdmin,
             }, next);
@@ -201,6 +206,7 @@ export const requireRole = (allowedRoles = []) => {
             const low = r.toLowerCase();
             if (low === "admin") return ["company_admin"];
             if (low === "owner") return ["car_owner"];
+            if (low === "company_owner") return ["owner"]; // the portfolio owner of the company
             return [low];
         });
         const normalizedAllowedRoles = normalizedAllowed.flat();

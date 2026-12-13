@@ -18,29 +18,40 @@ const slugify = (value) => String(value || "garage").toLowerCase().normalize("NF
 
 router.use(authenticateToken, requireSuperAdmin);
 
-const getOwnedCompany = async (ownerUserId, companyId) => {
+// A portfolio owner owns a company (portal address, logo, customers). Each
+// garage is a workshop location inside that company with its own admin, team,
+// work orders, stock and settings. Routes below that take :garageId use the
+// location id; routes that take :companyId act on the company itself.
+const ownedCompanies = async (ownerUserId) => (await pool.query(
+    `SELECT company_id,display_name,legal_name,country_code,status,plan_code,created_at,portal_slug
+     FROM companies WHERE owner_user_id=$1
+     ORDER BY (portal_slug IS NULL), created_at, company_id`, [ownerUserId]
+)).rows;
+
+const getOwnedGarages = async (ownerUserId, garageId) => {
     const result = await pool.query(
-        `SELECT c.company_id,c.display_name,c.legal_name,c.country_code,c.status,c.plan_code,c.created_at,c.portal_slug,
-                l.location_id,l.location_name,l.address,l.phone,l.timezone,
-                admin.user_id AS admin_user_id,admin.email AS admin_email
-         FROM companies c
+        `SELECT l.location_id AS garage_id,l.location_id,l.location_name,l.address,l.phone,l.timezone,l.status AS location_status,l.created_at,
+                c.company_id,c.display_name AS company_name,c.country_code,c.status,c.plan_code,c.portal_slug,
+                admin.user_id AS admin_user_id,admin.login AS admin_email,admin.full_name AS admin_name
+         FROM workshop_locations l
+         JOIN companies c ON c.company_id=l.company_id
          LEFT JOIN LATERAL (
-            SELECT location_id,location_name,address,phone,timezone
-            FROM workshop_locations WHERE company_id=c.company_id ORDER BY location_id LIMIT 1
-         ) l ON TRUE
-         LEFT JOIN LATERAL (
-            SELECT u.user_id,COALESCE(u.email,u.phone) AS email FROM company_memberships m JOIN users u ON u.user_id=m.user_id
-            WHERE m.company_id=c.company_id AND m.role='company_admin' AND m.is_active=TRUE
+            SELECT u.user_id,COALESCE(u.phone,u.email) AS login,COALESCE(s.full_name,'') AS full_name
+            FROM company_memberships m JOIN users u ON u.user_id=m.user_id
+            LEFT JOIN staff_data s ON s.company_id=m.company_id AND s.staff_id=m.staff_id
+            WHERE m.company_id=l.company_id AND m.role='company_admin' AND m.is_active=TRUE AND m.location_id=l.location_id
             ORDER BY m.membership_id LIMIT 1
          ) admin ON TRUE
-         WHERE c.owner_user_id=$1 AND ($2::bigint IS NULL OR c.company_id=$2)
-         ORDER BY c.created_at DESC`,
-        [ownerUserId, companyId || null]
+         WHERE c.owner_user_id=$1 AND ($2::bigint IS NULL OR l.location_id=$2)
+         ORDER BY l.location_id`,
+        [ownerUserId, garageId || null]
     );
-    return result.rows;
+    return result.rows.map((row) => ({ ...row, display_name: row.location_name }));
 };
 
-const getGarageMetrics = async (companyId) => runWithTenant({ companyId, locationId: null, userId: null }, async () => {
+// Garage figures: work orders, stock, team and invoices are counted for this
+// garage only; customers and vehicles belong to the whole company.
+const getGarageMetrics = async (companyId, locationId) => runWithTenant({ companyId, locationId, locationScope: "location", userId: null }, async () => {
     const [metrics, orders, parts] = await Promise.all([
         pool.query(`SELECT
             (SELECT COUNT(*)::int FROM work_order_data) AS work_orders,
@@ -48,11 +59,11 @@ const getGarageMetrics = async (companyId) => runWithTenant({ companyId, locatio
             (SELECT COUNT(*)::int FROM inventory_data) AS part_types,
             (SELECT COALESCE(SUM(stock_quantity),0)::int FROM inventory_data) AS parts_in_stock,
             (SELECT COUNT(*)::int FROM inventory_data WHERE stock_quantity<=reorder_threshold) AS low_stock_parts,
-            (SELECT COUNT(*)::int FROM vehicles) AS vehicles,
-            (SELECT COUNT(*)::int FROM car_owners) AS customers,
-            (SELECT COUNT(*)::int FROM company_memberships WHERE is_active=TRUE AND role IN ('staff','manager')) AS employees,
+            (SELECT COUNT(DISTINCT w.vehicle_id)::int FROM work_order_data w) AS vehicles,
+            (SELECT COUNT(DISTINCT v.owner_id)::int FROM work_order_data w JOIN vehicles v ON v.vehicle_id=w.vehicle_id) AS customers,
+            (SELECT COUNT(*)::int FROM company_memberships WHERE is_active=TRUE AND role IN ('staff','manager') AND location_id=$1) AS employees,
             (SELECT COUNT(*)::int FROM invoice_data WHERE status::text='paid') AS paid_invoices,
-            (SELECT COALESCE(SUM(total_amount),0)::numeric(14,2) FROM invoice_data WHERE status::text='paid') AS paid_revenue`),
+            (SELECT COALESCE(SUM(total_amount),0)::numeric(14,2) FROM invoice_data WHERE status::text='paid') AS paid_revenue`, [locationId]),
         pool.query(`SELECT w.work_order_id,w.status::text AS status,w.created_at,w.estimated_cost,w.total_cost,
                            v.make,v.model,v.license_plate
                     FROM work_order_data w LEFT JOIN vehicles v ON v.vehicle_id=w.vehicle_id
@@ -63,27 +74,32 @@ const getGarageMetrics = async (companyId) => runWithTenant({ companyId, locatio
     return { metrics: metrics.rows[0], recent_work_orders: orders.rows, inventory: parts.rows };
 });
 
+const parseId = (value) => {
+    const id = Number(value);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+};
+
 router.get("/garages", async (req, res) => {
     try {
-        const garages = await getOwnedCompany(req.user.user_id, null);
+        const [companies, garages] = await Promise.all([ownedCompanies(req.user.user_id), getOwnedGarages(req.user.user_id, null)]);
         const rows = await Promise.all(garages.map(async (garage) => ({
             ...garage,
-            ...(await getGarageMetrics(garage.company_id)).metrics,
+            ...(await getGarageMetrics(garage.company_id, garage.location_id)).metrics,
         })));
-        return res.json({ success: true, portfolio: { user_id: req.user.user_id, garages: rows } });
+        return res.json({ success: true, portfolio: { user_id: req.user.user_id, company: companies[0] || null, companies, garages: rows } });
     } catch (error) {
         console.error("Garage owner portfolio load failed:", error.message);
         return res.status(500).json({ error: "Garage portfolio could not be loaded." });
     }
 });
 
-router.get("/garages/:companyId", async (req, res) => {
-    const companyId = Number(req.params.companyId);
-    if (!Number.isSafeInteger(companyId) || companyId < 1) return res.status(400).json({ error: "A valid garage ID is required." });
+router.get("/garages/:garageId", async (req, res) => {
+    const garageId = parseId(req.params.garageId);
+    if (!garageId) return res.status(400).json({ error: "A valid garage ID is required." });
     try {
-        const [garage] = await getOwnedCompany(req.user.user_id, companyId);
-        if (!garage) return res.status(404).json({ error: "This garage is not part of your portfolio." });
-        const data = await getGarageMetrics(companyId);
+        const [garage] = await getOwnedGarages(req.user.user_id, garageId);
+        if (!garage) return res.status(404).json({ error: "This garage is not part of your company." });
+        const data = await getGarageMetrics(garage.company_id, garage.location_id);
         return res.json({ success: true, garage, ...data });
     } catch (error) {
         console.error("Garage owner detail load failed:", error.message);
@@ -104,7 +120,7 @@ const validateAdmin = (body, country) => {
     return { name, phone, email, password };
 };
 
-const insertGarageAdmin = async (client, companyId, admin) => {
+const insertGarageAdmin = async (client, companyId, locationId, admin) => {
     const byPhone = await client.query("SELECT 1 FROM users WHERE phone=$1", [admin.phone]);
     if (byPhone.rowCount) throw Object.assign(new Error("An account with this phone number already exists."), { status: 409 });
     if (admin.email) {
@@ -118,79 +134,79 @@ const insertGarageAdmin = async (client, companyId, admin) => {
     );
     await client.query(
         `INSERT INTO company_memberships(company_id,location_id,user_id,role,is_default)
-         VALUES($1,NULL,$2,'company_admin',TRUE)`, [companyId,account.rows[0].user_id]
+         VALUES($1,$2,$3,'company_admin',TRUE)`, [companyId,locationId,account.rows[0].user_id]
     );
     return account.rows[0];
 };
 
+// Add a garage to the owner's company. It shares the company's name, logo,
+// portal address and customers; it gets its own settings and bays.
 router.post("/garages", async (req, res) => {
-    const name = String(req.body?.company_name || "").trim();
-    const locationName = String(req.body?.location_name || name).trim();
+    const name = String(req.body?.location_name || "").trim();
     const tax = Number(req.body?.tax_percentage ?? 5);
-    if (name.length < 2 || name.length > 180) return res.status(400).json({ error: "Garage name must contain 2 to 180 characters." });
-    if (locationName.length < 2 || locationName.length > 180) return res.status(400).json({ error: "Workshop name must contain 2 to 180 characters." });
-    if (!Number.isFinite(tax) || tax < 0 || tax > 100) return res.status(400).json({ error: "Tax rate must be between 0 and 100." });
-    const portal = await checkPortalSlug(req.body?.portal_slug);
-    if (portal.error) return res.status(portal.status).json({ error: portal.error, field: "portal_slug" });
+    const currencyCode = String(req.body?.currency_code || "PKR").trim().toUpperCase();
+    const currencySymbol = String(req.body?.currency_symbol || "Rs").trim();
+    if (name.length < 2 || name.length > 180) return res.status(400).json({ error: "The garage name must be 2 to 180 characters.", field: "location_name" });
+    if (!Number.isFinite(tax) || tax < 0 || tax > 100) return res.status(400).json({ error: "Tax rate must be between 0 and 100.", field: "tax_percentage" });
+    if (!/^[A-Z]{3}$/.test(currencyCode)) return res.status(400).json({ error: "Currency code must be three letters, like PKR.", field: "currency_code" });
+    if (!currencySymbol || currencySymbol.length > 8) return res.status(400).json({ error: "Enter a currency symbol, like Rs.", field: "currency_symbol" });
+    const companies = await ownedCompanies(req.user.user_id);
+    const requestedCompany = req.body?.company_id ? companies.find((c) => String(c.company_id) === String(req.body.company_id)) : companies[0];
+    if (!requestedCompany) return res.status(404).json({ error: "Create your company first." });
+    const companyId = requestedCompany.company_id;
 
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        const company = await client.query(
-            `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at,portal_slug,portal_slug_set_at)
-             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP,$5,CURRENT_TIMESTAMP) RETURNING company_id`,
-            [name,`${slugify(name)}-${crypto.randomBytes(3).toString("hex")}`,req.body?.country_code ? String(req.body.country_code).slice(0,2).toUpperCase() : null,req.user.user_id,portal.slug]
-        );
-        const companyId = company.rows[0].company_id;
+        const duplicate = await client.query("SELECT 1 FROM workshop_locations WHERE company_id=$1 AND LOWER(location_name)=LOWER($2)", [companyId, name]);
+        if (duplicate.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: `You already have a garage called ${name}.`, field: "location_name" }); }
         const location = await client.query(
             `INSERT INTO workshop_locations(company_id,location_name,slug,address,phone,timezone,booking_email)
              VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING location_id`,
-            [companyId,locationName,`${slugify(locationName)}-${crypto.randomBytes(2).toString("hex")}`,req.body?.address || null,req.body?.phone || null,req.body?.timezone || "Asia/Karachi",req.body?.booking_email || null]
+            [companyId,name,`${slugify(name)}-${crypto.randomBytes(2).toString("hex")}`,req.body?.address || null,req.body?.phone || null,req.body?.timezone || "Asia/Karachi",req.body?.booking_email || null]
         );
         const locationId = location.rows[0].location_id;
-        await client.query("SELECT set_config('app.company_id',$1,true),set_config('app.location_id',$2,true),set_config('app.user_id',$3,true)",[String(companyId),String(locationId),String(req.user.user_id)]);
+        await client.query("SELECT set_config('app.company_id',$1,true),set_config('app.location_id',$2,true),set_config('app.user_id',$3,true),set_config('app.location_scope','location',true)",[String(companyId),String(locationId),String(req.user.user_id)]);
         await client.query(
             `INSERT INTO workshop_settings(company_id,location_id,tax_percentage,currency_code,currency_symbol,currency_decimals,workshop_name)
              VALUES($1,$2,$3,$4,$5,2,$6)`,
-            [companyId,locationId,tax,String(req.body?.currency_code || "PKR").toUpperCase(),String(req.body?.currency_symbol || "Rs"),locationName]
+            [companyId,locationId,tax,currencyCode,currencySymbol,name]
         );
         await client.query(
             `INSERT INTO workshop_bays(company_id,location_id,bay_id,bay_name)
              VALUES($1,$2,'B1','Bay 1'),($1,$2,'B2','Bay 2'),($1,$2,'B3','Bay 3')
-             ON CONFLICT(company_id,bay_id) DO NOTHING`, [companyId,locationId]
+             ON CONFLICT(company_id,location_id,bay_id) DO NOTHING`, [companyId,locationId]
         );
-        await client.query("INSERT INTO referral_programs(company_id) VALUES($1) ON CONFLICT(company_id) DO NOTHING", [companyId]);
         await client.query("COMMIT");
-        await inheritPortfolioLogo(req.user.user_id, companyId).catch((error) => console.error("Logo inherit failed:", error.message));
-        return res.status(201).json({ success: true, garage: { company_id: companyId, display_name: name, portal_slug: portal.slug, location_id: locationId, admin_email: null } });
+        return res.status(201).json({ success: true, garage: { garage_id: locationId, location_id: locationId, company_id: companyId, display_name: name, portal_slug: requestedCompany.portal_slug, admin_email: null } });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
-        const slugError = portalSlugDbError(error);
-        if (slugError) return res.status(slugError.status).json({ error: slugError.error, field: "portal_slug" });
         console.error("Garage creation failed:", error.message);
-        return res.status(error.status || 500).json({ error: error.status ? error.message : "Garage could not be created." });
+        return res.status(error.status || 500).json({ error: error.status ? error.message : "The garage could not be created." });
     } finally {
         client.release();
     }
 });
 
-router.post("/garages/:companyId/admin", async (req, res) => {
-    const companyId = Number(req.params.companyId);
-    if (!Number.isSafeInteger(companyId) || companyId < 1) return res.status(400).json({ error: "A valid garage ID is required." });
-    const admin = validateAdmin(req.body, await companyCountry(companyId));
+router.post("/garages/:garageId/admin", async (req, res) => {
+    const garageId = parseId(req.params.garageId);
+    if (!garageId) return res.status(400).json({ error: "A valid garage ID is required." });
+    const [garage] = await getOwnedGarages(req.user.user_id, garageId);
+    if (!garage) return res.status(404).json({ error: "This garage is not part of your company." });
+    const admin = validateAdmin(req.body, await companyCountry(garage.company_id));
     if (admin.error) return res.status(400).json({ error: admin.error });
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        const company = await client.query("SELECT company_id FROM companies WHERE company_id=$1 AND owner_user_id=$2 FOR UPDATE",[companyId,req.user.user_id]);
-        if (!company.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ error: "This garage is not part of your portfolio." }); }
-        const adminExists = await client.query("SELECT 1 FROM company_memberships WHERE company_id=$1 AND role='company_admin' AND is_active=TRUE",[companyId]);
-        if (adminExists.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: "This garage already has an active administrator." }); }
-        const account = await insertGarageAdmin(client,companyId,admin);
+        await client.query("SELECT 1 FROM workshop_locations WHERE location_id=$1 FOR UPDATE", [garageId]);
+        const adminExists = await client.query("SELECT 1 FROM company_memberships WHERE company_id=$1 AND location_id=$2 AND role='company_admin' AND is_active=TRUE",[garage.company_id, garageId]);
+        if (adminExists.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: "This garage already has an administrator." }); }
+        const account = await insertGarageAdmin(client, garage.company_id, garageId, admin);
         await client.query("COMMIT");
         return res.status(201).json({ success: true, admin_email: account.email, admin_phone: account.phone, admin_login: account.phone || account.email });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
+        if (error.code === "23505") return res.status(409).json({ error: "This garage already has an administrator." });
         return res.status(error.status || 500).json({ error: error.status ? error.message : "Garage administrator could not be created." });
     } finally {
         client.release();

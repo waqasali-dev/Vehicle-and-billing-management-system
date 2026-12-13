@@ -7,7 +7,7 @@ const router = express.Router();
 const cacheKeyFor = (req) => `garage:cache:settings:${req.user?.company_id}:${req.user?.location_id || "all"}`;
 
 // GET /api/settings - Fetch workshop settings (tax, currency, etc.)
-router.get("/", authenticateToken, requireRole(["admin", "staff", "owner"]), async (req, res) => {
+router.get("/", authenticateToken, requireRole(["admin", "staff", "owner", "company_owner"]), async (req, res) => {
     try {
         const cacheKey = cacheKeyFor(req);
         const locationId = req.user.location_id;

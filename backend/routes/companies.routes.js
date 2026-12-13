@@ -76,7 +76,7 @@ router.post("/signup", async (req, res) => {
         await client.query(
             `INSERT INTO workshop_bays(company_id,location_id,bay_id,bay_name)
              VALUES($1,$2,'B1','Bay 1'),($1,$2,'B2','Bay 2'),($1,$2,'B3','Bay 3')
-             ON CONFLICT(company_id,bay_id) DO NOTHING`, [companyId,locationId]
+             ON CONFLICT(company_id,location_id,bay_id) DO NOTHING`, [companyId,locationId]
         );
         await client.query("INSERT INTO referral_programs(company_id) VALUES($1) ON CONFLICT(company_id) DO NOTHING", [companyId]);
         await client.query("COMMIT");

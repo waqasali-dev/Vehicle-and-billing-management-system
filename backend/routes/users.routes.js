@@ -41,9 +41,11 @@ router.get("/", authenticateToken, requireRole(["admin"]), async (req, res) => {
             LEFT JOIN staff_data s ON s.staff_id=m.staff_id AND s.company_id=m.company_id
             LEFT JOIN car_owners o ON o.owner_id=m.owner_id AND o.company_id=m.company_id
             WHERE m.role NOT IN ('owner','company_admin')
+              -- a garage admin sees their own garage's team plus the company's customers
+              AND ($2::bigint IS NULL OR m.location_id IS NULL OR m.location_id = $2)
             ORDER BY u.user_id DESC;
         `;
-        const result = await pool.query(query, [req.user.company_id]);
+        const result = await pool.query(query, [req.user.company_id, req.user.location_scope === "location" ? req.user.location_id : null]);
 
         const formattedUsers = result.rows.map((row) => {
             let linkedName = "Admin Superuser";
@@ -332,7 +334,8 @@ export const handleCreateUser = async (req, res) => {
              VALUES($1,$2,$3,$4,FALSE,$5,$6)
              ON CONFLICT(company_id,user_id) DO UPDATE SET role=EXCLUDED.role,is_active=TRUE,
                staff_id=EXCLUDED.staff_id,owner_id=EXCLUDED.owner_id`,
-            [req.user.company_id, req.user.location_id || null, userResult.rows[0].user_id, membershipRole, targetStaffId, targetOwnerId]
+            // Staff belong to the garage that hired them; customers belong to the whole company.
+            [req.user.company_id, membershipRole === "car_owner" ? null : (req.user.location_id || null), userResult.rows[0].user_id, membershipRole, targetStaffId, targetOwnerId]
         );
 
         await client.query("COMMIT");

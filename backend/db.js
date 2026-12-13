@@ -55,11 +55,14 @@ const instrumentClient = (client) => {
         if (!tenant) return originalQuery(...args);
         const command = String(typeof args[0] === 'string' ? args[0] : args[0]?.text || '').trim().toUpperCase();
         const applyTenant = async () => {
-            await originalQuery("SELECT set_config('app.company_id', $1, true), set_config('app.location_id', $2, true), set_config('app.user_id', $3, true), set_config('app.platform_admin', $4, true)", [
+            // location_scope 'location' limits garage data (work orders, staff, stock...)
+            // to app.location_id; 'company' (the default) sees every garage of the company.
+            await originalQuery("SELECT set_config('app.company_id', $1, true), set_config('app.location_id', $2, true), set_config('app.user_id', $3, true), set_config('app.platform_admin', $4, true), set_config('app.location_scope', $5, true)", [
                 tenant.companyId == null ? '' : String(tenant.companyId),
                 tenant.locationId == null ? '' : String(tenant.locationId),
                 tenant.userId == null ? '' : String(tenant.userId),
                 tenant.isPlatformAdmin ? 'true' : 'false',
+                tenant.locationScope === 'location' ? 'location' : 'company',
             ]);
             tenantApplied = true;
         };

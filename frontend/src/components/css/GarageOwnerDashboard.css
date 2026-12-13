@@ -162,3 +162,6 @@
 .garage-owner-portal a:hover { text-decoration: underline; }
 .garage-owner-portal .material-symbols-outlined { font-size: 16px; }
 .garage-owner-form-grid > .wide { grid-column: 1 / -1; }
+
+.garage-owner-company-portal { display: block; margin-top: 10px; font-size: 13.5px; }
+.garage-owner-company-portal a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
