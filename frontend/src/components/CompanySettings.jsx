@@ -5,7 +5,7 @@ import { API_BASE_URL } from '../config/api';
 import { PortalAddressPanel } from './PortalSlugField';
 import './css/CompanySettings.css';
 
-const emptyCompany = { display_name: '', legal_name: '', country_code: '', support_email: '', support_phone: '', website: '', tax_identifier: '', brand_color: '#129167' };
+const emptyCompany = { display_name: '', legal_name: '', country_code: '', support_email: '', support_phone: '', website: '', tax_identifier: '', vat_number: '', cr_number: '', brand_color: '#129167' };
 
 export default function CompanySettings() {
     const { user } = useAuth();
@@ -105,10 +105,11 @@ export default function CompanySettings() {
                 {!loading && !selectedGarage && <div className="company-settings-empty">No company found for this account.</div>}
                 {loading && selectedGarage && <div className="company-settings-empty">Loading settings for {selectedGarage.display_name}…</div>}
                 {selectedGarage && !loading && <>
+                    {(!company.vat_number || !company.cr_number) && <div className="company-settings-alert" role="status">Add your company's VAT and CR numbers below. They are printed on every invoice your garages issue.</div>}
                     <form className="company-settings-card company-settings-profile" onSubmit={save}>
                         <div className="company-settings-card-heading"><div><span>Company profile</span><h2>Business identity</h2><p>These details appear in every garage's workspace and on customer documents.</p></div><span className="company-settings-status">{company.status}</span></div>
                         <div className="company-settings-form-grid">
-                            {field('display_name','Brand / trading name','text','Your garage name')}{field('legal_name','Legal company name','text','Registered legal name')}{field('country_code','Country code','text','PK')}{field('support_email','Support email','email','help@yourgarage.com')}{field('support_phone','Business phone','tel','Phone number')}{field('website','Website','url','https://')}{field('tax_identifier','Tax / registration ID','text','Optional registration number')}
+                            {field('display_name','Brand / trading name','text','Your garage name')}{field('legal_name','Legal company name','text','Registered legal name')}{field('country_code','Country code','text','PK')}{field('support_email','Support email','email','help@yourgarage.com')}{field('support_phone','Business phone','tel','Phone number')}{field('website','Website','url','https://')}{field('vat_number','VAT number','text','Printed on every invoice')}{field('cr_number','CR number (company registration)','text','Printed on every invoice')}
                             <label className="company-settings-field"><span>Brand color</span><div className="company-settings-color"><input type="color" value={company.brand_color || '#129167'} onChange={(event) => setCompany((current) => ({ ...current, brand_color: event.target.value }))} /><code>{company.brand_color || '#129167'}</code></div></label>
                         </div>
                         <div className="company-settings-actions"><span>Applies to all of your garages.</span><button type="submit" disabled={saving || loading}>{saving ? 'Saving…' : 'Save company profile'}</button></div>

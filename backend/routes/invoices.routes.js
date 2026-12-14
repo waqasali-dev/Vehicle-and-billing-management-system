@@ -103,11 +103,21 @@ router.get("/", async (req, res) => {
                 v.year,
                 v.license_plate,
                 v.vehicle_type,
-                w.status AS work_order_status
+                w.status AS work_order_status,
+                c.display_name AS issuer_company,
+                c.legal_name AS issuer_legal_name,
+                c.vat_number AS issuer_vat_number,
+                c.cr_number AS issuer_cr_number,
+                gl.location_name AS issuer_garage,
+                gl.phone AS issuer_phone,
+                gl.address AS issuer_address
             FROM invoice_data i
             JOIN car_owners o ON i.owner_id = o.owner_id
             JOIN work_order_data w ON i.work_order_id = w.work_order_id
             JOIN vehicles v ON w.vehicle_id = v.vehicle_id
+            JOIN companies c ON c.company_id = i.company_id
+            -- the garage that carried out the work issues the invoice
+            LEFT JOIN workshop_locations gl ON gl.location_id = COALESCE(w.location_id, i.location_id)
             WHERE ${whereClause}
             ORDER BY i.date_issued DESC, i.invoice_id DESC;
         `;
@@ -189,12 +199,22 @@ router.get("/:id", async (req, res) => {
                 v.license_plate,
                 v.vehicle_type,
                 w.status AS work_order_status,
+                c.display_name AS issuer_company,
+                c.legal_name AS issuer_legal_name,
+                c.vat_number AS issuer_vat_number,
+                c.cr_number AS issuer_cr_number,
+                gl.location_name AS issuer_garage,
+                gl.phone AS issuer_phone,
+                gl.address AS issuer_address,
                 w.initial_observations,
                 s.full_name AS lead_technician_name
             FROM invoice_data i
             JOIN car_owners o ON i.owner_id = o.owner_id
             JOIN work_order_data w ON i.work_order_id = w.work_order_id
             JOIN vehicles v ON w.vehicle_id = v.vehicle_id
+            JOIN companies c ON c.company_id = i.company_id
+            -- the garage that carried out the work issues the invoice
+            LEFT JOIN workshop_locations gl ON gl.location_id = COALESCE(w.location_id, i.location_id)
             LEFT JOIN staff_data s ON w.assigned_staff_id = s.staff_id
             WHERE UPPER(TRIM(i.invoice_id)) = UPPER(TRIM($1))
                OR UPPER(TRIM(i.work_order_id)) = UPPER(TRIM($1));

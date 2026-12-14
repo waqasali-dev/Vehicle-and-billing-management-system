@@ -25,10 +25,21 @@ redis.connect()
     .catch((err) => console.warn("Local Redis is unavailable; using in-memory fallbacks:", err.message));
 
 const redisReady = () => redis.isReady;
+// Cached results are kept apart per company and per view: a garage admin's
+// results (one garage) never mix with the owner's or a customer's (whole
+// company), even when they share the same default location.
+const tenantView = (tenant) => tenant.locationScope === "location" && tenant.locationId ? `location:${tenant.locationId}` : "company";
 const tenantScopedKey = (key) => {
     const tenant = getTenantContext();
     if (String(key).startsWith("garage:user_")) return key;
-    return tenant?.companyId ? `tenant:${tenant.companyId}:location:${tenant.locationId || "all"}:${key}` : key;
+    return tenant?.companyId ? `tenant:${tenant.companyId}:${tenantView(tenant)}:${key}` : key;
+};
+// Changes in one garage can show up in every view of the company (the owner's
+// totals, customers' history), so invalidation clears all of them.
+const companyWidePattern = (key) => {
+    const tenant = getTenantContext();
+    if (String(key).startsWith("garage:user_")) return key;
+    return tenant?.companyId ? `tenant:${tenant.companyId}:*:${key}` : key;
 };
 
 // Cache Telemetry & In-Memory Resilient Cache Fallback
@@ -106,13 +117,16 @@ export const setCache = async (key, value, ttlSeconds = 600) => {
 };
 
 export const deleteCache = async (key) => {
-    const scopedKey = tenantScopedKey(key);
+    const tenant = getTenantContext();
+    if (tenant?.companyId && !String(key).startsWith("garage:user_")) {
+        // Same key in every view of the company. Escape glob characters in the key itself.
+        return deleteCachePattern(String(key).replace(/[*?[\]]/g, "\\$&"));
+    }
     cacheStats.invalidations++;
-    memoryCache.delete(scopedKey);
-
+    memoryCache.delete(key);
     try {
         if (redisReady()) {
-            await redis.del(scopedKey);
+            await redis.del(key);
         }
     } catch (err) {
         console.warn(`Local Redis deleteCache error for key [${key}]:`, err.message);
@@ -120,12 +134,12 @@ export const deleteCache = async (key) => {
 };
 
 export const deleteCachePattern = async (pattern) => {
-    const scopedPattern = tenantScopedKey(pattern);
+    const scopedPattern = companyWidePattern(pattern);
     cacheStats.invalidations++;
 
     // Invalidate matching keys in local memory cache
     try {
-        const regexPattern = new RegExp("^" + scopedPattern.replace(/\*/g, ".*") + "$");
+        const regexPattern = new RegExp("^" + scopedPattern.split("*").map((part) => part.replace(/\\(.)/g, "$1").replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
         for (const k of memoryCache.keys()) {
             if (regexPattern.test(k)) {
                 memoryCache.delete(k);

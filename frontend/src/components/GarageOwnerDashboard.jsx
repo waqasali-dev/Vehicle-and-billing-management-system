@@ -136,7 +136,7 @@ export default function GarageOwnerDashboard() {
                             {!garage.admin_email && <button type="button" className="garage-owner-secondary" onClick={() => { setAdminTargetId((current) => current === String(garage.garage_id) ? '' : String(garage.garage_id)); setError(''); }}>{adminTargetId === String(garage.garage_id) ? 'Cancel setup' : 'Set up admin'}</button>}
                         </div>
                         {adminTargetId === String(garage.garage_id) && !garage.admin_email && <form className="garage-owner-inline-admin" onSubmit={createAdmin}>
-                            <label>Admin name<input name="admin_name" required minLength="2" maxLength="150" /></label><label>Mobile number<input name="admin_phone" type="tel" inputMode="tel" required placeholder="0300 1234567" /></label><label>Email (optional)<input name="admin_email" type="email" /></label><label>Password<input name="admin_password" type="password" required minLength="10" maxLength="72" /></label>
+                            <label>Admin name<input name="admin_name" required minLength="2" maxLength="150" /></label><label>Mobile number<input name="admin_phone" type="tel" inputMode="tel" required placeholder="0300 1234567" /></label><label>Email<input name="admin_email" type="email" required /></label><label>Password<input name="admin_password" type="password" required minLength="10" maxLength="72" /></label>
                             <button className="garage-owner-primary" disabled={saving}>{saving ? 'Saving…' : 'Create this garage admin'}</button>
                         </form>}
                     </article>)}

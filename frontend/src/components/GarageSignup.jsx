@@ -6,7 +6,7 @@ import { PortalSlugField, suggestPortalSlug } from './PortalSlugField';
 import { portalHost, portalUrl } from '../config/portal';
 
 const initialForm = {
-    owner_name: '', owner_phone: '', email: '', password: '', company_name: '', country_code: '',
+    owner_name: '', owner_phone: '', email: '', password: '', company_name: '', vat_number: '', cr_number: '', country_code: '',
     location_name: '', address: '', phone: '', timezone: 'Asia/Karachi',
     currency_code: 'PKR', currency_symbol: 'Rs', tax_percentage: 5, terms_accepted: false, portal_slug: '',
 };
@@ -87,9 +87,11 @@ export default function GarageSignup() {
                             <div className="garage-signup-fields">
                                 <Field label="Your full name" name="owner_name" form={form} change={change} required autoComplete="name" placeholder="e.g. Waqas Ali" />
                                 <Field label="Mobile number" name="owner_phone" form={form} change={change} type="tel" inputMode="tel" required autoComplete="tel" placeholder="0300 1234567" />
-                                <Field label="Email (optional)" name="email" form={form} change={change} type="email" autoComplete="email" placeholder="you@yourgarage.com" />
+                                <Field label="Email address" name="email" form={form} change={change} type="email" required autoComplete="email" placeholder="you@yourgarage.com" />
                                 <Field label="Password" name="password" form={form} change={change} type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters" />
-                                <Field label="Garage or company name" name="company_name" form={form} change={change} required autoComplete="organization" placeholder="e.g. Kashif's Workshop" />
+                                <Field label="Company name" name="company_name" form={form} change={change} required autoComplete="organization" placeholder="e.g. Kashif's Workshop" />
+                                <Field label="VAT number" name="vat_number" form={form} change={change} required maxLength={40} autoComplete="off" placeholder="Printed on your invoices" />
+                                <Field label="CR number (company registration)" name="cr_number" form={form} change={change} required maxLength={40} autoComplete="off" placeholder="e.g. 1470856" />
                                 <div className="garage-signup-wide">
                                     <PortalSlugField id="garage-portal_slug" value={form.portal_slug} onChange={(value) => { setSlugTouched(true); setForm((previous) => ({ ...previous, portal_slug: value })); }} onStatus={setSlugStatus} />
                                 </div>

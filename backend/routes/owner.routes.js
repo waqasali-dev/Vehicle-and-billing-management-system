@@ -11,6 +11,7 @@ import { saveLogoForPortfolio, inheritPortfolioLogo } from "../utils/portfolioLo
 import { deleteCachePattern } from "../redis.js";
 import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
 import { normalizePhone, normalizeEmail, companyCountry } from "../utils/loginIdentity.js";
+import { readCompanyNumbers } from "../utils/companyNumbers.js";
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -115,7 +116,8 @@ const validateAdmin = (body, country) => {
     const email = rawEmail ? normalizeEmail(rawEmail) : null;
     if (name.length < 2 || name.length > 150) return { error: "Enter the administrator's name (2 to 150 characters)." };
     if (!phone) return { error: "Enter the administrator's phone number. Add the country code if it is not a local number." };
-    if (rawEmail && !email) return { error: "That email address does not look right." };
+    if (!rawEmail) return { error: "Enter the administrator's email address." };
+    if (!email) return { error: "That email address does not look right." };
     if (password.length < 10 || password.length > 72) return { error: "The password must be 10 to 72 characters." };
     return { name, phone, email, password };
 };
@@ -216,7 +218,7 @@ router.post("/garages/:garageId/admin", async (req, res) => {
 const getOwnedCompanyProfile = async (ownerUserId, companyId) => {
     const result = await pool.query(
         `SELECT company_id,display_name,legal_name,country_code,support_email,support_phone,website,
-                tax_identifier,brand_color,logo_path,status,plan_code,created_at,portal_slug
+                tax_identifier,vat_number,cr_number,brand_color,logo_path,status,plan_code,created_at,portal_slug
          FROM companies WHERE company_id=$1 AND owner_user_id=$2`,
         [companyId, ownerUserId]
     );
@@ -243,7 +245,9 @@ router.get("/garages/:companyId/profile", async (req, res) => {
 router.patch("/garages/:companyId/profile", async (req, res) => {
     const companyId = Number(req.params.companyId);
     if (!Number.isSafeInteger(companyId) || companyId < 1) return res.status(400).json({ error: "A valid garage ID is required." });
-    const { display_name, legal_name, country_code, support_email, support_phone, website, tax_identifier, brand_color } = req.body || {};
+    const { display_name, legal_name, country_code, support_email, support_phone, website, brand_color } = req.body || {};
+    const numbers = readCompanyNumbers(req.body);
+    if (numbers.error) return res.status(400).json({ error: numbers.error, field: numbers.field });
     if (typeof display_name !== "string" || display_name.trim().length < 2 || display_name.trim().length > 180) {
         return res.status(400).json({ error: "A garage display name between 2 and 180 characters is required." });
     }
@@ -251,14 +255,17 @@ router.patch("/garages/:companyId/profile", async (req, res) => {
     try {
         const result = await pool.query(
             `UPDATE companies SET display_name=$1,legal_name=$2,country_code=$3,support_email=$4,
-             support_phone=$5,website=$6,tax_identifier=$7,brand_color=$8,updated_at=CURRENT_TIMESTAMP
+             support_phone=$5,website=$6,tax_identifier=$7,vat_number=$7,cr_number=$11,brand_color=$8,updated_at=CURRENT_TIMESTAMP
              WHERE company_id=$9 AND owner_user_id=$10
-             RETURNING company_id,display_name,legal_name,country_code,support_email,support_phone,website,tax_identifier,brand_color,logo_path,status,plan_code`,
-            [display_name.trim(), typeof legal_name === "string" && legal_name.trim() ? legal_name.trim() : display_name.trim(), country_code || null, support_email || null, support_phone || null, website || null, tax_identifier || null, brand_color || null, companyId, req.user.user_id]
+             RETURNING company_id,display_name,legal_name,country_code,support_email,support_phone,website,tax_identifier,vat_number,cr_number,brand_color,logo_path,status,plan_code,portal_slug`,
+            [display_name.trim(), typeof legal_name === "string" && legal_name.trim() ? legal_name.trim() : display_name.trim(), country_code ? String(country_code).trim().slice(0, 2).toUpperCase() : null, support_email || null, support_phone || null, website || null, numbers.vat_number, brand_color || null, companyId, req.user.user_id, numbers.cr_number]
         );
         if (!result.rowCount) return res.status(404).json({ error: "This garage is not part of your portfolio." });
         await runWithTenant({ companyId, locationId: null, userId: req.user.user_id }, async () => {
             await pool.query("INSERT INTO audit_logs(event_type,description,payload_json) VALUES('COMPANY_PROFILE_UPDATED','Garage owner updated company settings',$1::jsonb)", [JSON.stringify({ company_id: companyId, fields: Object.keys(req.body || {}) })]);
+            // Invoices print the company's name and numbers.
+            await deleteCachePattern("garage:cache:invoice*");
+            await deleteCachePattern("garage:cache:settings:*");
         });
         return res.json({ success: true, company: result.rows[0] });
     } catch (error) {

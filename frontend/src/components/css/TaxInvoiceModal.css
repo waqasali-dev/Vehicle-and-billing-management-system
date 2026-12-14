@@ -1016,3 +1016,6 @@
 .tax-invoice-modal-toolbar .btn-copy-invoice:hover, .tax-invoice-modal-toolbar .btn-close-modal:hover { background: rgba(255, 255, 255, .1) !important; }
 .tax-preset-chip, .currency-pill, .vat-val-badge, .tax-locked-chip, .invoice-id-pill { border-radius: var(--r-xs) !important; font-family: var(--font-mono); }
 .tax-invoice-paper { border-radius: var(--r-sm) !important; box-shadow: 0 1px 2px rgba(19, 24, 30, .08), 0 12px 32px -12px rgba(19, 24, 30, .25) !important; }
+
+/* Empty right column so the issuer block stays centred */
+.invoice-header-spacer { min-width: 130px; height: 52px; }

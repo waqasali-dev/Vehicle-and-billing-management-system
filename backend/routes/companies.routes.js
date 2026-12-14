@@ -8,6 +8,7 @@ import pool from "../db.js";
 import { saveLogoForPortfolio } from "../utils/portfolioLogo.js";
 import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
 import { normalizePhone, normalizeEmail } from "../utils/loginIdentity.js";
+import { readCompanyNumbers } from "../utils/companyNumbers.js";
 import { authenticateToken, requireRole, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { deleteCachePattern } from "../redis.js";
@@ -21,13 +22,15 @@ const slugify = (value) => String(value || "garage").toLowerCase().normalize("NF
 router.post("/signup", async (req, res) => {
     const { owner_name, email, password, company_name, country_code, location_name, address, phone, timezone, currency_code, currency_symbol, tax_percentage, terms_accepted } = req.body || {};
     if (![owner_name, password, company_name].every((v) => typeof v === "string" && v.trim())) {
-        return res.status(400).json({ error: "Your name, phone number, password and garage name are required." });
+        return res.status(400).json({ error: "Your name, mobile number, email, password and company name are required." });
     }
-    if (email !== undefined && email !== null && typeof email !== "string") return res.status(400).json({ error: "Email must be text." });
+    if (typeof email !== "string" || !email.trim()) return res.status(400).json({ error: "Enter your email address.", field: "email" });
     const ownerPhone = normalizePhone(typeof req.body?.owner_phone === "string" ? req.body.owner_phone : "", country_code);
     if (!ownerPhone) return res.status(400).json({ error: "Enter your mobile number. Add the country code if it is not a local number.", field: "owner_phone" });
-    const cleanEmail = typeof email === "string" && email.trim() ? normalizeEmail(email) : null;
-    if (typeof email === "string" && email.trim() && !cleanEmail) return res.status(400).json({ error: "That email address does not look right.", field: "email" });
+    const cleanEmail = normalizeEmail(email);
+    if (!cleanEmail) return res.status(400).json({ error: "That email address does not look right.", field: "email" });
+    const numbers = readCompanyNumbers(req.body, { required: true });
+    if (numbers.error) return res.status(400).json({ error: numbers.error, field: numbers.field });
     if (password.length < 10 || password.length > 72) return res.status(400).json({ error: "Password must contain 10 to 72 characters." });
     if (terms_accepted !== true) return res.status(400).json({ error: "Accept the service terms to create a garage account." });
     const tax = Number(tax_percentage ?? 5);
@@ -38,7 +41,7 @@ router.post("/signup", async (req, res) => {
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        const existing = await client.query("SELECT phone FROM users WHERE phone=$1 OR ($2::text IS NOT NULL AND LOWER(email)=$2)", [ownerPhone, cleanEmail]);
+        const existing = await client.query("SELECT phone FROM users WHERE phone=$1 OR LOWER(email)=$2", [ownerPhone, cleanEmail]);
         if (existing.rowCount) {
             await client.query("ROLLBACK");
             return res.status(409).json({ error: existing.rows[0].phone === ownerPhone ? "An account with this phone number already exists. Sign in instead." : "An account with this email already exists." });
@@ -52,9 +55,9 @@ router.post("/signup", async (req, res) => {
         const owner = userRes.rows[0];
         const companySlug = `${slugify(company_name)}-${crypto.randomBytes(3).toString("hex")}`;
         const companyRes = await client.query(
-            `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at,portal_slug,portal_slug_set_at)
-             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP,$5,CURRENT_TIMESTAMP) RETURNING company_id`,
-            [company_name.trim(), companySlug, country_code ? String(country_code).slice(0, 2).toUpperCase() : null, owner.user_id, portal.slug]
+            `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at,portal_slug,portal_slug_set_at,vat_number,cr_number,tax_identifier)
+             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP,$5,CURRENT_TIMESTAMP,$6,$7,$6) RETURNING company_id`,
+            [company_name.trim(), companySlug, country_code ? String(country_code).slice(0, 2).toUpperCase() : null, owner.user_id, portal.slug, numbers.vat_number, numbers.cr_number]
         );
         const companyId = companyRes.rows[0].company_id;
         const locationRes = await client.query(
@@ -182,7 +185,7 @@ router.get("/me", authenticateToken, requireSuperAdmin, async (req, res) => {
     try {
         const companyId = req.user.company_id;
         const [company, locations] = await Promise.all([
-            pool.query(`SELECT company_id,legal_name,display_name,slug,portal_slug,country_code,status,plan_code,trial_ends_at,logo_path,brand_color,support_email,support_phone,website,tax_identifier,created_at FROM companies WHERE company_id=$1 AND owner_user_id=$2`, [companyId, req.user.user_id]),
+            pool.query(`SELECT company_id,legal_name,display_name,slug,portal_slug,country_code,status,plan_code,trial_ends_at,logo_path,brand_color,support_email,support_phone,website,tax_identifier,vat_number,cr_number,created_at FROM companies WHERE company_id=$1 AND owner_user_id=$2`, [companyId, req.user.user_id]),
             pool.query(`SELECT location_id,location_name,slug,address,phone,timezone,booking_email,status,created_at FROM workshop_locations WHERE company_id=$1 ORDER BY location_id`, [companyId]),
         ]);
         if (!company.rowCount) return res.status(404).json({ error: "Garage account not found." });
@@ -194,20 +197,23 @@ router.get("/me", authenticateToken, requireSuperAdmin, async (req, res) => {
 });
 
 router.patch("/me", authenticateToken, requireSuperAdmin, async (req, res) => {
-    const { display_name, legal_name, country_code, support_email, support_phone, website, tax_identifier, brand_color } = req.body || {};
+    const { display_name, legal_name, country_code, support_email, support_phone, website, brand_color } = req.body || {};
     if (typeof display_name !== "string" || display_name.trim().length < 2 || display_name.trim().length > 180) {
         return res.status(400).json({ error: "A garage display name between 2 and 180 characters is required." });
     }
+    const numbers = readCompanyNumbers(req.body);
+    if (numbers.error) return res.status(400).json({ error: numbers.error, field: numbers.field });
     try {
         const result = await pool.query(
             `UPDATE companies SET display_name=$1, legal_name=$2, country_code=$3, support_email=$4,
-             support_phone=$5, website=$6, tax_identifier=$7, brand_color=$8, updated_at=CURRENT_TIMESTAMP
-             WHERE company_id=$9 AND owner_user_id=$10 RETURNING company_id,display_name,legal_name,country_code,status,plan_code,support_email,support_phone,website,tax_identifier,brand_color,logo_path`,
-            [display_name.trim(), legal_name || display_name.trim(), country_code || null, support_email || null, support_phone || null, website || null, tax_identifier || null, brand_color || null, req.user.company_id, req.user.user_id]
+             support_phone=$5, website=$6, tax_identifier=$7, vat_number=$7, cr_number=$11, brand_color=$8, updated_at=CURRENT_TIMESTAMP
+             WHERE company_id=$9 AND owner_user_id=$10 RETURNING company_id,display_name,legal_name,country_code,status,plan_code,support_email,support_phone,website,tax_identifier,vat_number,cr_number,brand_color,logo_path`,
+            [display_name.trim(), legal_name || display_name.trim(), country_code || null, support_email || null, support_phone || null, website || null, numbers.vat_number, brand_color || null, req.user.company_id, req.user.user_id, numbers.cr_number]
         );
         if (!result.rowCount) return res.status(403).json({ error: "Only this garage's super-admin can change its company profile." });
         await pool.query("INSERT INTO audit_logs(event_type,description,payload_json) VALUES('COMPANY_PROFILE_UPDATED','Garage owner updated company settings',$1::jsonb)", [JSON.stringify({ company_id: req.user.company_id, fields: Object.keys(req.body || {}) })]);
         await deleteCachePattern("garage:cache:settings:*");
+        await deleteCachePattern("garage:cache:invoice*");
         return res.json({ success: true, company: result.rows[0] });
     } catch (error) {
         console.error("Company profile update failed:", error.message);

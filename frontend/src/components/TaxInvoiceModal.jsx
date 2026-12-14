@@ -71,6 +71,13 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
 
     // Customer & Vehicle data resolution
     const ownerName = invoice.owner_name || invoice.full_name || 'Valued Customer';
+    // Issuer: the company's name and numbers, and the garage that did the work.
+    const issuerCompany = invoice.issuer_company || workshopName || 'Garage';
+    const issuerGarage = invoice.issuer_garage && invoice.issuer_garage !== issuerCompany ? invoice.issuer_garage : '';
+    const issuerPhone = invoice.issuer_phone || '';
+    const issuerAddress = invoice.issuer_address || '';
+    const issuerVat = invoice.issuer_vat_number || '';
+    const issuerCr = invoice.issuer_cr_number || '';
     const ownerPhone = invoice.owner_phone || invoice.phone_number || '--';
     const vehiclePlate = invoice.license_plate || '--';
     const vehicleModel = `${invoice.year || ''} ${invoice.make || ''} ${invoice.model || ''}`.trim() || 'Vehicle';
@@ -266,7 +273,7 @@ Customer: ${ownerName} (${ownerPhone})${customerVat ? ` | VAT: ${customerVat}` :
 Vehicle: ${vehicleModel} [Plate: ${vehiclePlate} | VIN: ${vehicleVin}]
 VAT Rate: ${(parseFloat(taxPercentage) || 0)}%
 Total Amount: ${currSymbol} ${totalInclVatSum.toFixed(currDecimals)} (${isPaid ? 'PAID IN FULL' : 'PAYMENT DUE: ' + currSymbol + ' ' + outstandingAmount})
-Precision Garage Workshop Management System`;
+${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · VAT ${issuerVat}` : ''}${issuerCr ? ` · CR ${issuerCr}` : ''}`;
         navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 2500);
@@ -528,41 +535,33 @@ Precision Garage Workshop Management System`;
                     <header className="invoice-doc-header">
                         {/* Brand Logo Box Left */}
                         <div className="invoice-brand-box">
-                            <span className="brand-main-txt">{workshopName || 'Precision Garage'}</span>
-                            <span className="brand-sub-txt">Auto Care</span>
+                            <span className="brand-main-txt">{issuerCompany}</span>
+                            {issuerGarage && <span className="brand-sub-txt">{issuerGarage}</span>}
                         </div>
 
                         {/* Company Details Center */}
                         <div className="invoice-center-info">
                             <h1 className="invoice-company-title">
-                                {workshopName || 'Precision Garage'}
+                                {issuerCompany}
                             </h1>
-                            <p className="invoice-company-details">
-                                Phone # 9966 9403
-                            </p>
-                            <p className="invoice-company-details">
-                                Oman Oil Modern Hayy As Sarah Rustaq Oman
-                            </p>
-                            <p className="invoice-company-details">
-                                VAT # OM1100349203
-                            </p>
+                            {issuerGarage && <p className="invoice-company-details">{issuerGarage}</p>}
+                            {issuerPhone && <p className="invoice-company-details">Phone # {issuerPhone}</p>}
+                            {issuerAddress && <p className="invoice-company-details">{issuerAddress}</p>}
+                            {issuerVat && <p className="invoice-company-details">VAT # {issuerVat}</p>}
                             <div className="invoice-doc-type-title">
                                 TAX INVOICE
                             </div>
                         </div>
 
-                        {/* Arabic Brand Box Right */}
-                        <div className="invoice-arabic-box">
-                            <span className="arabic-main-txt">برودرايف</span>
-                            <span className="arabic-sub-txt">للعناية بالسيارات</span>
-                        </div>
+                        {/* Right box mirrors the left so the title stays centred */}
+                        <div className="invoice-header-spacer" aria-hidden="true"></div>
                     </header>
 
                     {/* Metadata Section */}
                     <section className="invoice-metadata-grid">
                         {/* Column 1: Bill To */}
                         <div className="meta-column">
-                            <div>CR # 1470856</div>
+                            {issuerCr && <div>CR # {issuerCr}</div>}
                             <div className="meta-label-strong">Bill To :</div>
                             <div className="meta-label-strong">{ownerName}</div>
                             <div>{ownerPhone}</div>
@@ -690,7 +689,7 @@ Precision Garage Workshop Management System`;
                         {/* Acknowledgment Center */}
                         <div className="sig-box-center">
                             <div className="sig-ack-title">ACKNOWLEDGMENT</div>
-                            <div className="sig-sub-label">{workshopName || 'Precision Garage'}</div>
+                            <div className="sig-sub-label">{issuerCompany}</div>
                         </div>
 
                         {/* Physical Seal & Sign Placeholder Right */}
