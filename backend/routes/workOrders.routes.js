@@ -218,7 +218,8 @@ export const handleIntake = async (req, res) => {
             vehicleId = checkVehicle.rows[0].vehicle_id;
             await client.query(
                 `UPDATE vehicles 
-                 SET owner_id = $1, make = $2, model = $3, year = $4, license_plate = $5, vehicle_type = COALESCE($6, vehicle_type, 'Sedan') 
+                 SET owner_id = $1, make = $2, model = $3, year = $4, license_plate = $5, vehicle_type = COALESCE($6, vehicle_type, 'Sedan'),
+                     owner_removed_at = NULL -- checked in again: show it on the customer's account
                  WHERE vehicle_id = $7;`,
                 [ownerId, make.trim(), model.trim(), parsedYear, licensePlate.trim().toUpperCase(), cleanVehicleType, vehicleId]
             );

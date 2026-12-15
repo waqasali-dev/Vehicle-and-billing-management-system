@@ -243,3 +243,18 @@
   .customer-modal-box, .cancel-booking-modal { max-height: 92vh; border-radius: var(--r-lg) var(--r-lg) 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { .refresh-spin { animation: none; } }
+
+/* Add a car */
+.add-car-overlay { z-index: 1010; }
+.add-car-box { max-width: 560px; }
+.add-car-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.add-car-wide { grid-column: 1 / -1; }
+.add-car-form small { color: var(--muted); font-size: 12.5px; }
+.add-car-form [aria-invalid="true"] { border-color: var(--danger, #B42318); box-shadow: 0 0 0 3px rgba(180, 35, 24, .12); }
+.add-car-error { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border: 1px solid #F3C2B3; border-radius: var(--r-md); background: #FDF1EC; color: #9A2E0A; font-size: 13.5px; }
+.add-car-inline { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.add-car-inline:hover { text-decoration: underline; }
+.btn-remove-car { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.btn-remove-car:hover { border-color: #E4A08C; color: #9A2E0A; background: #FDF1EC; }
+.intro-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 560px) { .add-car-form { grid-template-columns: 1fr; } }

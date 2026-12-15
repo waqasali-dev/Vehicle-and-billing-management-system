@@ -8,7 +8,7 @@ import pool from "../db.js";
 import { authenticateToken, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { saveLogoForPortfolio, inheritPortfolioLogo } from "../utils/portfolioLogo.js";
-import { deleteCachePattern } from "../redis.js";
+import { deleteCachePattern, setCache } from "../redis.js";
 import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
 import { normalizePhone, normalizeEmail, companyCountry } from "../utils/loginIdentity.js";
 import { readCompanyNumbers } from "../utils/companyNumbers.js";
@@ -33,13 +33,13 @@ const getOwnedGarages = async (ownerUserId, garageId) => {
     const result = await pool.query(
         `SELECT l.location_id AS garage_id,l.location_id,l.location_name,l.address,l.phone,l.timezone,l.status AS location_status,l.created_at,
                 c.company_id,c.display_name AS company_name,c.country_code,c.status,c.plan_code,c.portal_slug,
-                admin.user_id AS admin_user_id,admin.login AS admin_email,admin.full_name AS admin_name
+                admin.user_id AS admin_user_id,admin.login AS admin_email,admin.full_name AS admin_name,COALESCE(admin.active_admins,0)::int AS active_admins
          FROM workshop_locations l
          JOIN companies c ON c.company_id=l.company_id
          LEFT JOIN LATERAL (
-            SELECT u.user_id,COALESCE(u.phone,u.email) AS login,COALESCE(s.full_name,'') AS full_name
+            SELECT u.user_id,COALESCE(u.phone,u.email) AS login,COALESCE(u.full_name,'') AS full_name,
+                   COUNT(*) OVER () AS active_admins
             FROM company_memberships m JOIN users u ON u.user_id=m.user_id
-            LEFT JOIN staff_data s ON s.company_id=m.company_id AND s.staff_id=m.staff_id
             WHERE m.company_id=l.company_id AND m.role='company_admin' AND m.is_active=TRUE AND m.location_id=l.location_id
             ORDER BY m.membership_id LIMIT 1
          ) admin ON TRUE
@@ -122,17 +122,39 @@ const validateAdmin = (body, country) => {
     return { name, phone, email, password };
 };
 
+const MAX_ADMINS_PER_GARAGE = 2;
+
+// Creates the administrator's login, or brings back a person who was removed
+// from this company before (same phone or email) with the new details.
 const insertGarageAdmin = async (client, companyId, locationId, admin) => {
-    const byPhone = await client.query("SELECT 1 FROM users WHERE phone=$1", [admin.phone]);
-    if (byPhone.rowCount) throw Object.assign(new Error("An account with this phone number already exists."), { status: 409 });
-    if (admin.email) {
-        const byEmail = await client.query("SELECT 1 FROM users WHERE LOWER(email)=$1", [admin.email]);
-        if (byEmail.rowCount) throw Object.assign(new Error("An account with this email already exists."), { status: 409 });
-    }
+    const existing = await client.query(
+        "SELECT user_id,phone,email FROM users WHERE phone=$1 OR LOWER(email)=$2", [admin.phone, admin.email]
+    );
+    if (existing.rowCount > 1) throw Object.assign(new Error("That phone number and that email belong to two different accounts."), { status: 409 });
     const passwordHash = await bcrypt.hash(admin.password, 12);
+    if (existing.rowCount) {
+        const person = existing.rows[0];
+        const membership = await client.query(
+            "SELECT membership_id,role,is_active,removed_at,location_id FROM company_memberships WHERE company_id=$1 AND user_id=$2", [companyId, person.user_id]
+        );
+        const row = membership.rows[0];
+        if (!row || row.role !== "company_admin" || !row.removed_at) {
+            const what = person.phone === admin.phone ? "phone number" : "email";
+            const hint = row && row.role === "company_admin" && !row.is_active ? " They are a disabled administrator: enable them instead." : "";
+            throw Object.assign(new Error(`An account with this ${what} already exists.${hint}`), { status: 409 });
+        }
+        await client.query(
+            `UPDATE users SET phone=$1,email=$2,full_name=$3,password=$4,is_active=TRUE,updated_at=CURRENT_TIMESTAMP WHERE user_id=$5`,
+            [admin.phone, admin.email, admin.name, passwordHash, person.user_id]
+        );
+        await client.query(
+            "UPDATE company_memberships SET location_id=$1,is_active=TRUE,removed_at=NULL WHERE membership_id=$2", [locationId, row.membership_id]
+        );
+        return { user_id: person.user_id, email: admin.email, phone: admin.phone, restored: true };
+    }
     const account = await client.query(
-        `INSERT INTO users(email,phone,password,role,is_active,email_verified_at)
-         VALUES($1,$2,$3,'admin',TRUE,CURRENT_TIMESTAMP) RETURNING user_id,email,phone`, [admin.email,admin.phone,passwordHash]
+        `INSERT INTO users(email,phone,full_name,password,role,is_active,email_verified_at)
+         VALUES($1,$2,$3,$4,'admin',TRUE,CURRENT_TIMESTAMP) RETURNING user_id,email,phone`, [admin.email,admin.phone,admin.name,passwordHash]
     );
     await client.query(
         `INSERT INTO company_memberships(company_id,location_id,user_id,role,is_default)
@@ -140,6 +162,17 @@ const insertGarageAdmin = async (client, companyId, locationId, admin) => {
     );
     return account.rows[0];
 };
+
+const activeAdminCount = async (client, companyId, locationId) => (await client.query(
+    "SELECT COUNT(*)::int AS n FROM company_memberships WHERE company_id=$1 AND location_id=$2 AND role='company_admin' AND is_active=TRUE",
+    [companyId, locationId]
+)).rows[0].n;
+
+const adminAudit = (companyId, locationId, actorId, event, description, payload) =>
+    runWithTenant({ companyId, locationId, userId: actorId }, () => pool.query(
+        "INSERT INTO audit_logs(event_type,description,payload_json) VALUES($1,$2,$3::jsonb)",
+        [event, description, JSON.stringify(payload)]
+    )).catch((error) => console.error("Admin audit log failed:", error.message));
 
 // Add a garage to the owner's company. It shares the company's name, logo,
 // portal address and customers; it gets its own settings and bays.
@@ -190,26 +223,151 @@ router.post("/garages", async (req, res) => {
     }
 });
 
-router.post("/garages/:garageId/admin", async (req, res) => {
+// Garage administrators: up to two active at a time. The owner can add,
+// disable (blocks sign-in at once, keeps the account), enable, replace (new
+// admin in, old one disabled, in one step), reset a password, or remove.
+// Removed admins keep their history in the records but are no longer listed.
+const loadGarageForAdmin = async (req, res) => {
     const garageId = parseId(req.params.garageId);
-    if (!garageId) return res.status(400).json({ error: "A valid garage ID is required." });
+    if (!garageId) { res.status(400).json({ error: "A valid garage ID is required." }); return null; }
     const [garage] = await getOwnedGarages(req.user.user_id, garageId);
-    if (!garage) return res.status(404).json({ error: "This garage is not part of your company." });
+    if (!garage) { res.status(404).json({ error: "This garage is not part of your company." }); return null; }
+    return garage;
+};
+
+router.get("/garages/:garageId/admins", async (req, res) => {
+    try {
+        const garage = await loadGarageForAdmin(req, res);
+        if (!garage) return;
+        const admins = await pool.query(
+            `SELECT u.user_id,COALESCE(u.full_name,'') AS full_name,u.phone,u.email,u.last_login,m.is_active,m.created_at
+             FROM company_memberships m JOIN users u ON u.user_id=m.user_id
+             WHERE m.company_id=$1 AND m.location_id=$2 AND m.role='company_admin' AND m.removed_at IS NULL
+             ORDER BY m.is_active DESC,m.membership_id`, [garage.company_id, garage.location_id]
+        );
+        return res.json({ success: true, max_admins: MAX_ADMINS_PER_GARAGE, admins: admins.rows });
+    } catch (error) {
+        console.error("Garage admins load failed:", error.message);
+        return res.status(500).json({ error: "The administrators could not be loaded." });
+    }
+});
+
+router.post("/garages/:garageId/admin", async (req, res) => {
+    const garage = await loadGarageForAdmin(req, res);
+    if (!garage) return;
     const admin = validateAdmin(req.body, await companyCountry(garage.company_id));
     if (admin.error) return res.status(400).json({ error: admin.error });
+    const replaceId = req.body?.replace_user_id ? Number(req.body.replace_user_id) : null;
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        await client.query("SELECT 1 FROM workshop_locations WHERE location_id=$1 FOR UPDATE", [garageId]);
-        const adminExists = await client.query("SELECT 1 FROM company_memberships WHERE company_id=$1 AND location_id=$2 AND role='company_admin' AND is_active=TRUE",[garage.company_id, garageId]);
-        if (adminExists.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: "This garage already has an administrator." }); }
-        const account = await insertGarageAdmin(client, garage.company_id, garageId, admin);
+        // Serialise admin changes for this garage so the limit holds.
+        await client.query("SELECT 1 FROM workshop_locations WHERE location_id=$1 FOR UPDATE", [garage.location_id]);
+        if (replaceId) {
+            const replaced = await client.query(
+                `UPDATE company_memberships SET is_active=FALSE WHERE company_id=$1 AND location_id=$2 AND user_id=$3
+                 AND role='company_admin' AND removed_at IS NULL RETURNING user_id`, [garage.company_id, garage.location_id, replaceId]
+            );
+            if (!replaced.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ error: "The administrator to replace was not found in this garage." }); }
+        }
+        if (await activeAdminCount(client, garage.company_id, garage.location_id) >= MAX_ADMINS_PER_GARAGE) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ error: `A garage can have ${MAX_ADMINS_PER_GARAGE} active administrators. Disable, remove or replace one first.` });
+        }
+        const account = await insertGarageAdmin(client, garage.company_id, garage.location_id, admin);
         await client.query("COMMIT");
-        return res.status(201).json({ success: true, admin_email: account.email, admin_phone: account.phone, admin_login: account.phone || account.email });
+        adminAudit(garage.company_id, garage.location_id, req.user.user_id, replaceId ? "GARAGE_ADMIN_REPLACED" : "GARAGE_ADMIN_ADDED",
+            replaceId ? "Owner replaced a garage administrator" : "Owner added a garage administrator",
+            { garage_id: garage.location_id, user_id: account.user_id, replaced_user_id: replaceId });
+        return res.status(201).json({ success: true, admin_email: account.email, admin_phone: account.phone, admin_login: account.phone || account.email, restored: Boolean(account.restored) });
     } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
-        if (error.code === "23505") return res.status(409).json({ error: "This garage already has an administrator." });
         return res.status(error.status || 500).json({ error: error.status ? error.message : "Garage administrator could not be created." });
+    } finally {
+        client.release();
+    }
+});
+
+router.patch("/garages/:garageId/admins/:userId", async (req, res) => {
+    const garage = await loadGarageForAdmin(req, res);
+    if (!garage) return;
+    const userId = parseId(req.params.userId);
+    if (!userId) return res.status(400).json({ error: "A valid administrator is required." });
+    if (typeof req.body?.is_active !== "boolean") return res.status(400).json({ error: "Say whether the administrator should be active (true or false)." });
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        await client.query("SELECT 1 FROM workshop_locations WHERE location_id=$1 FOR UPDATE", [garage.location_id]);
+        if (req.body.is_active && await activeAdminCount(client, garage.company_id, garage.location_id) >= MAX_ADMINS_PER_GARAGE) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ error: `This garage already has ${MAX_ADMINS_PER_GARAGE} active administrators. Disable or remove one first.` });
+        }
+        const updated = await client.query(
+            `UPDATE company_memberships SET is_active=$1 WHERE company_id=$2 AND location_id=$3 AND user_id=$4
+             AND role='company_admin' AND removed_at IS NULL RETURNING user_id`, [req.body.is_active, garage.company_id, garage.location_id, userId]
+        );
+        if (!updated.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ error: "That administrator is not in this garage." }); }
+        if (req.body.is_active) await client.query("UPDATE users SET is_active=TRUE WHERE user_id=$1", [userId]);
+        await client.query("COMMIT");
+        adminAudit(garage.company_id, garage.location_id, req.user.user_id, req.body.is_active ? "GARAGE_ADMIN_ENABLED" : "GARAGE_ADMIN_DISABLED",
+            req.body.is_active ? "Owner enabled a garage administrator" : "Owner disabled a garage administrator", { garage_id: garage.location_id, user_id: userId });
+        return res.json({ success: true });
+    } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        console.error("Garage admin update failed:", error.message);
+        return res.status(500).json({ error: "The administrator could not be updated." });
+    } finally {
+        client.release();
+    }
+});
+
+router.post("/garages/:garageId/admins/:userId/password", async (req, res) => {
+    const garage = await loadGarageForAdmin(req, res);
+    if (!garage) return;
+    const userId = parseId(req.params.userId);
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    if (!userId) return res.status(400).json({ error: "A valid administrator is required." });
+    if (password.length < 10 || password.length > 72) return res.status(400).json({ error: "The password must be 10 to 72 characters." });
+    try {
+        const member = await pool.query(
+            `SELECT 1 FROM company_memberships WHERE company_id=$1 AND location_id=$2 AND user_id=$3 AND role='company_admin' AND removed_at IS NULL`,
+            [garage.company_id, garage.location_id, userId]
+        );
+        if (!member.rowCount) return res.status(404).json({ error: "That administrator is not in this garage." });
+        await pool.query("UPDATE users SET password=$1,updated_at=CURRENT_TIMESTAMP WHERE user_id=$2", [await bcrypt.hash(password, 12), userId]);
+        // Signs the admin out of sessions opened with the old password.
+        await setCache(`garage:user_pw_changed:${userId}`, Date.now(), 7 * 24 * 60 * 60);
+        adminAudit(garage.company_id, garage.location_id, req.user.user_id, "GARAGE_ADMIN_PASSWORD_RESET", "Owner reset a garage administrator's password", { garage_id: garage.location_id, user_id: userId });
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Garage admin password reset failed:", error.message);
+        return res.status(500).json({ error: "The password could not be changed." });
+    }
+});
+
+router.delete("/garages/:garageId/admins/:userId", async (req, res) => {
+    const garage = await loadGarageForAdmin(req, res);
+    if (!garage) return;
+    const userId = parseId(req.params.userId);
+    if (!userId) return res.status(400).json({ error: "A valid administrator is required." });
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const removed = await client.query(
+            `UPDATE company_memberships SET is_active=FALSE,removed_at=CURRENT_TIMESTAMP WHERE company_id=$1 AND location_id=$2 AND user_id=$3
+             AND role='company_admin' AND removed_at IS NULL RETURNING user_id`, [garage.company_id, garage.location_id, userId]
+        );
+        if (!removed.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ error: "That administrator is not in this garage." }); }
+        // No other active access anywhere: the login itself is switched off.
+        const elsewhere = await client.query("SELECT 1 FROM company_memberships WHERE user_id=$1 AND is_active=TRUE LIMIT 1", [userId]);
+        if (!elsewhere.rowCount) await client.query("UPDATE users SET is_active=FALSE,updated_at=CURRENT_TIMESTAMP WHERE user_id=$1", [userId]);
+        await client.query("COMMIT");
+        adminAudit(garage.company_id, garage.location_id, req.user.user_id, "GARAGE_ADMIN_REMOVED", "Owner removed a garage administrator", { garage_id: garage.location_id, user_id: userId });
+        return res.json({ success: true });
+    } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        console.error("Garage admin removal failed:", error.message);
+        return res.status(500).json({ error: "The administrator could not be removed." });
     } finally {
         client.release();
     }

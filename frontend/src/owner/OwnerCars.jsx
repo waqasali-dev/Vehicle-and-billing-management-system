@@ -15,6 +15,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import VehicleVisual from '../components/VehicleVisual';
+import AddCarDialog from './AddCarDialog';
 import './OwnerCars.css';
 import { API_BASE_URL } from '../config/api';
 
@@ -113,6 +114,12 @@ export default function OwnerCars() {
     };
 
     const [cancellingAppointment, setCancellingAppointment] = useState(null);
+    // Customers can add their own cars (also from the booking form) and remove them.
+    const isCustomer = ['car_owner', 'owner'].includes(String(user?.role || '').toLowerCase());
+    const [isAddCarOpen, setIsAddCarOpen] = useState(false);
+    const [bookAfterAdd, setBookAfterAdd] = useState(false);
+    const [removingVehicle, setRemovingVehicle] = useState(null);
+    const [isRemoving, setIsRemoving] = useState(false);
     const [isCancelling, setIsCancelling] = useState(false);
 
     const handleInitiateCancel = (apt) => {
@@ -308,6 +315,12 @@ export default function OwnerCars() {
             : vehicles.find((v) => !v.has_active_booking) || vehicles[0];
 
         if (!unbookedVeh) {
+            if (isCustomer) {
+                // No car yet: add one, then carry on to the booking.
+                setBookAfterAdd(true);
+                setIsAddCarOpen(true);
+                return true;
+            }
             showNotification('No vehicles available to book.', 'error');
             return false;
         }
@@ -334,6 +347,41 @@ export default function OwnerCars() {
         });
         setIsBookingModalOpen(true);
         return true;
+    };
+
+    const handleCarAdded = async (vehicle, message) => {
+        setIsAddCarOpen(false);
+        showNotification(message || 'Car added.', 'success');
+        await fetchOwnerVehicles();
+        if (vehicle && (bookAfterAdd || isBookingModalOpen)) {
+            setBookingForm((prev) => ({
+                ...prev,
+                vehicle_id: vehicle.vehicle_id,
+                bay_id: prev.bay_id || bays[0]?.bay_id || 'B1',
+                appointment_date: prev.appointment_date || getInitialBookingDate(),
+                service_type: prev.service_type || 'Routine Service & Inspection',
+            }));
+            setIsBookingModalOpen(true);
+        }
+        setBookAfterAdd(false);
+    };
+
+    const handleConfirmRemoveCar = async () => {
+        if (!removingVehicle || isRemoving) return;
+        setIsRemoving(true);
+        try {
+            const res = await fetch(`${API_BASE_URL}/owner/vehicles/${encodeURIComponent(removingVehicle.vehicle_id)}`, { method: 'DELETE' });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error || 'The car could not be removed.');
+            showNotification(json.message || 'Car removed.', 'success');
+            setRemovingVehicle(null);
+            setBookingForm((prev) => (prev.vehicle_id === removingVehicle.vehicle_id ? { ...prev, vehicle_id: '' } : prev));
+            await fetchOwnerVehicles();
+        } catch (e) {
+            showNotification(e.message, 'error');
+        } finally {
+            setIsRemoving(false);
+        }
     };
 
     useEffect(() => {
@@ -514,10 +562,16 @@ export default function OwnerCars() {
                                     Where each car is in the workshop, what is booked, and what has been done before.
                                 </p>
                             </div>
-                            <div className="intro-meta-box">
+                            <div className="intro-meta-box intro-actions">
                                 <span className="vehicles-count-badge font-mono">
                                     {filteredVehicles.length} of {vehicles.length} cars
                                 </span>
+                                {isCustomer && (
+                                    <button type="button" className="btn-book-appointment-header" onClick={() => { setBookAfterAdd(false); setIsAddCarOpen(true); }}>
+                                        <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                                        <span>Add a car</span>
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -643,7 +697,14 @@ export default function OwnerCars() {
                                 <div className="empty-vehicles-box">
                                     <DirectionsCarIcon className="empty-vehicles-icon" />
                                     <h3>No cars yet</h3>
-                                    <p>Cars appear here after the workshop checks them in under your name.</p>
+                                    {isCustomer ? (
+                                        <>
+                                            <p>Add your car to book a service. The workshop will see it under your name.</p>
+                                            <button type="button" className="btn-clear-search-pill" onClick={() => { setBookAfterAdd(false); setIsAddCarOpen(true); }}>Add a car</button>
+                                        </>
+                                    ) : (
+                                        <p>Cars appear here after the workshop checks them in.</p>
+                                    )}
                                 </div>
                             ) : filteredVehicles.length === 0 ? (
                                 <div className="empty-vehicles-box">
@@ -805,6 +866,18 @@ export default function OwnerCars() {
                                                     <span>History</span>
                                                 </Link>
 
+                                                {isCustomer && !isPending && !vehicle.has_active_booking && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn-remove-car"
+                                                        onClick={() => setRemovingVehicle(vehicle)}
+                                                        title="Remove this car from your account"
+                                                    >
+                                                        <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 16 }}>delete</span>
+                                                        <span>Remove</span>
+                                                    </button>
+                                                )}
+
                                                 {vehicle.active_work_order_id && (
                                                     <Link
                                                         to={
@@ -838,6 +911,27 @@ export default function OwnerCars() {
             {/* ==================================================== */}
             {/* CUSTOMER SERVICE APPOINTMENT BOOKING MODAL           */}
             {/* ==================================================== */}
+            {isAddCarOpen && (
+                <AddCarDialog onClose={() => { setIsAddCarOpen(false); setBookAfterAdd(false); }} onAdded={handleCarAdded} />
+            )}
+
+            {removingVehicle && (
+                <div className="customer-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !isRemoving) setRemovingVehicle(null); }}>
+                    <div className="cancel-booking-modal" role="alertdialog" aria-modal="true" aria-labelledby="remove-car-title" style={{ maxWidth: 460 }}>
+                        <div className="customer-modal-header">
+                            <div>
+                                <h3 id="remove-car-title">Remove {removingVehicle.year} {removingVehicle.make} {removingVehicle.model}?</h3>
+                                <p>It leaves your list of cars. If the workshop has serviced it, they keep its history, and it comes back here if it is checked in under your name again.</p>
+                            </div>
+                        </div>
+                        <div className="customer-modal-footer" style={{ margin: 0 }}>
+                            <button type="button" className="btn-modal-cancel" onClick={() => setRemovingVehicle(null)} disabled={isRemoving}>Keep it</button>
+                            <button type="button" className="btn-book-appointment-header" onClick={handleConfirmRemoveCar} disabled={isRemoving}>{isRemoving ? 'Removing…' : 'Remove car'}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {isBookingModalOpen && (
                 <div className="customer-modal-overlay">
                     <div className="customer-modal-box">
@@ -869,12 +963,19 @@ export default function OwnerCars() {
                                     onChange={(e) => setBookingForm((prev) => ({ ...prev, vehicle_id: e.target.value }))}
                                     required
                                 >
+                                    {!bookingForm.vehicle_id && <option value="">Choose a car</option>}
                                     {vehicles.map((v) => (
                                         <option key={v.vehicle_id} value={v.vehicle_id} disabled={v.has_active_booking}>
                                             {v.year} {v.make} {v.model} · {v.license_plate} {v.has_active_booking ? '(already booked)' : ''}
                                         </option>
                                     ))}
                                 </select>
+                                {isCustomer && (
+                                    <button type="button" className="add-car-inline" onClick={() => setIsAddCarOpen(true)}>
+                                        <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 18 }}>add</span>
+                                        Add another car
+                                    </button>
+                                )}
                                 {selectedVehicleObj?.has_active_booking && (
                                     <div className="active-booking-warning-banner">
                                         <div className="warning-title">

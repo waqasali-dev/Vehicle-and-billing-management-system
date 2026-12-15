@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
+import GarageAdminsPanel from './GarageAdminsPanel';
 import { API_BASE_URL } from '../config/api';
 import { portalHost, portalUrl } from '../config/portal';
 import './css/GarageOwnerDashboard.css';
@@ -15,7 +16,6 @@ export default function GarageOwnerDashboard() {
     const [selectedId, setSelectedId] = useState('');
     const [detail, setDetail] = useState(null);
     const [showCreate, setShowCreate] = useState(false);
-    const [adminTargetId, setAdminTargetId] = useState('');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -59,23 +59,8 @@ export default function GarageOwnerDashboard() {
             await loadPortfolio();
             setSelectedId(String(data.garage.garage_id));
             setShowCreate(false);
-            setAdminTargetId(String(data.garage.garage_id));
-            setNotice(`${data.garage.display_name} is added. Its team signs in at ${data.garage.portal_slug ? portalHost(data.garage.portal_slug) : 'your company portal'}. Now set up its administrator below.`);
-        } catch (e) { setError(e.message); } finally { setSaving(false); }
-    };
-
-    const createAdmin = async (event) => {
-        event.preventDefault(); setError(''); setNotice(''); setSaving(true);
-        const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
-        const targetId = adminTargetId;
-        try {
-            const response = await fetch(`${API_BASE_URL}/portfolio/garages/${targetId}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Could not create the garage administrator.');
-            setAdminTargetId('');
-            setNotice(`Garage administrator created. They sign in with ${data.admin_login}.`);
-            await loadPortfolio();
-            if (String(selectedId) === String(targetId)) await loadGarage(targetId);
+            window.setTimeout(() => document.getElementById('garage-admins')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+            setNotice(`${data.garage.display_name} is added. Its team signs in at ${data.garage.portal_slug ? portalHost(data.garage.portal_slug) : 'your company portal'}. Now add its administrator below.`);
         } catch (e) { setError(e.message); } finally { setSaving(false); }
     };
 
@@ -122,7 +107,7 @@ export default function GarageOwnerDashboard() {
                     <article><span>Garages</span><strong>{loading ? '—' : number(garages.length)}</strong><small>In {company?.display_name || 'your company'}</small></article>
                     <article><span>Open work orders</span><strong>{loading ? '—' : number(activeOrders)}</strong><small>Combined open orders across every garage</small></article>
                     <article><span>Parts in stock</span><strong>{loading ? '—' : number(partsInStock)}</strong><small>{number(lowStock)} combined low stock alerts</small></article>
-                    <article><span>Garage admins</span><strong>{loading ? '—' : number(garages.filter((garage) => garage.admin_email).length)}</strong><small>One account per garage</small></article>
+                    <article><span>Garage admins</span><strong>{loading ? '—' : number(garages.reduce((sum, garage) => sum + Number(garage.active_admins || 0), 0))}</strong><small>Up to 2 active per garage</small></article>
                 </section>
 
                 <section className="garage-owner-section-title garage-owner-list-heading"><div><span>Your portfolio</span><h2>Garage accounts</h2></div><button type="button" className="garage-owner-refresh" onClick={loadPortfolio}>Refresh</button></section>
@@ -130,15 +115,11 @@ export default function GarageOwnerDashboard() {
                     {garages.map((garage) => <article key={garage.garage_id} className={`garage-owner-garage-card ${String(selectedId) === String(garage.garage_id) ? 'selected' : ''}`}>
                         <div className="garage-owner-card-top"><span className="garage-owner-garage-icon"><span className="material-symbols-outlined">garage</span></span><span className={`garage-owner-status ${garage.status}`}>{garage.status}</span></div>
                         <h3>{garage.display_name}</h3><p>Garage <b>#{garage.garage_id}</b>{garage.address ? <> · {garage.address}</> : null}</p>
-                        <div className="garage-owner-card-admin">{garage.admin_email ? <>Admin <strong>{garage.admin_email}</strong></> : <span className="admin-missing">Admin not set up</span>}</div>
+                        <div className="garage-owner-card-admin">{garage.admin_email ? <>Admin <strong>{garage.admin_name || garage.admin_email}</strong>{Number(garage.active_admins) > 1 ? <> +{Number(garage.active_admins) - 1} more</> : null}</> : <span className="admin-missing">No active admin</span>}</div>
                         <div className="garage-owner-card-actions">
                             <button type="button" className="garage-owner-card-open" onClick={() => { setSelectedId(String(garage.garage_id)); setError(''); }}>View garage details <b aria-hidden="true">→</b></button>
-                            {!garage.admin_email && <button type="button" className="garage-owner-secondary" onClick={() => { setAdminTargetId((current) => current === String(garage.garage_id) ? '' : String(garage.garage_id)); setError(''); }}>{adminTargetId === String(garage.garage_id) ? 'Cancel setup' : 'Set up admin'}</button>}
+                            <button type="button" className="garage-owner-secondary" onClick={() => { setSelectedId(String(garage.garage_id)); setError(''); window.setTimeout(() => document.getElementById('garage-admins')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>Manage admins</button>
                         </div>
-                        {adminTargetId === String(garage.garage_id) && !garage.admin_email && <form className="garage-owner-inline-admin" onSubmit={createAdmin}>
-                            <label>Admin name<input name="admin_name" required minLength="2" maxLength="150" /></label><label>Mobile number<input name="admin_phone" type="tel" inputMode="tel" required placeholder="0300 1234567" /></label><label>Email<input name="admin_email" type="email" required /></label><label>Password<input name="admin_password" type="password" required minLength="10" maxLength="72" /></label>
-                            <button className="garage-owner-primary" disabled={saving}>{saving ? 'Saving…' : 'Create this garage admin'}</button>
-                        </form>}
                     </article>)}
                 </div>}
 
@@ -154,7 +135,7 @@ export default function GarageOwnerDashboard() {
                             <article><span>Paid invoices</span><b>{number(detail.metrics?.paid_invoices)}</b><small>Recorded in this garage</small></article>
                             <article><span>Paid revenue</span><b>{money(detail.metrics?.paid_revenue, '')}</b><small>From paid invoices</small></article>
                         </div>
-                        <div className="garage-owner-admin-row"><div><span>Administrator</span><strong>{detail.garage.admin_email || 'No separate administrator yet'}</strong><small>{detail.garage.admin_email ? 'This admin account belongs to this garage only.' : 'Use “Set up admin” on this garage’s card above.'}</small></div></div>
+                        <div id="garage-admins"><GarageAdminsPanel garageId={selected.garage_id} garageName={selected.display_name} onChanged={loadPortfolio} /></div>
                         <div className="garage-owner-data-grid">
                             <section className="garage-owner-data-card"><div className="garage-owner-data-heading"><div><span>Shop floor</span><h3>Recent work orders</h3></div><b>{number(detail.recent_work_orders?.length)}</b></div>
                                 {detail.recent_work_orders?.length ? <div className="garage-owner-table-wrap"><table><thead><tr><th>Order</th><th>Vehicle</th><th>Status</th><th>Created</th></tr></thead><tbody>{detail.recent_work_orders.map((order) => <tr key={order.work_order_id}><td>{order.work_order_id}</td><td>{[order.make,order.model].filter(Boolean).join(' ') || order.license_plate || 'Vehicle'}</td><td><span className={`garage-owner-order-status ${String(order.status).replaceAll('_','-')}`}>{String(order.status).replaceAll('_',' ')}</span></td><td>{order.created_at ? new Date(order.created_at).toLocaleDateString() : '—'}</td></tr>)}</tbody></table></div> : <p className="garage-owner-no-data">No work orders recorded for this garage yet.</p>}

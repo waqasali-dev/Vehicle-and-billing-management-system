@@ -46,6 +46,8 @@ router.get(["/", "/vehicles"], async (req, res) => {
             queryParams.push(effectiveOwnerId.trim());
             whereClause += ` AND v.owner_id = $${queryParams.length}`;
         }
+        // Cars the customer removed from their account stay on the garage's side only.
+        if (isOwner) whereClause += " AND v.owner_removed_at IS NULL";
 
         if (search && search.trim()) {
             queryParams.push(`%${search.trim()}%`);
@@ -174,6 +176,128 @@ router.get(["/", "/vehicles"], async (req, res) => {
     }
 });
 // GET /api/vehicles/vin/:vin - Fast Lookup existing vehicle & owner by VIN for intake auto-fill (Admin and Staff only)
+// Same body types the intake form offers (frontend utils/vehicleVisuals.js).
+const VEHICLE_TYPES = ["Sedan", "SUV", "Sports car", "Pickup truck", "Van", "Micro car"];
+
+// POST /api/owner/vehicles - a customer adds their own car (same details the
+// garage asks for at intake). It is linked to their account, so when the garage
+// types its VIN at intake the customer's details fill in by themselves.
+router.post("/vehicles", requireRole(["owner"]), async (req, res) => {
+    const ownerId = req.user?.owner_id;
+    if (!ownerId) return res.status(403).json({ error: "This login is not linked to a customer profile." });
+    const body = req.body || {};
+    const text = (value) => (typeof value === "string" ? value.trim() : "");
+    const vin = text(body.vin).toUpperCase().replace(/\s+/g, "");
+    const make = text(body.make);
+    const model = text(body.model);
+    const plate = text(body.license_plate ?? body.licensePlate).toUpperCase();
+    const year = Number(body.year);
+    const rawType = text(body.vehicle_type ?? body.vehicleType);
+    const vehicleType = VEHICLE_TYPES.find((t) => t.toLowerCase() === rawType.toLowerCase()) || "Sedan";
+    if (!/^[A-Z0-9]{5,17}$/.test(vin)) return res.status(400).json({ error: "Enter the VIN (chassis number): 5 to 17 letters and digits.", field: "vin" });
+    if (!make || make.length > 60) return res.status(400).json({ error: "Enter the make, for example Toyota.", field: "make" });
+    if (!model || model.length > 60) return res.status(400).json({ error: "Enter the model, for example Corolla.", field: "model" });
+    if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() + 1) return res.status(400).json({ error: "Enter the year the car was made.", field: "year" });
+    if (!plate || plate.length > 20) return res.status(400).json({ error: "Enter the number plate.", field: "license_plate" });
+
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const existing = await client.query("SELECT vehicle_id, owner_id, owner_removed_at FROM vehicles WHERE UPPER(vin)=$1 FOR UPDATE", [vin]);
+        let vehicle;
+        if (existing.rowCount) {
+            const row = existing.rows[0];
+            if (row.owner_id !== ownerId) {
+                await client.query("ROLLBACK");
+                // Do not reveal who the car belongs to.
+                return res.status(409).json({ error: "This VIN is already registered with the garage under another customer. Ask the garage to transfer it to you.", field: "vin" });
+            }
+            if (!row.owner_removed_at) {
+                await client.query("ROLLBACK");
+                return res.status(409).json({ error: "This car is already on your account.", field: "vin" });
+            }
+            // A car the customer removed earlier comes back with its history.
+            vehicle = (await client.query(
+                `UPDATE vehicles SET make=$1, model=$2, year=$3, license_plate=$4, vehicle_type=$5, owner_removed_at=NULL
+                 WHERE vehicle_id=$6 RETURNING vehicle_id, vin, make, model, year, license_plate, vehicle_type`,
+                [make, model, year, plate, vehicleType, row.vehicle_id]
+            )).rows[0];
+        } else {
+            vehicle = (await client.query(
+                `INSERT INTO vehicles (owner_id, vin, make, model, year, license_plate, vehicle_type)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING vehicle_id, vin, make, model, year, license_plate, vehicle_type`,
+                [ownerId, vin, make, model, year, plate, vehicleType]
+            )).rows[0];
+        }
+        await client.query("COMMIT");
+        await Promise.all([
+            deleteCachePattern("garage:cache:owner:vehicles:*"),
+            deleteCachePattern("garage:cache:vehicle:*"),
+            deleteCachePattern("garage:cache:owner:details:*"),
+            deleteCachePattern("garage:cache:owners:*"),
+        ]);
+        return res.status(201).json({ success: true, message: `${vehicle.year} ${vehicle.make} ${vehicle.model} added to your cars.`, data: vehicle });
+    } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        if (err.code === "23505") return res.status(409).json({ error: "This VIN is already registered with the garage.", field: "vin" });
+        console.error("Customer vehicle add failed:", err.message);
+        return res.status(500).json({ error: "The car could not be added." });
+    } finally {
+        client.release();
+    }
+});
+
+// DELETE /api/owner/vehicles/:vehicleId - a customer removes a car from their
+// account. A car with no history is deleted; one with service history is
+// hidden from the customer but kept on the garage's records.
+router.delete("/vehicles/:vehicleId", requireRole(["owner"]), async (req, res) => {
+    const ownerId = req.user?.owner_id;
+    if (!ownerId) return res.status(403).json({ error: "This login is not linked to a customer profile." });
+    const vehicleId = String(req.params.vehicleId || "").trim();
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const found = await client.query(
+            "SELECT vehicle_id, make, model, year FROM vehicles WHERE vehicle_id=$1 AND owner_id=$2 AND owner_removed_at IS NULL FOR UPDATE",
+            [vehicleId, ownerId]
+        );
+        if (!found.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ error: "That car is not on your account." }); }
+        const openJob = await client.query(
+            "SELECT 1 FROM work_order_data WHERE vehicle_id=$1 AND status::text NOT IN ('completed','cancelled','delivered') LIMIT 1", [vehicleId]
+        );
+        if (openJob.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: "This car is in the workshop right now. You can remove it after the job is finished." }); }
+        const upcoming = await client.query(
+            `SELECT 1 FROM appointments WHERE vehicle_id=$1 AND status::text NOT IN ('cancelled','completed','no_show')
+             AND appointment_date >= CURRENT_DATE LIMIT 1`, [vehicleId]
+        );
+        if (upcoming.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: "This car has an upcoming booking. Cancel the booking first, then remove the car." }); }
+        const history = await client.query("SELECT 1 FROM work_order_data WHERE vehicle_id=$1 LIMIT 1", [vehicleId]);
+        let mode;
+        if (history.rowCount) {
+            await client.query("UPDATE vehicles SET owner_removed_at=CURRENT_TIMESTAMP WHERE vehicle_id=$1", [vehicleId]);
+            mode = "hidden";
+        } else {
+            await client.query("DELETE FROM vehicles WHERE vehicle_id=$1", [vehicleId]);
+            mode = "deleted";
+        }
+        await client.query("COMMIT");
+        await Promise.all([
+            deleteCachePattern("garage:cache:owner:vehicles:*"),
+            deleteCachePattern("garage:cache:vehicle:*"),
+            deleteCachePattern("garage:cache:owner:details:*"),
+            deleteCachePattern("garage:cache:owners:*"),
+        ]);
+        const car = found.rows[0];
+        return res.json({ success: true, mode, message: `${car.year} ${car.make} ${car.model} removed from your cars.` });
+    } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        console.error("Customer vehicle removal failed:", err.message);
+        return res.status(500).json({ error: "The car could not be removed." });
+    } finally {
+        client.release();
+    }
+});
+
 router.get("/vin/:vin", requireRole(["admin", "staff"]), async (req, res) => {
     const { vin } = req.params;
     const cleanVin = (vin || "").trim().toUpperCase();
