@@ -758,7 +758,11 @@ router.patch("/:id/restock", requireRole(["admin"]), async (req, res) => {
         selling_price,
         batch_number,
         notes,
+        supplier_name,
+        supplier_invoice,
     } = req.body;
+    const cleanSupplier = typeof supplier_name === "string" ? supplier_name.trim().slice(0, 150) || null : null;
+    const cleanSupplierInvoice = typeof supplier_invoice === "string" ? supplier_invoice.trim().slice(0, 60) || null : null;
 
     if (isNaN(partId)) {
         return res.status(400).json({ error: "Invalid part ID" });
@@ -835,9 +839,11 @@ router.patch("/:id/restock", requireRole(["admin"]), async (req, res) => {
                 unit_cost,
                 selling_price,
                 received_date,
-                notes
+                notes,
+                supplier_name,
+                supplier_invoice
             )
-            VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, $7)
+            VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, $7, $8, $9)
             RETURNING *;
         `;
         const batchResult = await client.query(batchInsertQuery, [
@@ -848,6 +854,8 @@ router.patch("/:id/restock", requireRole(["admin"]), async (req, res) => {
             batchCost,
             batchSellingPrice,
             batchNotes,
+            cleanSupplier,
+            cleanSupplierInvoice,
         ]);
         const newBatch = batchResult.rows[0];
 

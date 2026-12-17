@@ -58,6 +58,8 @@ export default function Inventory() {
     const [restockUnitCost, setRestockUnitCost] = useState('');
     const [restockSellingPrice, setRestockSellingPrice] = useState('');
     const [restockBatchNumber, setRestockBatchNumber] = useState('');
+    const [restockSupplier, setRestockSupplier] = useState('');
+    const [restockSupplierInvoice, setRestockSupplierInvoice] = useState('');
     const [restockNotes, setRestockNotes] = useState('');
     const [isRestocking, setIsRestocking] = useState(false);
 
@@ -164,6 +166,8 @@ export default function Inventory() {
         setRestockUnitCost(item.unit_cost !== undefined ? String(item.unit_cost) : '');
         setRestockSellingPrice(item.selling_price !== undefined ? String(item.selling_price) : '');
         setRestockBatchNumber('');
+        setRestockSupplier('');
+        setRestockSupplierInvoice('');
         setRestockNotes('');
         setIsRestockModalOpen(true);
     };
@@ -254,6 +258,8 @@ export default function Inventory() {
                     unit_cost: restockUnitCost !== '' && !isNaN(parseFloat(restockUnitCost)) ? parseFloat(restockUnitCost) : undefined,
                     selling_price: restockSellingPrice !== '' && !isNaN(parseFloat(restockSellingPrice)) ? parseFloat(restockSellingPrice) : undefined,
                     batch_number: restockBatchNumber.trim() || undefined,
+                    supplier_name: restockSupplier.trim() || undefined,
+                    supplier_invoice: restockSupplierInvoice.trim() || undefined,
                     notes: restockNotes.trim() || undefined,
                 }),
             });
@@ -888,6 +894,31 @@ export default function Inventory() {
                                         placeholder={`e.g. BATCH-${restockTarget.sku}-${Date.now().toString().slice(-4)}`}
                                         value={restockBatchNumber}
                                         onChange={(e) => setRestockBatchNumber(e.target.value)}
+                                        className="font-mono"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="form-grid-2col">
+                                <div className="form-group">
+                                    <label htmlFor="restock_supplier">Supplier (bought from)</label>
+                                    <input
+                                        type="text"
+                                        id="restock_supplier"
+                                        placeholder="e.g. Al Futtaim Parts"
+                                        maxLength={150}
+                                        value={restockSupplier}
+                                        onChange={(e) => setRestockSupplier(e.target.value)}
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="restock_supplier_invoice">Supplier invoice no. (optional)</label>
+                                    <input
+                                        type="text"
+                                        id="restock_supplier_invoice"
+                                        maxLength={60}
+                                        value={restockSupplierInvoice}
+                                        onChange={(e) => setRestockSupplierInvoice(e.target.value)}
                                         className="font-mono"
                                     />
                                 </div>

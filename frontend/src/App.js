@@ -31,6 +31,8 @@ const CompanySettings = lazy(() => import('./components/CompanySettings'));
 const ReferralCenter = lazy(() => import('./components/ReferralCenter'));
 const PlatformDashboard = lazy(() => import('./components/PlatformDashboard'));
 const GarageOwnerDashboard = lazy(() => import('./components/GarageOwnerDashboard'));
+const Reports = lazy(() => import('./components/Reports'));
+const Expenses = lazy(() => import('./components/Expenses'));
 
 // Staff Portal Components (Lazy Loaded)
 const StaffDashboard = lazy(() => import('./staff/StaffDashboard'));
@@ -237,6 +239,8 @@ function App() {
                     <Route path="/referrals" element={<ProtectedRoute allowedRoles={['admin','staff','owner']}><ReferralCenter /></ProtectedRoute>} />
                     <Route path="/platform" element={<ProtectedRoute allowedRoles={['platform_admin']}><PlatformDashboard /></ProtectedRoute>} />
                     <Route path="/owner/dashboard" element={<ProtectedRoute allowedRoles={['super_admin']}><GarageOwnerDashboard /></ProtectedRoute>} />
+                    <Route path="/reports" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Reports /></ProtectedRoute>} />
+                    <Route path="/expenses" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Expenses /></ProtectedRoute>} />
 
                     {/* ==================================================== */}
                     {/* 2. STAFF & ADMIN WORKSPACE ROUTES                    */}

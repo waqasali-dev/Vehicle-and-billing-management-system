@@ -107,12 +107,16 @@ export default function Sidebar({ isOpen, onClose }) {
                 { to: '/audit-log', icon: 'history', label: 'Audit log', end: true },
             ] });
             g.push({ id: 'insight', label: 'Insights', items: [
+                { to: '/reports', icon: 'monitoring', label: 'Reports', end: true },
+                { to: '/expenses', icon: 'payments', label: 'Expenses', end: true },
                 { to: '/ai-reports', icon: 'auto_awesome', label: 'AI reports', end: true },
             ] });
         }
         if (isSuperAdmin) {
             g.push({ id: 'portfolio', label: 'Portfolio', items: [
                 { to: '/owner/dashboard', icon: 'domain', label: 'My garages', end: true },
+                { to: '/reports', icon: 'monitoring', label: 'Reports', end: true },
+                { to: '/expenses', icon: 'payments', label: 'Expenses', end: true },
                 { to: '/company-settings', icon: 'business', label: 'Company profile', end: true },
             ] });
         }

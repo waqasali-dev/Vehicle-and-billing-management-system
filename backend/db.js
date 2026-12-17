@@ -23,7 +23,6 @@ try {
 if (!["localhost", "127.0.0.1", "::1"].includes(databaseHost)) {
     throw new Error("Local-only configuration: DATABASE_URL must point to localhost.");
 }
-
 const poolConfig = {
     connectionString: databaseUrl,
     ssl: false,

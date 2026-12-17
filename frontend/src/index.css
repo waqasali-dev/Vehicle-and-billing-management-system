@@ -192,7 +192,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 :is(.dashboard-layout, .orders-layout, .wo-details-layout, .owners-layout, .owner-detail-layout,
     .scheduling-layout, .inventory-layout, .invoices-layout, .staff-layout, .staff-detail-layout,
     .audit-layout, .users-layout, .intake-layout, .ai-chat-layout, .vin-history-layout,
-    .owner-cars-layout, .staff-sched-layout, .exec-layout, .app-shell, .company-settings-layout, .garage-owner-layout) {
+    .owner-cars-layout, .staff-sched-layout, .exec-layout, .app-shell, .company-settings-layout, .garage-owner-layout, .reports-layout) {
   display: block;
   min-height: 100vh;
   background: var(--bg-page);
@@ -200,7 +200,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 :is(.dashboard-wrapper, .orders-wrapper, .wo-details-wrapper, .owners-wrapper, .owner-detail-wrapper,
     .scheduling-wrapper, .inventory-wrapper, .invoices-wrapper, .staff-wrapper, .staff-detail-wrapper,
     .audit-wrapper, .users-wrapper, .intake-wrapper, .ai-chat-wrapper, .vin-history-wrapper,
-    .owner-cars-wrapper, .staff-sched-wrapper, .exec-wrapper, .company-settings-main, .garage-owner-main) {
+    .owner-cars-wrapper, .staff-sched-wrapper, .exec-wrapper, .company-settings-main, .garage-owner-main, .reports-main) {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -215,7 +215,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 .top-header, .page-top-header, .app-shell-topbar, .orders-header, .details-header, .owners-header, .owners-header-mobile,
 .detail-header, .scheduling-header, .inventory-header, .invoices-header, .staff-header, .staff-detail-header,
 .audit-header, .audit-header-mobile, .users-header, .intake-header, .ai-chat-header, .vin-history-header,
-.owner-cars-header, .staff-sched-header, .exec-header, .company-settings-header, .garage-owner-header {
+.owner-cars-header, .staff-sched-header, .exec-header, .company-settings-header, .garage-owner-header, .reports-header {
   position: sticky;
   top: var(--nav-offset, var(--masthead-h));
   z-index: 30;

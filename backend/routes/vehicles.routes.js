@@ -224,8 +224,9 @@ router.post("/vehicles", requireRole(["owner"]), async (req, res) => {
             )).rows[0];
         } else {
             vehicle = (await client.query(
-                `INSERT INTO vehicles (owner_id, vin, make, model, year, license_plate, vehicle_type)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING vehicle_id, vin, make, model, year, license_plate, vehicle_type`,
+                // No garage yet: the customer added it themselves (location_id stays empty).
+                `INSERT INTO vehicles (owner_id, vin, make, model, year, license_plate, vehicle_type, location_id)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,NULL) RETURNING vehicle_id, vin, make, model, year, license_plate, vehicle_type`,
                 [ownerId, vin, make, model, year, plate, vehicleType]
             )).rows[0];
         }
