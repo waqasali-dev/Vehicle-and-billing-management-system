@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import pool from "../db.js";
 import { runWithTenant } from "../tenantContext.js";
 import { checkPortalSlug, findCompanyByPortalSlug, PORTAL_SLUG_RULES } from "../utils/portalSlug.js";
+import { readCompanyLogo } from "../utils/portfolioLogo.js";
 
 // Unauthenticated endpoints that a company's portal sign-in page needs.
 // They expose only what is printed on the sign-in page anyway: name, colour, logo.
@@ -73,7 +74,8 @@ router.get("/portals/:slug/logo", async (req, res) => {
         const root = path.resolve(__dirname, "..", "uploads", "companies", String(company.company_id)) + path.sep;
         const absolutePath = path.resolve(__dirname, "..", company.logo_path);
         if (!company.logo_path.startsWith(`uploads/companies/${company.company_id}/`) || !absolutePath.startsWith(root)) return res.status(404).end();
-        const image = await readFile(absolutePath);
+        const image = await readCompanyLogo(company.company_id, company.logo_path);
+        if (!image) return res.status(404).end();
         const ext = path.extname(absolutePath).toLowerCase();
         res.setHeader("Content-Type", ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg");
         res.setHeader("X-Content-Type-Options", "nosniff");

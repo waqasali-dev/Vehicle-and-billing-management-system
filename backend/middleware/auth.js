@@ -13,7 +13,7 @@ dotenv.config({ path: path.join(__dirname, "../.env") });
 
 const envSecret = process.env.JWT_SECRET && process.env.JWT_SECRET.trim();
 if (!envSecret) {
-    if (process.env.REQUIRE_STRICT_JWT_SECRET === "true") {
+    if (process.env.REQUIRE_STRICT_JWT_SECRET === "true" || process.env.NODE_ENV === "production" || process.env.RENDER) {
         throw new Error("FATAL SECURITY ERROR: JWT_SECRET environment variable must be set when REQUIRE_STRICT_JWT_SECRET=true.");
     }
     console.warn("⚠️ SECURITY WARNING: JWT_SECRET is not set in environment. Falling back to runtime secret.");

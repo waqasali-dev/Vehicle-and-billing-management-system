@@ -73,6 +73,17 @@ if (process.env.PORTAL_ROOT_DOMAIN) {
     portalOriginPatterns.push(new RegExp(`^https:\\/\\/([a-z0-9-]+\\.)?${escapeRegex(process.env.PORTAL_ROOT_DOMAIN.trim().toLowerCase())}$`));
 }
 
+// Deployed frontends, e.g. FRONTEND_URL=https://garage.vercel.app (comma-separate several).
+for (const url of String(process.env.FRONTEND_URL || "").split(",")) {
+    const clean = normalizeOrigin(url).toLowerCase();
+    if (clean) allowedOrigins.add(clean);
+}
+// Vercel preview deployments of this project: VERCEL_PREVIEW_PREFIX=garage-management
+// allows https://garage-management-<anything>.vercel.app.
+if (process.env.VERCEL_PREVIEW_PREFIX) {
+    portalOriginPatterns.push(new RegExp(`^https:\\/\\/${escapeRegex(process.env.VERCEL_PREVIEW_PREFIX.trim().toLowerCase())}(-[a-z0-9-]+)?\\.vercel\\.app$`));
+}
+
 const isOriginAllowed = (origin) => {
     if (!origin) return true;
     const clean = normalizeOrigin(origin).toLowerCase();
@@ -293,6 +304,7 @@ async function runStartupMigrations() {
                 ["tenant_platform_v8", "tenant_platform_v8.sql"],
                 ["tenant_platform_v9", "tenant_platform_v9.sql"],
                 ["tenant_platform_v10", "tenant_platform_v10.sql"],
+                ["tenant_platform_v11", "tenant_platform_v11.sql"],
             ]) {
                 const existingMigration = await pool.query("SELECT 1 FROM schema_migrations WHERE migration_key=$1", [migrationKey]);
                 if (existingMigration.rowCount) continue;
@@ -320,7 +332,10 @@ async function runStartupMigrations() {
     });
 }
 
-app.listen(port, "127.0.0.1", () => {
+// Render (and other hosts) route traffic to the container, so listen on every
+// interface there; locally stay on 127.0.0.1.
+const host = process.env.HOST || (process.env.RENDER || process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+app.listen(port, host, () => {
     console.log(`🚀 Precision Garage API Server running on port ${port}`);
     runStartupMigrations();
 });

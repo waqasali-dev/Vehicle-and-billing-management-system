@@ -42,7 +42,8 @@ const DEMO_ACCOUNTS = [
     },
 ];
 
-const showDemoLogins = process.env.REACT_APP_SHOW_DEMO_LOGINS !== 'false' && !PORTAL_SLUG;
+// Demo shortcuts: on in development, off in a production build unless REACT_APP_SHOW_DEMO_LOGINS=true.
+const showDemoLogins = (process.env.REACT_APP_SHOW_DEMO_LOGINS ? process.env.REACT_APP_SHOW_DEMO_LOGINS === 'true' : process.env.NODE_ENV !== 'production') && !PORTAL_SLUG;
 
 export default function StaffLogin() {
     const navigate = useNavigate();

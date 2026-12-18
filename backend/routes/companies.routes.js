@@ -12,6 +12,7 @@ import { readCompanyNumbers } from "../utils/companyNumbers.js";
 import { authenticateToken, requireRole, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { deleteCachePattern } from "../redis.js";
+import { readCompanyLogo } from "../utils/portfolioLogo.js";
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -134,7 +135,8 @@ router.get("/logo", authenticateToken, async (req, res) => {
         const absolutePath = path.resolve(__dirname, "..", logoPath);
         const allowedRoot = path.resolve(__dirname, "..", "uploads", "companies", String(req.user.company_id)) + path.sep;
         if (!absolutePath.startsWith(allowedRoot)) return res.status(404).json({ error: "Company logo not found." });
-        const image = await readFile(absolutePath);
+        const image = await readCompanyLogo(req.user.company_id, logoPath);
+        if (!image) return res.status(404).json({ error: "Logo not found." });
         const ext = path.extname(absolutePath).toLowerCase();
         res.setHeader("Content-Type", ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg");
         res.setHeader("X-Content-Type-Options", "nosniff");

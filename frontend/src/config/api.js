@@ -13,9 +13,10 @@ const formatApiUrl = (url) => {
 };
 
 const configuredApiUrl = rawUrl ? formatApiUrl(rawUrl) : 'http://localhost:5000/api';
-const configuredApiHost = new URL(configuredApiUrl, 'http://localhost').hostname.replace(/^\[|\]$/g, '').toLowerCase();
-if (!['localhost', '127.0.0.1', '::1'].includes(configuredApiHost)) {
-    throw new Error('Local-only configuration: the API URL must point to localhost.');
+// In production set REACT_APP_API_URL to the backend, e.g. https://garage-api.onrender.com
+// (at build time: on Vercel, under Project Settings > Environment Variables).
+if (process.env.NODE_ENV === 'production' && !rawUrl) {
+    console.error('REACT_APP_API_URL is not set: the app is calling http://localhost:5000/api.');
 }
 
 export const API_BASE_URL = configuredApiUrl;

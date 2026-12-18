@@ -12,6 +12,7 @@ import { deleteCachePattern, setCache } from "../redis.js";
 import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
 import { normalizePhone, normalizeEmail, companyCountry } from "../utils/loginIdentity.js";
 import { readCompanyNumbers } from "../utils/companyNumbers.js";
+import { readCompanyLogo } from "../utils/portfolioLogo.js";
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -516,7 +517,8 @@ router.get("/garages/:companyId/logo", async (req, res) => {
         const absolutePath = path.resolve(__dirname, "..", company.logo_path);
         const allowedRoot = path.resolve(__dirname, "..", "uploads", "companies", String(companyId)) + path.sep;
         if (!absolutePath.startsWith(allowedRoot)) return res.status(404).json({ error: "Garage logo not found." });
-        const image = await readFile(absolutePath);
+        const image = await readCompanyLogo(companyId, company.logo_path);
+        if (!image) return res.status(404).json({ error: "Logo not found." });
         const extension = path.extname(absolutePath).toLowerCase();
         res.setHeader("Content-Type", extension === ".png" ? "image/png" : extension === ".webp" ? "image/webp" : "image/jpeg");
         res.setHeader("X-Content-Type-Options", "nosniff");
