@@ -156,11 +156,11 @@ pool.query = (text, values, callback) => {
 // Test database connection on startup
 pool.connect((err, client, release) => {
     if (err) {
-        console.error('❌ Local PostgreSQL connection failed:');
+        console.error(`❌ PostgreSQL connection failed (${databaseHost}):`);
         console.error(`   Error Message: ${err.message}`);
-        console.error('   👉 Please verify the local PostgreSQL service and DATABASE_URL in backend/.env');
+        console.error('   👉 Check DATABASE_URL in backend/.env and that the database is reachable');
     } else {
-        console.log('✅ Connected to local PostgreSQL database.');
+        console.log(`✅ Connected to ${isLocalDatabase ? 'local PostgreSQL' : 'PostgreSQL at ' + databaseHost} as ${new URL(databaseUrl).username || 'default user'}.`);
         release();
     }
 });

@@ -256,7 +256,7 @@ async function runMigration() {
             CREATE INDEX IF NOT EXISTS idx_audit_json ON audit_logs USING GIN (payload_json);
         `);
 
-        console.log("✅ Tables and indexes created successfully locally!");
+        console.log("✅ Tables and indexes created.");
 
         // 6. Seed default accounts if users table is empty
         const userCountRes = await client.query(`SELECT COUNT(*) FROM users;`);

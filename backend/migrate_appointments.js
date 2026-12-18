@@ -2,7 +2,7 @@ import pool from './db.js';
 
 export async function runAppointmentMigration() {
     const client = await pool.connect();
-    console.log("⚡ Connected to local PostgreSQL instance for appointment migration...");
+    console.log("⚡ Running appointment migration...");
 
     try {
         await client.query("BEGIN");
