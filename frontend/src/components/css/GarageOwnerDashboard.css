@@ -201,3 +201,13 @@
 .garage-admins-footer small { font-size: 13px; color: var(--muted); }
 @media (max-width: 860px) { .garage-admins-form { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 520px) { .garage-admins-form { grid-template-columns: 1fr; } .garage-admins-head { flex-direction: column; } }
+
+/* Administrators open inside their own garage's card, which takes the full row. */
+.garage-owner-garage-card.managing { grid-column: 1 / -1; }
+.garage-owner-garage-card, .garage-owner-detail { scroll-margin-top: 108px; }
+.garage-owner-garage-card.managing .garage-owner-card-open { flex: 0 1 260px; }
+/* Seven figures: the last one fills the rest of its row. */
+.garage-owner-detail-stats article:last-child { grid-column: -3 / -1; }
+@media (max-width: 600px) { .garage-owner-detail-stats article:last-child { grid-column: auto; } }
+.garage-owner-garage-card .garage-admins { margin-top: 16px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.garage-owner-garage-card .garage-admins-head h3 { margin: 2px 0 4px; font-size: 17px; }

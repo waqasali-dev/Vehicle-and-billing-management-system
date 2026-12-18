@@ -65,7 +65,8 @@ const getGarageMetrics = async (companyId, locationId) => runWithTenant({ compan
             (SELECT COUNT(DISTINCT v.owner_id)::int FROM work_order_data w JOIN vehicles v ON v.vehicle_id=w.vehicle_id) AS customers,
             (SELECT COUNT(*)::int FROM company_memberships WHERE is_active=TRUE AND role IN ('staff','manager') AND location_id=$1) AS employees,
             (SELECT COUNT(*)::int FROM invoice_data WHERE status::text='paid') AS paid_invoices,
-            (SELECT COALESCE(SUM(total_amount),0)::numeric(14,2) FROM invoice_data WHERE status::text='paid') AS paid_revenue`, [locationId]),
+            (SELECT COALESCE(SUM(total_amount),0)::numeric(14,2) FROM invoice_data WHERE status::text='paid') AS paid_revenue,
+            (SELECT currency_symbol FROM workshop_settings WHERE location_id=$1 LIMIT 1) AS currency_symbol`, [locationId]),
         pool.query(`SELECT w.work_order_id,w.status::text AS status,w.created_at,w.estimated_cost,w.total_cost,
                            v.make,v.model,v.license_plate
                     FROM work_order_data w LEFT JOIN vehicles v ON v.vehicle_id=w.vehicle_id
@@ -141,6 +142,9 @@ const insertGarageAdmin = async (client, companyId, locationId, admin) => {
         const row = membership.rows[0];
         if (!row || row.role !== "company_admin" || !row.removed_at) {
             const what = person.phone === admin.phone ? "phone number" : "email";
+            if (row?.role === "owner") {
+                throw Object.assign(new Error(`This ${what} is already used by the company owner's login. Enter a different ${what} for the administrator.`), { status: 409 });
+            }
             const hint = row && row.role === "company_admin" && !row.is_active ? " They are a disabled administrator: enable them instead." : "";
             throw Object.assign(new Error(`An account with this ${what} already exists.${hint}`), { status: 409 });
         }
