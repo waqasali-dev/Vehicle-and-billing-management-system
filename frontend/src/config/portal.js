@@ -11,13 +11,40 @@ const onLocalhost = pageHost === 'localhost' || pageHost.endsWith('.localhost') 
 export const PORTAL_ROOT_DOMAIN = configuredRootDomain || 'localhost';
 // Portals need wildcard subdomains: localhost in development, or a custom domain
 // set as REACT_APP_PORTAL_ROOT_DOMAIN (e.g. on Vercel with *.yourdomain.com).
-// On a plain *.vercel.app address they are off and everyone uses the main site.
+// On a plain *.vercel.app address they run as test links (see below).
 export const portalsEnabled = Boolean(configuredRootDomain) || onLocalhost;
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
+// Test links: without wildcard subdomains (a plain *.vercel.app address) a
+// portal opens as ?garage=<slug> instead. The choice is remembered in this
+// browser, like being on the subdomain, until the main site is opened with
+// ?garage= (empty). Switches off by itself once REACT_APP_PORTAL_ROOT_DOMAIN is set.
+export const testLinksEnabled = !portalsEnabled;
+const TEST_PORTAL_KEY = 'garage_test_portal';
+
+const readTestPortalSlug = () => {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('garage')) {
+            const value = String(params.get('garage') || '').trim().toLowerCase();
+            if (SLUG_PATTERN.test(value)) localStorage.setItem(TEST_PORTAL_KEY, value);
+            else localStorage.removeItem(TEST_PORTAL_KEY);
+            // Keep the address tidy; the choice is stored now.
+            params.delete('garage');
+            const query = params.toString();
+            window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+        }
+        const stored = localStorage.getItem(TEST_PORTAL_KEY);
+        return stored && SLUG_PATTERN.test(stored) ? stored : null;
+    } catch (_) {
+        return null;
+    }
+};
+
 const readPortalSlug = () => {
-    if (typeof window === 'undefined' || !portalsEnabled) return null;
+    if (typeof window === 'undefined') return null;
+    if (testLinksEnabled) return readTestPortalSlug();
     const host = window.location.hostname.toLowerCase();
     const suffix = `.${PORTAL_ROOT_DOMAIN}`;
     if (!host.endsWith(suffix)) return null;
@@ -32,13 +59,21 @@ export const isPortal = Boolean(PORTAL_SLUG);
 
 const portOf = () => (typeof window !== 'undefined' && window.location.port ? `:${window.location.port}` : '');
 const protocolOf = () => (typeof window !== 'undefined' ? window.location.protocol : 'http:');
+const originOf = () => (typeof window !== 'undefined' ? window.location.origin : '');
 
-// Full address of a company's portal, e.g. http://kashi.localhost:3000
-export const portalUrl = (slug) => (portalsEnabled ? `${protocolOf()}//${slug}.${PORTAL_ROOT_DOMAIN}${portOf()}` : window.location.origin);
+// Full address of a company's portal (optionally a page in it), e.g.
+// http://kashi.localhost:3000/login, or https://app.vercel.app/login?garage=kashi as a test link.
+export const portalUrl = (slug, path = '') => (testLinksEnabled
+    ? `${originOf()}${path || '/'}?garage=${encodeURIComponent(slug)}`
+    : `${protocolOf()}//${slug}.${PORTAL_ROOT_DOMAIN}${portOf()}${path}`);
 // Address without the protocol, for display.
-export const portalHost = (slug) => (portalsEnabled ? `${slug}.${PORTAL_ROOT_DOMAIN}${portOf()}` : window.location.host);
+export const portalHost = (slug) => portalUrl(slug).replace(/^https?:\/\//, '');
+// What follows the slug field while typing a new portal name ('' for test links).
+export const portalAffix = () => (testLinksEnabled ? '' : `.${PORTAL_ROOT_DOMAIN}${portOf()}`);
 // The platform's main site, for links out of a portal.
-export const mainSiteUrl = (path = '/') => (portalsEnabled ? `${protocolOf()}//${PORTAL_ROOT_DOMAIN}${portOf()}${path}` : `${window.location.origin}${path}`);
+export const mainSiteUrl = (path = '/') => (testLinksEnabled
+    ? `${originOf()}${path}?garage=`
+    : `${protocolOf()}//${PORTAL_ROOT_DOMAIN}${portOf()}${path}`);
 
 // Same rules the server applies; the server stays the authority.
 export const portalSlugHint = '3 to 40 lowercase letters, numbers or hyphens.';

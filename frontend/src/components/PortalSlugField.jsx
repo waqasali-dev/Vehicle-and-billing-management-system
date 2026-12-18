@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../config/api';
-import { cleanPortalSlugInput, portalHost, portalSlugHint, portalUrl } from '../config/portal';
+import { cleanPortalSlugInput, portalAffix, portalHost, portalSlugHint, portalUrl } from '../config/portal';
 import './css/PortalSlug.css';
 
 // Suggest a slug from a company name: "Kashif's Workshop" -> "kashifs-workshop".
@@ -63,7 +63,7 @@ export function PortalSlugField({ value, onChange, onStatus, id = 'portal-slug',
                     autoFocus={autoFocus}
                     aria-describedby={`${id}-help`}
                 />
-                <span className="pslug-affix">{portalHost('')}</span>
+                {portalAffix() && <span className="pslug-affix">{portalAffix()}</span>}
             </div>
             <small id={`${id}-help`} className="pslug-help" aria-live="polite">
                 {state.status === 'checking' && 'Checking…'}

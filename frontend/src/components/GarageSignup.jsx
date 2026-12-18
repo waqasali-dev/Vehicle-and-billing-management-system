@@ -130,7 +130,7 @@ export default function GarageSignup() {
                         {created.portal_slug && <span>Your portal <strong>{portalHost(created.portal_slug)}</strong></span>}
                     </div>
                     {created.portal_slug
-                        ? <a className="garage-signup-submit garage-signup-signin" href={`${portalUrl(created.portal_slug)}/login`}>Go to your garage portal <span aria-hidden="true">→</span></a>
+                        ? <a className="garage-signup-submit garage-signup-signin" href={portalUrl(created.portal_slug, '/login')}>Go to your garage portal <span aria-hidden="true">→</span></a>
                         : <Link className="garage-signup-submit garage-signup-signin" to="/login">Continue to sign in <span aria-hidden="true">→</span></Link>}
                     <button className="garage-signup-create-another" onClick={() => { setCreated(null); setMessage(''); setForm(initialForm); setSlugTouched(false); }}>Create another garage</button>
                 </div>}
