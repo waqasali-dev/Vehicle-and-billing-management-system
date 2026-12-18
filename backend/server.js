@@ -261,6 +261,22 @@ async function runStartupMigrations() {
                 console.warn(`⚠️ Automatic ${label} migration notice:`, err.message);
             }
         }
+        // Company data is kept apart by row-level security. A database role that
+        // bypasses it (a superuser, or a role with BYPASSRLS) would let one
+        // company read another's data, so production refuses to run that way.
+        try {
+            const role = (await pool.query("SELECT current_user AS name, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")).rows[0];
+            if (role && (role.rolsuper || role.rolbypassrls)) {
+                const message = `Database role "${role.name}" bypasses row-level security, so companies are not isolated from each other. Connect with a role that has NOBYPASSRLS (run npm run setup:neon).`;
+                if (process.env.NODE_ENV === "production" && process.env.ALLOW_RLS_BYPASS !== "true") {
+                    console.error(`❌ ${message}`);
+                    process.exit(1);
+                }
+                console.warn(`⚠️ ${message}`);
+            }
+        } catch (err) {
+            console.warn("⚠️ Could not check the database role:", err.message);
+        }
         try {
             await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
                 migration_key VARCHAR(120) PRIMARY KEY,

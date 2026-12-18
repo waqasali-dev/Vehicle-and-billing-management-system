@@ -18,14 +18,25 @@ let databaseHost = "";
 try {
     databaseHost = new URL(databaseUrl).hostname.replace(/^\[|\]$/g, "").toLowerCase();
 } catch {
-    throw new Error("DATABASE_URL must be a valid local PostgreSQL connection URL.");
+    throw new Error("DATABASE_URL must be a valid PostgreSQL connection URL (postgresql://user:password@host/database).");
 }
-if (!["localhost", "127.0.0.1", "::1"].includes(databaseHost)) {
-    throw new Error("Local-only configuration: DATABASE_URL must point to localhost.");
-}
+export const isLocalDatabase = ["localhost", "127.0.0.1", "::1"].includes(databaseHost);
+
+// A hosted database (Neon) is always reached over TLS with the certificate
+// checked. A local server may run without TLS (sslmode=disable).
+const sslConfig = () => {
+    if (isLocalDatabase && /sslmode=disable/i.test(databaseUrl)) return false;
+    if (isLocalDatabase && !/sslmode=/i.test(databaseUrl)) return false;
+    return {
+        rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== "false",
+        ...(process.env.PG_CA_CERT ? { ca: process.env.PG_CA_CERT } : {}),
+    };
+};
+
 const poolConfig = {
-    connectionString: databaseUrl,
-    ssl: false,
+    // sslmode is handled by sslConfig(); left in the URL, pg would override it.
+    connectionString: databaseUrl.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, ""),
+    ssl: sslConfig(),
     max: parseInt(process.env.PG_MAX_CONNECTIONS, 10) || 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 30000,

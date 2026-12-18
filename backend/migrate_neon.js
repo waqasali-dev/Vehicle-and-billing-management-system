@@ -7,32 +7,22 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '.env') });
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
+// Same connection settings as the app (TLS for Neon, none for local).
+const { default: pool } = await import("./db.js");
+if (!process.env.DATABASE_URL) {
     console.error("❌ DATABASE_URL is not defined in .env");
     process.exit(1);
 }
-
-const isProduction = process.env.NODE_ENV === "production";
-const sslRejectUnauthorized = process.env.PG_SSL_REJECT_UNAUTHORIZED === "true";
-
-const pool = new pg.Pool({
-    connectionString,
-    ssl: connectionString?.includes("sslmode=disable")
-        ? false
-        : {
-            rejectUnauthorized: sslRejectUnauthorized,
-            ...(process.env.PG_CA_CERT ? { ca: process.env.PG_CA_CERT } : {}),
-        },
-});
+// Demo accounts (admin123 / password123) only when asked for: never seed a
+// real database with known passwords.
+const seedDemoData = process.env.SEED_DEMO_DATA === "true";
 
 async function runMigration() {
     const client = await pool.connect();
-    console.log("⚡ Connected to local PostgreSQL instance...");
+    console.log("⚡ Connected to PostgreSQL...");
 
     try {
-        console.log("📦 Creating Tables, Types, Functions, Sequences, and Indexes locally...");
+        console.log("📦 Creating tables, types, functions, sequences and indexes...");
 
         // 1. Extensions & Types (Execute with safe DO blocks so existing types don't fail)
         await client.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`);
@@ -272,7 +262,7 @@ async function runMigration() {
         const userCountRes = await client.query(`SELECT COUNT(*) FROM users;`);
         const userCount = parseInt(userCountRes.rows[0].count, 10);
 
-        if (userCount === 0) {
+        if (userCount === 0 && seedDemoData) {
             console.log("🌱 Seeding default Admin, Staff, and Car Owner accounts locally...");
 
             const adminHashed = await bcrypt.hash("admin123", 10);
@@ -333,13 +323,16 @@ async function runMigration() {
             `);
 
             console.log("✅ Seed data populated successfully!");
+        } else if (userCount === 0) {
+            console.log("ℹ️ No demo accounts created (set SEED_DEMO_DATA=true to add them). Companies sign up at /signup.");
         } else {
-            console.log(`ℹ️ Local database already contains ${userCount} user accounts. Schema verified.`);
+            console.log(`ℹ️ Database already contains ${userCount} user accounts. Schema verified.`);
         }
 
-        console.log("\n🎉 LOCAL DATABASE MIGRATION COMPLETE! 🎉\n");
+        console.log("\n🎉 BASE SCHEMA READY. Start the server to apply the remaining migrations. 🎉\n");
     } catch (err) {
         console.error("❌ Migration Error:", err);
+        process.exitCode = 1;
     } finally {
         client.release();
         await pool.end();
