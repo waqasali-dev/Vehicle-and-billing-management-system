@@ -1,4 +1,5 @@
 import { createClient } from "redis";
+import { Redis as UpstashRedis } from "@upstash/redis";
 import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -7,22 +8,81 @@ import { getTenantContext } from "./tenantContext.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, ".env") });
 
-const redisUrl = process.env.REDIS_URL || "redis://127.0.0.1:6379";
-const redisHost = new URL(redisUrl).hostname.replace(/^\[|\]$/g, "").toLowerCase();
-if (!["localhost", "127.0.0.1", "::1"].includes(redisHost)) {
-    throw new Error("Local-only configuration: REDIS_URL must point to localhost.");
+// Cache backend: Upstash (over HTTPS) when UPSTASH_REDIS_REST_URL and
+// UPSTASH_REDIS_REST_TOKEN are set; otherwise a local Redis server. Either
+// way, an in-memory cache keeps the app working if Redis is unreachable.
+const upstashUrl = (process.env.UPSTASH_REDIS_REST_URL || "").trim();
+const upstashToken = (process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
+const useUpstash = Boolean(upstashUrl && upstashToken);
+if (upstashUrl && !upstashToken) {
+    console.warn("UPSTASH_REDIS_REST_URL is set but UPSTASH_REDIS_REST_TOKEN is empty: using local Redis instead.");
 }
 
-const redis = createClient({
-    url: redisUrl,
-    socket: {
-        reconnectStrategy: (retries) => Math.min(retries * 500, 5000),
-    },
-});
-redis.on("error", (err) => console.warn("Local Redis connection error:", err.message));
-redis.connect()
-    .then(() => console.log("Local Redis connected."))
-    .catch((err) => console.warn("Local Redis is unavailable; using in-memory fallbacks:", err.message));
+// Both clients are wrapped in the same small interface the helpers below use:
+// get, set(key, value, { EX, NX }), del(key | keys[]), keys(pattern).
+const createUpstashStore = () => {
+    const client = new UpstashRedis({ url: upstashUrl, token: upstashToken, automaticDeserialization: false });
+    const store = {
+        kind: "Upstash Redis",
+        isReady: false,
+        get: (key) => client.get(key),
+        set: (key, value, options = {}) => client.set(key, value, {
+            ...(options.EX ? { ex: options.EX } : {}),
+            ...(options.NX ? { nx: true } : {}),
+        }),
+        del: (keys) => {
+            const list = [].concat(keys).filter(Boolean);
+            return list.length ? client.del(...list) : 0;
+        },
+        // SCAN in batches instead of KEYS, so large databases are not blocked.
+        keys: async (pattern) => {
+            const found = [];
+            let cursor = "0";
+            do {
+                const [next, batch] = await client.scan(cursor, { match: pattern, count: 500 });
+                found.push(...batch);
+                cursor = String(next);
+            } while (cursor !== "0");
+            return found;
+        },
+    };
+    client.ping()
+        .then(() => { store.isReady = true; console.log("Upstash Redis connected."); })
+        .catch((err) => console.warn("Upstash Redis is unavailable; using in-memory fallbacks:", err.message));
+    return store;
+};
+
+const createLocalStore = () => {
+    const redisUrl = process.env.REDIS_URL || "redis://127.0.0.1:6379";
+    const redisHost = new URL(redisUrl).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    if (!["localhost", "127.0.0.1", "::1"].includes(redisHost)) {
+        throw new Error("REDIS_URL must point to localhost. For a hosted Redis, set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.");
+    }
+    const client = createClient({
+        url: redisUrl,
+        socket: { reconnectStrategy: (retries) => Math.min(retries * 500, 5000) },
+    });
+    let lastError = "";
+    client.on("error", (err) => {
+        // Log each distinct error once instead of on every reconnect attempt.
+        if (err.message !== lastError) console.warn("Local Redis connection error:", err.message);
+        lastError = err.message;
+    });
+    client.connect()
+        .then(() => { lastError = ""; console.log("Local Redis connected."); })
+        .catch((err) => console.warn("Local Redis is unavailable; using in-memory fallbacks:", err.message));
+    return {
+        kind: "Local Redis",
+        get isReady() { return client.isReady; },
+        get: (key) => client.get(key),
+        set: (key, value, options) => client.set(key, value, options),
+        del: (keys) => client.del(keys),
+        keys: (pattern) => client.keys(pattern),
+        client,
+    };
+};
+
+const redis = useUpstash ? createUpstashStore() : createLocalStore();
 
 const redisReady = () => redis.isReady;
 // Cached results are kept apart per company and per view: a garage admin's
@@ -84,7 +144,7 @@ export const getCache = async (key) => {
             }
         }
     } catch (err) {
-        console.warn(`Local Redis getCache error for key [${key}], checking in-memory fallback:`, err.message);
+        console.warn(`Redis getCache error for key [${key}], checking in-memory fallback:`, err.message);
     }
 
     // Check resilient local memory cache fallback
@@ -108,7 +168,7 @@ export const setCache = async (key, value, ttlSeconds = 600) => {
             await redis.set(scopedKey, JSON.stringify(value), { EX: ttlSeconds });
         }
     } catch (err) {
-        console.warn(`Local Redis setCache error for key [${key}]:`, err.message);
+        console.warn(`Redis setCache error for key [${key}]:`, err.message);
     }
 
     // Also populate local memory cache for resilience & instant fallback
@@ -129,7 +189,7 @@ export const deleteCache = async (key) => {
             await redis.del(key);
         }
     } catch (err) {
-        console.warn(`Local Redis deleteCache error for key [${key}]:`, err.message);
+        console.warn(`Redis deleteCache error for key [${key}]:`, err.message);
     }
 };
 
@@ -155,7 +215,7 @@ export const deleteCachePattern = async (pattern) => {
             }
         }
     } catch (err) {
-        console.warn(`Local Redis deleteCachePattern error for pattern [${pattern}]:`, err.message);
+        console.warn(`Redis deleteCachePattern error for pattern [${pattern}]:`, err.message);
     }
 };
 
@@ -181,7 +241,7 @@ export const acquireLock = async (key, ttlSeconds = 15) => {
             return result === "OK" || result === true;
         }
     } catch (err) {
-        console.warn(`Local Redis acquireLock error for key [${key}]:`, err.message);
+        console.warn(`Redis acquireLock error for key [${key}]:`, err.message);
     }
 
     // Resilient In-Memory Lock Fallback
@@ -200,7 +260,7 @@ export const releaseLock = async (key) => {
             await redis.del(key);
         }
     } catch (err) {
-        console.warn(`Local Redis releaseLock error for key [${key}]:`, err.message);
+        console.warn(`Redis releaseLock error for key [${key}]:`, err.message);
     }
     memoryLocks.delete(key);
 };
@@ -220,7 +280,7 @@ export const getIdempotencyRecord = async (key) => {
             return data;
         }
     } catch (err) {
-        console.warn(`Local Redis getIdempotencyRecord error for key [${key}]:`, err.message);
+        console.warn(`Redis getIdempotencyRecord error for key [${key}]:`, err.message);
     }
 
     const memEntry = memoryIdempotency.get(key);
@@ -249,7 +309,7 @@ export const setIdempotencyRecord = async (key, responseObj, ttlSeconds = 60) =>
             await redis.set(key, JSON.stringify(responseObj), { EX: ttlSeconds });
         }
     } catch (err) {
-        console.warn(`Local Redis setIdempotencyRecord error for key [${key}]:`, err.message);
+        console.warn(`Redis setIdempotencyRecord error for key [${key}]:`, err.message);
     }
 };
 
@@ -257,6 +317,7 @@ export const redisClient = {
     get isReady() {
         return redisReady();
     },
+    kind: redis.kind,
     client: redis,
 };
 

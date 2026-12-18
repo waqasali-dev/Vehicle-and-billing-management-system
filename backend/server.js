@@ -152,7 +152,7 @@ app.use((req, res, next) => {
 app.get("/api/health", async (req, res) => {
     let dbStatus = "Disconnected";
     let serverTime = null;
-    let redisStatus = redisClient.isReady ? "Connected (Local Redis)" : "In-memory fallback active";
+    let redisStatus = redisClient.isReady ? `Connected (${redisClient.kind})` : "In-memory fallback active";
     let platformEnabled = true;
     let maintenanceMessage = null;
 
