@@ -57,7 +57,7 @@ router.post("/signup", async (req, res) => {
         const companySlug = `${slugify(company_name)}-${crypto.randomBytes(3).toString("hex")}`;
         const companyRes = await client.query(
             `INSERT INTO companies(display_name,legal_name,slug,country_code,status,created_by,owner_user_id,terms_accepted_at,portal_slug,portal_slug_set_at,vat_number,cr_number,tax_identifier)
-             VALUES($1,$1,$2,$3,'trial',$4,$4,CURRENT_TIMESTAMP,$5,CURRENT_TIMESTAMP,$6,$7,$6) RETURNING company_id`,
+             VALUES($1,$1,$2,$3,'active',$4,$4,CURRENT_TIMESTAMP,$5,CURRENT_TIMESTAMP,$6,$7,$6) RETURNING company_id`,
             [company_name.trim(), companySlug, country_code ? String(country_code).slice(0, 2).toUpperCase() : null, owner.user_id, portal.slug, numbers.vat_number, numbers.cr_number]
         );
         const companyId = companyRes.rows[0].company_id;
@@ -188,7 +188,7 @@ router.get("/me", authenticateToken, requireSuperAdmin, async (req, res) => {
         const companyId = req.user.company_id;
         const [company, locations] = await Promise.all([
             pool.query(`SELECT company_id,legal_name,display_name,slug,portal_slug,country_code,status,plan_code,trial_ends_at,logo_path,brand_color,support_email,support_phone,website,tax_identifier,vat_number,cr_number,created_at FROM companies WHERE company_id=$1 AND owner_user_id=$2`, [companyId, req.user.user_id]),
-            pool.query(`SELECT location_id,location_name,slug,address,phone,timezone,booking_email,status,created_at FROM workshop_locations WHERE company_id=$1 ORDER BY location_id`, [companyId]),
+            pool.query(`SELECT location_id,location_name,slug,address,phone,timezone,booking_email,status,created_at FROM workshop_locations WHERE company_id=$1 AND status<>'closed' ORDER BY location_id`, [companyId]),
         ]);
         if (!company.rowCount) return res.status(404).json({ error: "Garage account not found." });
         return res.json({ success: true, company: company.rows[0], locations: locations.rows });

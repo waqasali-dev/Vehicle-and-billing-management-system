@@ -211,3 +211,22 @@
 @media (max-width: 600px) { .garage-owner-detail-stats article:last-child { grid-column: auto; } }
 .garage-owner-garage-card .garage-admins { margin-top: 16px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 .garage-owner-garage-card .garage-admins-head h3 { margin: 2px 0 4px; font-size: 17px; }
+
+/* Delete a garage: at the end of its details, then a dialog that asks for its name and the password. */
+.garage-owner-delete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-surface); }
+.garage-owner-delete strong { font-size: 14px; }
+.garage-owner-delete p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.garage-owner-delete-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid var(--danger); border-radius: var(--r-md); background: none; color: var(--danger); font-size: 13px; font-weight: 600; cursor: pointer; }
+.garage-owner-delete-btn:hover { background: var(--danger-soft); }
+.garage-owner-delete-btn .material-symbols-outlined { font-size: 18px; }
+.delete-garage-dialog { width: min(520px, calc(100vw - 32px)); }
+.delete-garage-body { display: grid; gap: 14px; font-size: 14px; line-height: 1.5; }
+.delete-garage-body p { margin: 0; }
+.delete-garage-body ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--ink-2); }
+.delete-garage-body label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink); }
+.delete-garage-body label b { display: inline; font-weight: 700; overflow-wrap: anywhere; }
+.delete-garage-body input { width: 100%; height: 42px; box-sizing: border-box; }
+.delete-garage-warn { font-weight: 600; color: var(--warning); }
+.delete-garage-error { padding: 10px 12px; border-radius: var(--r-md); background: var(--danger-soft); color: var(--danger); }
+.delete-garage-dialog .garage-admins-danger { height: 40px; }
+.delete-garage-dialog .garage-admins-danger:disabled { opacity: .45; cursor: not-allowed; }

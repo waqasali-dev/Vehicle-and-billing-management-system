@@ -153,9 +153,18 @@ export const authenticateToken = async (req, res, next) => {
                         return res.status(403).json({ error: "You do not have access to the selected workshop location.", code: "LOCATION_ACCESS_DENIED" });
                     }
                     const locationRes = await pool.query("SELECT location_id FROM workshop_locations WHERE company_id=$1 AND location_id=$2 AND status='active'", [membership.company_id, requestedLocationId]);
-                    if (!locationRes.rowCount) return res.status(403).json({ error: "The selected workshop location is unavailable.", code: "LOCATION_NOT_FOUND" });
-                    effectiveLocationId = locationRes.rows[0].location_id;
-                } else if (!effectiveLocationId) {
+                    if (locationRes.rowCount) {
+                        effectiveLocationId = locationRes.rows[0].location_id;
+                    } else {
+                        // The browser may still remember a garage the owner has deleted. Owners and
+                        // customers move to another garage of the company; its own team is refused.
+                        const deleted = !membership.location_id && (await pool.query(
+                            "SELECT 1 FROM workshop_locations WHERE company_id=$1 AND location_id::text=$2 AND status='closed'", [membership.company_id, String(requestedLocationId)]
+                        )).rowCount > 0;
+                        if (!deleted) return res.status(403).json({ error: "The selected workshop location is unavailable.", code: "LOCATION_NOT_FOUND" });
+                    }
+                }
+                if (!effectiveLocationId) {
                     const locationRes = await pool.query("SELECT location_id FROM workshop_locations WHERE company_id=$1 AND status='active' ORDER BY location_id LIMIT 1", [membership.company_id]);
                     effectiveLocationId = locationRes.rows[0]?.location_id || null;
                 }

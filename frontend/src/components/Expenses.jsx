@@ -63,7 +63,8 @@ export default function Expenses() {
     };
 
     const owner = data?.can_choose_garage;
-    const defaultGarage = owner ? (filters.garage !== 'all' ? filters.garage : data?.garages?.[0]?.garage_id) : '';
+    const openGarages = (data?.garages || []).filter((g) => !g.deleted);
+    const defaultGarage = owner ? (openGarages.find((g) => String(g.garage_id) === String(filters.garage)) || openGarages[0])?.garage_id || '' : '';
 
     return <div className="reports-layout">
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
@@ -85,7 +86,7 @@ export default function Expenses() {
                     <div className="exp-grid">
                         {owner && <label>Garage *<select name="garage_id" value={form.garage_id} onChange={setField} required>
                             <option value="" disabled>Choose a garage</option>
-                            {data.garages.map((g) => <option key={g.garage_id} value={g.garage_id}>{g.name}</option>)}</select></label>}
+                            {data.garages.filter((g) => !g.deleted || (form.expense_id && String(g.garage_id) === String(form.garage_id))).map((g) => <option key={g.garage_id} value={g.garage_id}>{g.name}</option>)}</select></label>}
                         <label>Date *<input type="date" name="expense_date" value={form.expense_date} max={today()} onChange={setField} required /></label>
                         <label>Category *<select name="category" value={form.category} onChange={setField} required>
                             <option value="" disabled>Choose a category</option>

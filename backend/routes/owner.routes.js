@@ -8,7 +8,8 @@ import pool from "../db.js";
 import { authenticateToken, requireSuperAdmin } from "../middleware/auth.js";
 import { runWithTenant } from "../tenantContext.js";
 import { saveLogoForPortfolio, inheritPortfolioLogo } from "../utils/portfolioLogo.js";
-import { deleteCachePattern, setCache } from "../redis.js";
+import { deleteCache, deleteCachePattern, setCache } from "../redis.js";
+import { authLimiter } from "../middleware/rateLimiter.js";
 import { checkPortalSlug, forgetPortalSlug, portalSlugDbError } from "../utils/portalSlug.js";
 import { normalizePhone, normalizeEmail, companyCountry } from "../utils/loginIdentity.js";
 import { readCompanyNumbers } from "../utils/companyNumbers.js";
@@ -44,7 +45,7 @@ const getOwnedGarages = async (ownerUserId, garageId) => {
             WHERE m.company_id=l.company_id AND m.role='company_admin' AND m.is_active=TRUE AND m.location_id=l.location_id
             ORDER BY m.membership_id LIMIT 1
          ) admin ON TRUE
-         WHERE c.owner_user_id=$1 AND ($2::bigint IS NULL OR l.location_id=$2)
+         WHERE c.owner_user_id=$1 AND l.status<>'closed' AND ($2::bigint IS NULL OR l.location_id=$2)
          ORDER BY l.location_id`,
         [ownerUserId, garageId || null]
     );
@@ -198,7 +199,7 @@ router.post("/garages", async (req, res) => {
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        const duplicate = await client.query("SELECT 1 FROM workshop_locations WHERE company_id=$1 AND LOWER(location_name)=LOWER($2)", [companyId, name]);
+        const duplicate = await client.query("SELECT 1 FROM workshop_locations WHERE company_id=$1 AND status<>'closed' AND LOWER(location_name)=LOWER($2)", [companyId, name]);
         if (duplicate.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ error: `You already have a garage called ${name}.`, field: "location_name" }); }
         const location = await client.query(
             `INSERT INTO workshop_locations(company_id,location_name,slug,address,phone,timezone,booking_email)
@@ -378,6 +379,105 @@ router.delete("/garages/:garageId/admins/:userId", async (req, res) => {
     }
 });
 
+// Deleting a garage. It is closed rather than erased: gone from the app, its
+// admins and staff signed out, but invoices, customers' history and past
+// reports keep its records. It must have no work in progress, and a company
+// always keeps at least one garage.
+const garageDeletionCheck = async (db, garage) => {
+    const row = (await db.query(
+        `SELECT
+            (SELECT COUNT(*)::int FROM workshop_locations WHERE company_id=$1 AND status<>'closed') AS garages,
+            (SELECT COUNT(*)::int FROM work_order_data WHERE location_id=$2 AND status::text NOT IN ('completed','cancelled')) AS open_work_orders,
+            (SELECT COUNT(*)::int FROM appointments a JOIN workshop_locations l ON l.location_id=a.location_id
+              WHERE a.location_id=$2 AND (a.status='in_bay' OR (a.status='confirmed' AND a.appointment_date >= (NOW() AT TIME ZONE l.timezone)::date))) AS upcoming_bookings,
+            (SELECT COUNT(*)::int FROM invoice_data WHERE location_id=$2 AND status::text IN ('pending','overdue')) AS unpaid_invoices,
+            (SELECT COALESCE(SUM(stock_quantity),0)::int FROM inventory_data WHERE location_id=$2) AS parts_in_stock,
+            (SELECT COUNT(*)::int FROM company_memberships m JOIN users u ON u.user_id=m.user_id AND u.is_active WHERE m.company_id=$1 AND m.location_id=$2 AND m.is_active AND m.role='company_admin') AS admins,
+            (SELECT COUNT(*)::int FROM company_memberships m JOIN users u ON u.user_id=m.user_id AND u.is_active WHERE m.company_id=$1 AND m.location_id=$2 AND m.is_active AND m.role IN ('staff','manager')) AS staff`,
+        [garage.company_id, garage.location_id]
+    )).rows[0];
+    const blockers = [];
+    const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    if (row.garages <= 1) blockers.push("This is your company's only garage. Add another garage before deleting it.");
+    if (row.open_work_orders) blockers.push(`${count(row.open_work_orders, "work order is", "work orders are")} still open. Complete or cancel ${row.open_work_orders === 1 ? "it" : "them"} first.`);
+    if (row.upcoming_bookings) blockers.push(`${count(row.upcoming_bookings, "booking is", "bookings are")} still coming up. Complete or cancel ${row.upcoming_bookings === 1 ? "it" : "them"} first.`);
+    return { ...row, blockers, can_delete: blockers.length === 0 };
+};
+const asOwnerOf = (garage, userId, fn) => runWithTenant({ companyId: garage.company_id, locationId: garage.location_id, locationScope: "company", userId }, fn);
+
+router.get("/garages/:garageId/deletion", async (req, res) => {
+    try {
+        const garage = await loadGarageForAdmin(req, res);
+        if (!garage) return undefined;
+        const check = await asOwnerOf(garage, req.user.user_id, () => garageDeletionCheck(pool, garage));
+        return res.json({ success: true, garage_id: garage.location_id, garage_name: garage.location_name, ...check });
+    } catch (error) {
+        console.error("Garage deletion check failed:", error.message);
+        return res.status(500).json({ error: "This garage could not be checked. Try again." });
+    }
+});
+
+router.delete("/garages/:garageId", authLimiter, async (req, res) => {
+    try {
+        const garage = await loadGarageForAdmin(req, res);
+        if (!garage) return undefined;
+        if (String(req.body?.confirm_name || "").trim() !== garage.location_name.trim()) {
+            return res.status(400).json({ error: "The name does not match. Type the garage's name exactly as shown.", field: "confirm_name" });
+        }
+        const password = typeof req.body?.password === "string" ? req.body.password : "";
+        const account = (await pool.query("SELECT password FROM users WHERE user_id=$1", [req.user.user_id])).rows[0];
+        if (!password || password.length > 72 || !account || !await bcrypt.compare(password, account.password)) {
+            return res.status(403).json({ error: "That password is not right. Enter the password you sign in with.", field: "password" });
+        }
+        const result = await asOwnerOf(garage, req.user.user_id, async () => {
+            const client = await pool.connect();
+            try {
+                await client.query("BEGIN");
+                // Lock the company's garages: no new work can be added to this one while it
+                // is checked, and two garages cannot be deleted at once down to none.
+                await client.query("SELECT 1 FROM workshop_locations WHERE company_id=$1 ORDER BY location_id FOR UPDATE", [garage.company_id]);
+                const check = await garageDeletionCheck(client, garage);
+                const closed = check.can_delete ? await client.query(
+                    "UPDATE workshop_locations SET status='closed',closed_at=CURRENT_TIMESTAMP,closed_by=$3,updated_at=CURRENT_TIMESTAMP WHERE company_id=$1 AND location_id=$2 AND status<>'closed' RETURNING 1",
+                    [garage.company_id, garage.location_id, req.user.user_id]
+                ) : { rowCount: 0 };
+                if (!closed.rowCount) { await client.query("ROLLBACK"); return { check }; }
+                const team = (await client.query(
+                    `UPDATE company_memberships SET is_active=FALSE,removed_at=CASE WHEN role='company_admin' THEN COALESCE(removed_at,CURRENT_TIMESTAMP) ELSE removed_at END
+                     WHERE company_id=$1 AND location_id=$2 AND role IN ('company_admin','staff','manager') RETURNING user_id`, [garage.company_id, garage.location_id]
+                )).rows.map((m) => m.user_id);
+                // People with no access anywhere else cannot sign in any more.
+                const off = (await client.query(
+                    `UPDATE users u SET is_active=FALSE,updated_at=CURRENT_TIMESTAMP WHERE u.user_id=ANY($1::int[])
+                     AND NOT EXISTS (SELECT 1 FROM company_memberships m WHERE m.user_id=u.user_id AND m.is_active)
+                     AND NOT EXISTS (SELECT 1 FROM platform_admins p WHERE p.user_id=u.user_id AND p.is_active) RETURNING u.user_id`, [team]
+                )).rows.map((u) => u.user_id);
+                await client.query(
+                    `UPDATE staff_data s SET is_active=FALSE WHERE s.location_id=$1 AND s.is_active
+                     AND NOT EXISTS (SELECT 1 FROM users u WHERE u.staff_id=s.staff_id AND u.is_active)`, [garage.location_id]
+                );
+                await client.query("COMMIT");
+                return { check, done: true, off };
+            } catch (error) {
+                await client.query("ROLLBACK").catch(() => {});
+                throw error;
+            } finally {
+                client.release();
+            }
+        });
+        if (!result.done) return res.status(409).json({ error: result.check.blockers.join(" ") || "This garage is already deleted.", ...result.check });
+        await Promise.all(result.off.map((id) => deleteCache(`garage:user_active:${id}`))).catch(() => {});
+        await runWithTenant({ companyId: garage.company_id, locationId: garage.location_id, userId: req.user.user_id }, () => deleteCachePattern("garage:cache:*")).catch(() => {});
+        if (garage.portal_slug) forgetPortalSlug(garage.portal_slug);
+        adminAudit(garage.company_id, garage.location_id, req.user.user_id, "GARAGE_DELETED", `Owner deleted the garage ${garage.location_name}`,
+            { garage_id: garage.location_id, signed_out: result.off, unpaid_invoices: result.check.unpaid_invoices });
+        return res.json({ success: true, garage_id: garage.location_id });
+    } catch (error) {
+        console.error("Garage deletion failed:", error.message);
+        return res.status(500).json({ error: "The garage could not be deleted. Nothing was changed." });
+    }
+});
+
 const getOwnedCompanyProfile = async (ownerUserId, companyId) => {
     const result = await pool.query(
         `SELECT company_id,display_name,legal_name,country_code,support_email,support_phone,website,
@@ -396,7 +496,7 @@ router.get("/garages/:companyId/profile", async (req, res) => {
         if (!company) return res.status(404).json({ error: "This garage is not part of your portfolio." });
         const locations = await pool.query(
             `SELECT location_id,location_name,slug,address,phone,timezone,booking_email,status,created_at
-             FROM workshop_locations WHERE company_id=$1 ORDER BY location_id`, [companyId]
+             FROM workshop_locations WHERE company_id=$1 AND status<>'closed' ORDER BY location_id`, [companyId]
         );
         return res.json({ success: true, company, locations: locations.rows });
     } catch (error) {

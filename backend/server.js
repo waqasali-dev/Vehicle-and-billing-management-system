@@ -305,6 +305,7 @@ async function runStartupMigrations() {
                 ["tenant_platform_v9", "tenant_platform_v9.sql"],
                 ["tenant_platform_v10", "tenant_platform_v10.sql"],
                 ["tenant_platform_v11", "tenant_platform_v11.sql"],
+                ["tenant_platform_v12", "tenant_platform_v12.sql"],
             ]) {
                 const existingMigration = await pool.query("SELECT 1 FROM schema_migrations WHERE migration_key=$1", [migrationKey]);
                 if (existingMigration.rowCount) continue;

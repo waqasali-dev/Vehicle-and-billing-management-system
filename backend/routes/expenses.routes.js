@@ -18,7 +18,8 @@ const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 const garagesFor = async (req) => {
     const all = (await pool.query(
-        "SELECT location_id, location_name FROM workshop_locations WHERE company_id=$1 ORDER BY location_id", [req.user.company_id]
+        `SELECT location_id, status='closed' AS deleted, location_name || CASE WHEN status='closed' THEN ' (deleted)' ELSE '' END AS location_name
+         FROM workshop_locations WHERE company_id=$1 ORDER BY (status='closed'), location_id`, [req.user.company_id]
     )).rows;
     return isOwner(req) ? all : all.filter((g) => String(g.location_id) === String(req.user.location_id));
 };
@@ -74,7 +75,7 @@ router.get("/", async (req, res) => {
         return res.json({
             success: true, expenses: list.rows, total, from, to,
             categories: EXPENSE_CATEGORIES, payment_methods: PAYMENT_METHODS,
-            garages: garages.map((g) => ({ garage_id: g.location_id, name: g.location_name })), can_choose_garage: isOwner(req),
+            garages: garages.map((g) => ({ garage_id: g.location_id, name: g.location_name, deleted: g.deleted })), can_choose_garage: isOwner(req),
         });
     } catch (error) {
         console.error("Expenses load failed:", error.message);
@@ -84,7 +85,8 @@ router.get("/", async (req, res) => {
 
 router.post("/", async (req, res) => {
     try {
-        const parsed = readExpense(req.body || {}, await garagesFor(req), req);
+        // Nothing new is recorded for a deleted garage; its old expenses can still be corrected.
+        const parsed = readExpense(req.body || {}, (await garagesFor(req)).filter((g) => !g.deleted), req);
         if (parsed.error) return res.status(400).json(parsed);
         const e = parsed.value;
         const saved = await pool.query(

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Sidebar from './Sidebar';
 import GarageAdminsPanel from './GarageAdminsPanel';
+import DeleteGarageDialog from './DeleteGarageDialog';
 import { API_BASE_URL } from '../config/api';
 import { portalHost, portalUrl } from '../config/portal';
 import './css/GarageOwnerDashboard.css';
@@ -20,6 +21,7 @@ export default function GarageOwnerDashboard() {
     const [detailError, setDetailError] = useState('');
     // The garage whose administrators are open, inside that garage's own card.
     const [adminsFor, setAdminsFor] = useState('');
+    const [deleting, setDeleting] = useState(null);
     const [showCreate, setShowCreate] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -74,6 +76,14 @@ export default function GarageOwnerDashboard() {
             scrollToId(`garage-card-${data.garage.garage_id}`);
             setNotice(`${data.garage.display_name} is added. Its team signs in at ${data.garage.portal_slug ? portalHost(data.garage.portal_slug) : 'your company portal'}. Now add its administrator in its card below.`);
         } catch (e) { setError(e.message); } finally { setSaving(false); }
+    };
+
+    const closeDelete = useCallback(() => setDeleting(null), []);
+    const garageDeleted = async (garage) => {
+        setDeleting(null); setAdminsFor(''); setError('');
+        setNotice(`${garage.display_name} was deleted. Its past invoices and reports are kept.`);
+        await loadPortfolio({ quiet: true });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const openDetails = (id) => { setSelectedId(String(id)); scrollToId('garage-detail'); };
@@ -163,7 +173,10 @@ export default function GarageOwnerDashboard() {
                             </section>
                         </div>
                     </>}
+                    <div className="garage-owner-delete"><div><strong>Delete this garage</strong><p>For a garage that has closed for good. You will be asked to confirm.</p></div>
+                        <button type="button" className="garage-owner-delete-btn" onClick={() => setDeleting(selected)}><span className="material-symbols-outlined">delete</span>Delete garage</button></div>
                 </section>}
+                {deleting && <DeleteGarageDialog garage={deleting} onClose={closeDelete} onDeleted={garageDeleted} />}
             </main>
         </div>
     </div>;

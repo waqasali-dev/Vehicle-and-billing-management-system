@@ -315,6 +315,19 @@ export const handleCreateUser = async (req, res) => {
                 await client.query("UPDATE users SET email=$1, updated_at=CURRENT_TIMESTAMP WHERE user_id=$2", [targetEmail, phoneUser.user_id]);
             }
             userRow = { ...phoneUser, email: phoneUser.email || targetEmail };
+            // Someone who worked here before and has no access anywhere now (their
+            // garage was deleted, or they left) starts again with the new password.
+            if (!phoneUser.is_active) {
+                const history = (await client.query(
+                    `SELECT COUNT(*) FILTER (WHERE company_id=$1)::int AS here, COUNT(*) FILTER (WHERE is_active)::int AS active
+                     FROM company_memberships WHERE user_id=$2`, [req.user.company_id, phoneUser.user_id])).rows[0];
+                if (history.here > 0 && history.active === 0) {
+                    await client.query("UPDATE users SET is_active=TRUE, password=$1, updated_at=CURRENT_TIMESTAMP WHERE user_id=$2",
+                        [await bcrypt.hash(password, 10), phoneUser.user_id]);
+                    await deleteCache(`garage:user_active:${phoneUser.user_id}`);
+                    userRow.is_active = true;
+                }
+            }
             linkedExisting = true;
         } else {
             const password_hash = await bcrypt.hash(password, 10);
@@ -332,7 +345,7 @@ export const handleCreateUser = async (req, res) => {
         await client.query(
             `INSERT INTO company_memberships(company_id,location_id,user_id,role,is_default,staff_id,owner_id)
              VALUES($1,$2,$3,$4,FALSE,$5,$6)
-             ON CONFLICT(company_id,user_id) DO UPDATE SET role=EXCLUDED.role,is_active=TRUE,
+             ON CONFLICT(company_id,user_id) DO UPDATE SET role=EXCLUDED.role,is_active=TRUE,location_id=EXCLUDED.location_id,removed_at=NULL,
                staff_id=EXCLUDED.staff_id,owner_id=EXCLUDED.owner_id`,
             // Staff belong to the garage that hired them; customers belong to the whole company.
             [req.user.company_id, membershipRole === "car_owner" ? null : (req.user.location_id || null), userResult.rows[0].user_id, membershipRole, targetStaffId, targetOwnerId]

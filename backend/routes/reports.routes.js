@@ -40,12 +40,12 @@ const resolveScope = async (req) => {
     const role = req.user.membership_role;
     const companyId = req.user.company_id;
     const all = (await pool.query(
-        `SELECT l.location_id, l.location_name AS name, l.timezone, l.phone, l.address,
+        `SELECT l.location_id, l.location_name || CASE WHEN l.status='closed' THEN ' (deleted)' ELSE '' END AS name, l.timezone, l.phone, l.address,
                 COALESCE(s.currency_code,'') AS currency_code, COALESCE(s.currency_symbol,'') AS currency_symbol,
                 COALESCE(s.currency_decimals,2) AS currency_decimals
          FROM workshop_locations l
          LEFT JOIN workshop_settings s ON s.company_id=l.company_id AND s.location_id=l.location_id
-         WHERE l.company_id=$1 ORDER BY l.location_id`, [companyId]
+         WHERE l.company_id=$1 ORDER BY (l.status='closed'), l.location_id`, [companyId]
     )).rows;
     if (role === "owner") {
         const wanted = String(req.query.garage || "all");
