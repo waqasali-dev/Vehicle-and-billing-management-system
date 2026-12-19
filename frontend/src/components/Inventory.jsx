@@ -515,7 +515,7 @@ export default function Inventory() {
                             </div>
 
                             <div className="table-responsive">
-                                <table className="inventory-table">
+                                <table className="inventory-table stack-table">
                                     <thead>
                                         <tr>
                                             <th>SKU</th>
@@ -563,7 +563,7 @@ export default function Inventory() {
                                                                 : ''
                                                         }`}
                                                 >
-                                                    <td className="font-mono sku-code" style={{ cursor: 'pointer' }} onClick={() => handleOpenDetails(item)}>
+                                                    <td data-label="SKU" data-place="id" className="font-mono sku-code" style={{ cursor: 'pointer' }} onClick={() => handleOpenDetails(item)}>
                                                         <span className="sku-text-link">{item.sku}</span>
                                                         {item.active_batches_count > 1 && (
                                                             <span className="sku-batch-pill" title={`${item.active_batches_count} distinct active price batches under this SKU`}>
@@ -571,7 +571,7 @@ export default function Inventory() {
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td
+                                                    <td data-label="Part" data-place="title"
                                                         className="item-name"
                                                         style={{ cursor: 'pointer' }}
                                                         onClick={() => handleOpenDetails(item)}
@@ -579,8 +579,8 @@ export default function Inventory() {
                                                     >
                                                         {item.part_name || item.name}
                                                     </td>
-                                                    <td className="text-muted">{item.category}</td>
-                                                    <td
+                                                    <td data-label="Category" className="text-muted">{item.category}</td>
+                                                    <td data-label="In stock"
                                                         className={`text-right font-mono stock-count ${item.statusType === 'warning'
                                                                 ? 'text-warning'
                                                                 : item.statusType === 'error'
@@ -590,13 +590,13 @@ export default function Inventory() {
                                                     >
                                                         {item.stock_quantity ?? item.stock ?? 0}
                                                     </td>
-                                                    <td className="text-right font-mono text-muted">
+                                                    <td data-label="Unit cost" className="text-right font-mono text-muted">
                                                         {item.unit_cost !== undefined ? formatCurrency(item.unit_cost) : item.unitCost}
                                                     </td>
-                                                    <td className="text-right font-mono cell-price">
+                                                    <td data-label="Selling price" className="text-right font-mono cell-price">
                                                         {item.selling_price !== undefined ? formatCurrency(item.selling_price) : item.sellingPrice}
                                                     </td>
-                                                    <td className="text-center">
+                                                    <td data-label="Status" data-place="top" className="text-center">
                                                         <span className={`status-pill pill-${item.statusType}`}>
                                                             {item.statusType === 'warning' && (
                                                                 <span className="material-symbols-outlined status-icon">
@@ -607,7 +607,7 @@ export default function Inventory() {
                                                         </span>
                                                     </td>
                                                     {isAdmin ? (
-                                                        <td className="text-right">
+                                                        <td data-label="Actions" data-place="actions" className="text-right">
                                                             <div className="table-actions-group">
                                                                 <button
                                                                     type="button"
@@ -649,7 +649,7 @@ export default function Inventory() {
                                                             </div>
                                                         </td>
                                                     ) : (
-                                                        <td className="text-center">
+                                                        <td data-label="Details" data-place="actions" className="text-center">
                                                             <div className="table-actions-group" style={{ justifyContent: 'center' }}>
                                                                 <button
                                                                     type="button"

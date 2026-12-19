@@ -501,7 +501,7 @@ export default function UserManagement() {
 
                         {/* Users Table */}
                         <div className="table-container">
-                            <table className="users-table">
+                            <table className="users-table stack-table">
                                 <thead>
                                     <tr>
                                         <th>User & email</th>
@@ -530,13 +530,13 @@ export default function UserManagement() {
                                     ) : filteredUsers.length === 0 ? (
                                         <tr>
                                             <td colSpan="7" className="no-data-cell">
-                                                No user accounts found. Click "CREATE ADMIN", "CREATE STAFF USER", or "CREATE CAR OWNER USER" above to add accounts.
+                                                No user accounts yet. Use the buttons above to add one.
                                             </td>
                                         </tr>
                                     ) : (
                                         filteredUsers.map((user) => (
                                             <tr key={user.user_id} className={!user.is_active ? 'row-suspended' : ''}>
-                                                <td>
+                                                <td data-label="User" data-place="id">
                                                     <div className="user-info-cell">
                                                         <div className={`user-avatar-circle avatar-${user.role}`}>
                                                             {user.role === 'admin' ? (
@@ -554,14 +554,14 @@ export default function UserManagement() {
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Role">
                                                     <span className={`role-pill role-${user.role}`}>
                                                         {user.role === 'admin' && 'ADMIN'}
                                                         {user.role === 'staff' && 'STAFF'}
                                                         {user.role === 'car_owner' && 'CAR OWNER'}
                                                     </span>
                                                 </td>
-                                                <td>
+                                                <td data-label="Profile" data-place="full">
                                                     <div className="linked-profile-info">
                                                         <span className="profile-name">{user.linkedName}</span>
                                                         {user.staff_id && (
@@ -579,7 +579,7 @@ export default function UserManagement() {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Status" data-place="top">
                                                     <span
                                                         className={`status-indicator ${user.is_active ? 'status-active' : 'status-inactive'}`}
                                                     >
@@ -587,17 +587,17 @@ export default function UserManagement() {
                                                         {user.is_active ? 'Active' : 'Suspended'}
                                                     </span>
                                                 </td>
-                                                <td>
+                                                <td data-label="Last login">
                                                     <span className="timestamp-text">
                                                         {user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}
                                                     </span>
                                                 </td>
-                                                <td>
+                                                <td data-label="Created">
                                                     <span className="timestamp-text">
                                                         {user.created_at ? new Date(user.created_at).toLocaleDateString() : '--'}
                                                     </span>
                                                 </td>
-                                                <td>
+                                                <td data-label="Actions" data-place="actions">
                                                     <div className="actions-cell">
                                                         {(() => {
                                                             const isSelf =

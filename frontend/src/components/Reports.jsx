@@ -68,9 +68,9 @@ function Figures({ items }) {
 
 function Table({ head, rows: body, align = [] }) {
     if (!body.length) return null;
-    return <div className="rpt-table-wrap"><table className="rpt-table">
+    return <div className="rpt-table-wrap"><table className={`rpt-table ${head.length > 4 ? 'stack-table' : ''}`}>
         <thead><tr>{head.map((h, i) => <th key={h} className={align[i] === 'r' ? 'r' : ''}>{h}</th>)}</tr></thead>
-        <tbody>{body.map((r, ri) => <tr key={ri}>{r.map((c, ci) => <td key={ci} className={align[ci] === 'r' ? 'r' : ''}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{body.map((r, ri) => <tr key={ri}>{r.map((c, ci) => <td key={ci} data-label={head[ci]} data-place={ci === 0 ? 'title' : undefined} className={align[ci] === 'r' ? 'r' : ''}>{c}</td>)}</tr>)}</tbody>
     </table></div>;
 }
 
@@ -152,9 +152,9 @@ export default function Reports() {
                     <div><span className="rpt-kicker">Insights</span><h1>Reports</h1></div>
                 </div>
                 <div className="header-right">
-                    <Link className="rpt-btn" to="/expenses"><span className="material-symbols-outlined">payments</span>Expenses</Link>
-                    <button type="button" className="rpt-btn" onClick={exportCsv} disabled={!report || loading}><span className="material-symbols-outlined">download</span>Export CSV</button>
-                    <button type="button" className="rpt-btn primary" onClick={() => window.print()} disabled={!report || loading}><span className="material-symbols-outlined">print</span>Print / PDF</button>
+                    <Link className="rpt-btn" aria-label="Expenses" to="/expenses"><span className="material-symbols-outlined">payments</span><span>Expenses</span></Link>
+                    <button type="button" className="rpt-btn" aria-label="Export CSV" onClick={exportCsv} disabled={!report || loading}><span className="material-symbols-outlined">download</span><span>Export CSV</span></button>
+                    <button type="button" className="rpt-btn primary" aria-label="Print or save as PDF" onClick={() => window.print()} disabled={!report || loading}><span className="material-symbols-outlined">print</span><span>Print / PDF</span></button>
                 </div>
             </header>
 

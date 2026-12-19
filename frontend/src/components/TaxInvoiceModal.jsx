@@ -604,7 +604,7 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
 
                     {/* Items Table */}
                     <section className="invoice-table-section">
-                        <table className="invoice-items-table">
+                        <table className="invoice-items-table stack-table">
                             <thead>
                                 <tr>
                                     <th style={{ width: '35px' }} className="col-center">#</th>
@@ -621,13 +621,13 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                             <tbody>
                                 {tableRows.map((row) => (
                                     <tr key={row.index}>
-                                        <td className="col-center">{row.index}</td>
-                                        <td>{row.description}</td>
-                                        <td className="col-center">{row.qty}</td>
-                                        <td className="col-right">{row.unitPrice}</td>
-                                        <td className="col-right">{row.amountExcl}</td>
-                                        <td className="col-right">{row.vat}</td>
-                                        <td className="col-right">{row.amountTotal}</td>
+                                        <td data-label="#" data-place="id" className="col-center">{row.index}</td>
+                                        <td data-label="Service" data-place="title">{row.description}</td>
+                                        <td data-label="Qty" data-place="third" className="col-center">{row.qty}</td>
+                                        <td data-label="Unit price" data-place="third" className="col-right">{row.unitPrice}</td>
+                                        <td data-label="Amount" data-place="third" className="col-right">{row.amountExcl}</td>
+                                        <td data-label="VAT" data-place="third" className="col-right">{row.vat}</td>
+                                        <td data-label="Total" data-place="third" className="col-right">{row.amountTotal}</td>
                                     </tr>
                                 ))}
                             </tbody>

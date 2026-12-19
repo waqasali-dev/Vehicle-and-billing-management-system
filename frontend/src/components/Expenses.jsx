@@ -72,7 +72,7 @@ export default function Expenses() {
             <header className="reports-header">
                 <div className="header-left"><div><span className="rpt-kicker">Insights</span><h1>Expenses</h1></div></div>
                 <div className="header-right">
-                    <Link className="rpt-btn" to="/reports"><span className="material-symbols-outlined">monitoring</span>Reports</Link>
+                    <Link className="rpt-btn" aria-label="Reports" to="/reports"><span className="material-symbols-outlined">monitoring</span><span>Reports</span></Link>
                     <button type="button" className="rpt-btn primary" onClick={() => { setError(''); setForm(blank(defaultGarage)); }}><span className="material-symbols-outlined">add</span>Record expense</button>
                 </div>
             </header>
@@ -116,13 +116,13 @@ export default function Expenses() {
 
                 <div className="rpt-sheet">
                     {!data ? <p className="rpt-loading">Loading expenses…</p> : !data.expenses.length ? <p className="rpt-empty">No expenses recorded for these dates.</p> :
-                        <div className="rpt-table-wrap"><table className="rpt-table">
+                        <div className="rpt-table-wrap"><table className="rpt-table stack-table">
                             <thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Paid to</th>{owner && <th>Garage</th>}<th>Paid by</th><th className="r">Amount</th><th /></tr></thead>
                             <tbody>{data.expenses.map((row) => <tr key={row.expense_id}>
-                                <td>{new Date(`${row.expense_date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                                <td>{row.category}</td><td>{row.description || '—'}</td><td>{row.vendor || '—'}</td>{owner && <td>{row.garage_name}</td>}
-                                <td>{row.payment_method || '—'}</td><td className="r">{money(row.amount)}</td>
-                                <td className="r exp-row-actions">{confirmDelete === row.expense_id
+                                <td data-label="Date" data-place="top">{new Date(`${row.expense_date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                                <td data-label="Category" data-place="id">{row.category}</td><td data-label="Note" data-place="title">{row.description || '—'}</td><td data-label="Paid to" data-place="third">{row.vendor || '—'}</td>{owner && <td data-label="Garage" data-place="third">{row.garage_name}</td>}
+                                <td data-label="Paid by" data-place="third">{row.payment_method || '—'}</td><td data-label="Amount" data-place="third" className="r">{money(row.amount)}</td>
+                                <td data-label="Actions" data-place="actions" className="r exp-row-actions">{confirmDelete === row.expense_id
                                     ? <><button type="button" className="rpt-link" onClick={() => setConfirmDelete(null)} disabled={saving}>Keep</button><button type="button" className="rpt-link danger" onClick={() => remove(row)} disabled={saving}>Delete</button></>
                                     : <><button type="button" className="rpt-link" onClick={() => { setError(''); setForm({ ...row, garage_id: row.garage_id, amount: String(row.amount) }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>
                                         <button type="button" className="rpt-link danger" onClick={() => setConfirmDelete(row.expense_id)}>Delete</button></>}</td>

@@ -365,7 +365,7 @@ export default function CarServiceHistory() {
                                                         {/* Itemized Parts & Labor Table */}
                                                         {wo.items && wo.items.length > 0 && (
                                                             <div className="t-items-table-wrap">
-                                                                <table className="t-items-table font-mono">
+                                                                <table className="t-items-table font-mono stack-table">
                                                                     <thead>
                                                                         <tr>
                                                                             <th className="col-type">Type</th>
@@ -378,19 +378,19 @@ export default function CarServiceHistory() {
                                                                     <tbody>
                                                                         {wo.items.map((item) => (
                                                                             <tr key={item.item_id}>
-                                                                                <td>
+                                                                                <td data-label="Type" data-place="id">
                                                                                     <span className={`t-item-type-tag ${item.item_type === 'part' ? 'tag-part' : 'tag-labor'}`}>
                                                                                         {item.item_type}
                                                                                     </span>
                                                                                 </td>
-                                                                                <td>
+                                                                                <td data-label="Item" data-place="title">
                                                                                     {item.item_type === 'part'
                                                                                         ? `${item.part_name || item.description || 'Replacement part'} (${item.sku || 'N/A'})`
                                                                                         : (item.description || 'Labour')}
                                                                                 </td>
-                                                                                <td>{parseFloat(item.quantity_or_hours ?? item.quantity ?? 1).toFixed(item.item_type === 'part' ? 0 : 1)}</td>
-                                                                                <td>{formatCurrency(item.unit_price || 0)}</td>
-                                                                                <td className="col-num is-total">
+                                                                                <td data-label="Qty / hrs" data-place="third">{parseFloat(item.quantity_or_hours ?? item.quantity ?? 1).toFixed(item.item_type === 'part' ? 0 : 1)}</td>
+                                                                                <td data-label="Rate" data-place="third">{formatCurrency(item.unit_price || 0)}</td>
+                                                                                <td data-label="Total" data-place="third" className="col-num is-total">
                                                                                     {formatCurrency(item.total_price || 0)}
                                                                                 </td>
                                                                             </tr>

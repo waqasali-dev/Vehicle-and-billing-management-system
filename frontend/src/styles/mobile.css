@@ -1,0 +1,274 @@
+/* ==========================================================================
+   PHONES AND SMALL TABLETS
+   One place for the rules every screen shares on a small screen. Screens are
+   loaded on demand, so their own styles arrive after this file: everything
+   here starts with #root so it still wins.
+   Sections: tables as cards, pop-ups as sheets, fields, headers, numbers,
+   then fixes for single screens.
+   ========================================================================== */
+
+/* ---- Tables as cards ------------------------------------------------------
+   <table className="stack-table"> with data-label on each cell, and optionally
+   data-place: id | top | title | full | third | actions.
+   "screen" keeps printed invoices and reports as real tables.               */
+@media screen and (max-width: 900px) {
+  #root .stack-table, #root .stack-table > tbody, #root .stack-table > tfoot { display: block; width: 100%; min-width: 0; }
+  #root .stack-table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #root .stack-table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 10px 12px;
+    align-items: start;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  #root .stack-table > tbody > tr:last-child { border-bottom: 0; }
+  #root .stack-table > tbody > tr > td {
+    display: block;
+    grid-column: span 6;
+    width: auto !important;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0;
+    background: none;
+    text-align: left !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #root .stack-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .07em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #root .stack-table > tbody > tr > td[data-place="third"] { grid-column: span 4; }
+  #root .stack-table > tbody > tr > td[data-place="id"] { order: -3; grid-column: span 7; align-self: center; font-weight: 600; }
+  #root .stack-table > tbody > tr > td[data-place="top"] { order: -2; grid-column: span 5; align-self: center; justify-self: end; text-align: right !important; }
+  #root .stack-table > tbody > tr > td[data-place="title"] { order: -1; grid-column: 1 / -1; font-size: 15px; font-weight: 600; }
+  #root .stack-table > tbody > tr > td[data-place="full"] { grid-column: 1 / -1; }
+  #root .stack-table > tbody > tr > td[data-place="actions"] { order: 9; grid-column: 1 / -1; }
+  #root .stack-table > tbody > tr > td:is([data-place="id"], [data-place="top"], [data-place="title"], [data-place="actions"])::before { display: none; }
+  #root .stack-table > tbody > tr > td[colspan] { grid-column: 1 / -1; text-align: center !important; }
+  #root .stack-table > tbody > tr > td[data-place="actions"] > * { display: flex; justify-content: flex-end !important; gap: 8px; opacity: 1; }
+  #root .stack-table > tbody > tr > td[data-place="actions"] button { min-width: 44px; min-height: 40px; }
+  #root .stack-table > tfoot > tr { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+  #root .stack-table > tfoot > tr > td { display: block; width: auto; padding: 0 !important; border: 0; }
+  #root .stack-table > tfoot > tr > td:empty { display: none; }
+  #root .stack-table > tfoot > tr.total-row { background: var(--graphite); }
+
+  #root .exp-row-actions { display: flex !important; justify-content: flex-end; gap: 8px; }
+  #root .exp-row-actions .rpt-link { display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+  #root .rpt-table.stack-table > tbody > tr { padding: 14px 0; }
+
+  /* Staff job page: three stages to a row */
+  #root .pipeline-steps { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  #root .step-node { min-width: 0; border-bottom: 1px solid var(--line); }
+  #root .step-label { min-width: 0; overflow-wrap: anywhere; }
+
+  /* Work orders and invoices lead with the car */
+  #root .orders-table td[data-label="Vehicle"] { order: -1; }
+  #root :is(.orders-table, .invoices-table).stack-table > tbody > tr > td[data-label="Vehicle"]::before { display: none; }
+  #root .orders-table.stack-table > tbody > tr > td[data-place="actions"] { grid-column: -7 / -1; align-self: end; }
+  #root .orders-table td.cell-money, #root .invoices-table td.amount-text { font-weight: 600; }
+}
+/* Room for a whole row of facts on a tablet */
+@media screen and (min-width: 600px) and (max-width: 900px) {
+  #root .stack-table > tbody > tr > td { grid-column: span 3; }
+}
+
+@media screen and (max-width: 768px) {
+  /* ---- Pop-ups as sheets ------------------------------------------------ */
+  #root :is(.modal-overlay, .modal-backdrop, [class*="-modal-overlay"]):not(.tax-invoice-modal-overlay) {
+    align-items: flex-end !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+  #root :is(.modal-overlay, .modal-backdrop, [class*="-modal-overlay"]):not(.tax-invoice-modal-overlay) > * {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0 !important;
+  }
+  #root .modal-header { padding: 16px; }
+  #root .modal-body { padding: 16px; }
+  #root :is(.modal-footer, .modal-footer-actions, .modal-actions, .cancel-modal-actions) { padding: 12px 16px; }
+  #root :is(.modal-footer, .modal-footer-actions, .modal-actions, .cancel-modal-actions) > button { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+  #root :is(.modal-close-btn, .close-btn, .modal-close) { width: 40px; height: 40px; margin: -4px -6px 0 0; }
+
+  /* ---- Fields: 16px stops iPhones zooming in when a field is tapped ------ */
+  #root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { font-size: 16px !important; }
+  #root :is(form, .modal-body) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select) { min-height: 44px; }
+  #root textarea::placeholder, #root input::placeholder { text-overflow: ellipsis; }
+  #root .status-dropdown-select { width: auto; max-width: 100%; height: 34px; padding-right: 26px; }
+
+  /* ---- Headers ----------------------------------------------------------- */
+  #root .search-shortcut-badge { display: none; }
+  #root :is(.search-bar, .search-box, .search-input-wrapper, .header-search) input { padding-right: 12px; text-overflow: ellipsis; }
+  #root .icon-btn { flex-shrink: 0; width: 40px; height: 40px; }
+  #root :is(.page-title-bar, .page-header) { margin-bottom: 18px; padding-bottom: 16px; }
+
+  /* ---- Numbers: a long amount shrinks instead of leaving its box --------- */
+  #root :is(.kpi-val, .kpi-value, .stat-value, .metric-value, .summary-value, .metric-card-value) { font-size: 21px; letter-spacing: -.02em; line-height: 1.25; }
+  #root :is(.inventory-wrapper .kpi-card:first-child .kpi-value, .dashboard-kpi-grid .kpi-val.text-yellow) { font-size: clamp(15.5px, 4.5vw, 21px); }
+  #root .rpt-kpi strong { font-size: 17px; }
+
+  /* Toasts use the full width */
+  #root :is(.page-toast, .cars-toast, .details-toast, .exec-toast, .intake-toast, .inventory-toast, .orders-toast,
+    .owner-detail-toast, .staff-detail-toast, .staff-page-toast, .staff-toast, .notification-banner, .toast-alert) { left: 16px; right: 16px; bottom: 16px; max-width: none; }
+
+  /* ---- Cars: the body-type tag is wider than the small picture ----------- */
+  #root :is(.vehicle-visual-xs, .vehicle-visual-sm) .vehicle-visual-badge { display: none; }
+  #root .vehicle-visual-md { height: auto; }
+}
+
+@media screen and (max-width: 640px) {
+  /* An odd last tile takes the whole row instead of leaving a grey hole */
+  #root :is(.kpi-grid, .stats-grid, .stat-grid, .metrics-grid, .summary-grid, .kpi-strip, .metrics-bento-grid, .info-pairs-grid) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* Job stages: every stage visible, two rows of three or so */
+  #root .stepper-stages-track { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  #root .stepper-stage { min-width: 0; }
+  #root .pipeline-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Dashboard: the orange + in the bar above already checks a car in */
+  #root .top-header .primary-action-btn[href="/intake"] { display: none; }
+  #root .arrow-nav-btn { display: none; } /* the whole row opens the job */
+
+  /* Staff: the search gets its own row */
+  #root .staff-header { flex-wrap: wrap; }
+  #root .staff-jobs .staff-header .header-right { flex: 1 0 100%; }
+  #root .staff-header .header-title { white-space: nowrap; }
+
+  /* Staff profile */
+  #root .tabs-group { display: flex; max-width: 100%; overflow-x: auto; }
+  #root .tabs-group > * { flex: 0 0 auto; }
+
+  /* Service history look-up */
+  #root .vin-history-header .header-left { flex-wrap: wrap; }
+  #root .vin-search-form { order: 3; flex: 1 0 100%; max-width: none; margin-left: 0; box-sizing: border-box; }
+  #root .vin-history-header { align-items: flex-start; }
+
+  /* Owner cars */
+  #root .v-card-actions { flex-wrap: wrap; }
+  #root .v-card-actions > * { flex: 1 1 auto; justify-content: center; min-height: 42px; }
+  #root .is-add-car { width: auto; padding: 0 14px; }
+  #root .is-add-car span { display: inline-flex; }
+
+  /* Reports and expenses */
+  #root .rpt-grid { grid-template-columns: minmax(0, 1fr); }
+  #root .rpt-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #root .rpt-table { font-size: 12.5px; }
+  #root .rpt-tabs { display: flex; width: 100%; }
+  #root .rpt-tabs button { flex: 1; height: 40px; padding: 0; }
+  #root .rpt-nav > button:not(.rpt-link) { width: 42px; height: 42px; }
+  #root .rpt-nav input { height: 42px; }
+  #root .rpt-garage { width: 100%; }
+  #root .rpt-garage select { flex: 1; min-width: 0; height: 42px; }
+  #root .exp-filter { flex: 1 1 130px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  #root .exp-filter input { min-width: 0; padding: 0 8px; }
+  #root .exp-filter :is(input, select) { width: 100%; height: 42px; }
+  #root .exp-actions > button { flex: 1; justify-content: center; height: 44px; }
+
+  /* Vehicle intake: the save bar */
+  #root .footer-actions > * { padding: 0 12px; }
+  #root .footer-actions > :not(.submit-btn) { flex: 0 0 auto; }
+  #root .footer-actions .submit-btn { font-size: 14px; white-space: nowrap; }
+
+  /* Reports chat */
+  #root .input-footer-hints { display: none; }
+
+  /* Garage sign-up */
+  #root :is(.garage-signup-fields, .garage-signup-fields-three) { grid-template-columns: minmax(0, 1fr); }
+  #root .garage-signup-fields input { min-width: 0; }
+  #root .garage-signup-top-login { text-align: right; }
+
+  /* Work order: move or free the bay */
+  #root .edit-schedule-box { padding: 18px 16px !important; overflow-y: auto; }
+  #root .edit-schedule-box button { min-height: 40px; }
+  #root .edit-schedule-actions { flex-direction: column-reverse; align-items: stretch !important; gap: 10px; }
+  #root .edit-schedule-actions > div > button { flex: 1; }
+
+  /* Workshop settings */
+  #root :is(.settings-header-icon-box, .part-graph-icon-box) { flex-shrink: 0; width: 38px; height: 38px; }
+  #root .settings-modal-subtitle { display: none; }
+  #root .settings-modal-header { padding: 14px 16px; }
+  #root .settings-close-btn { flex-shrink: 0; width: 40px; height: 40px; }
+  #root .settings-tab-nav { flex-shrink: 0; padding: 6px 12px 0; overflow-x: auto; }
+  #root .settings-tab-btn { flex: 0 0 auto; padding: 8px 12px; white-space: nowrap; }
+  #root .settings-tab-counter { display: none; }
+  #root .settings-modal-body { padding: 14px; }
+  #root .settings-section-card { min-width: 0; padding: 16px 14px; }
+  #root .settings-days-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #root .settings-day-pill { min-width: 0; }
+  #root .shift-inputs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #root :is(.shift-input-group, .settings-field-group) { min-width: 0; }
+  #root :is(.shift-input-group, .settings-field-group) :is(input, select) { width: 100%; min-width: 0; }
+  #root .settings-form-row { grid-template-columns: minmax(0, 1fr); }
+  #root .settings-form-row > * { grid-column: auto !important; }
+  #root .shift-label-input { flex: 1 1 0; min-width: 0; }
+  #root .shift-delete-btn { flex-shrink: 0; min-width: 36px; min-height: 36px; }
+  #root .shift-inputs-grid input { padding: 0 8px; letter-spacing: -.03em; }
+  #root .timeline-markers-row > :nth-child(even) { display: none; }
+  #root .valuation-card-title { flex-wrap: wrap; gap: 6px 10px; }
+  #root .valuation-card-header { gap: 10px; }
+  #root .valuation-card-header > :last-child { flex-shrink: 0; }
+  #root .settings-modal-footer { padding: 12px 14px; }
+  #root .settings-modal-footer > button { justify-content: center; min-height: 44px; }
+  #root .settings-btn-save { flex: 1; }
+
+  /* Staff schedule: the whole week fits */
+  #root .sched-grid-2col { grid-template-columns: minmax(0, 1fr); }
+  #root .week-days-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
+  #root .day-card-btn { align-items: center; min-width: 0; padding: 10px 2px; text-align: center; }
+  #root .day-card-btn .day-number { font-size: 18px; }
+  #root .day-task-count-badge { font-size: 10.5px; white-space: nowrap; }
+
+  /* Price history of a part */
+  #root .part-graph-modal-body { padding: 14px; }
+  #root .btn-part-graph-restock { margin-left: 10px; }
+  #root .part-graph-close-btn { width: 40px; height: 40px; }
+  #root :is(.chart-card-header, .chart-header, .chart-legend) { flex-wrap: wrap; gap: 10px 14px; }
+  #root .chart-pill-btn { min-height: 34px; padding: 0 12px; }
+  #root .svg-chart-wrapper { overflow-x: auto; }
+  #root .price-history-svg { min-width: 520px; }
+}
+
+/* ---- Tax invoice on screen (the printed A4 sheet is untouched) ----------- */
+@media screen and (max-width: 768px) {
+  #root .tax-invoice-modal-overlay { padding: 0; }
+  #root .tax-invoice-modal-container { gap: 0; border: 0 !important; border-radius: 0 !important; }
+  #root .tax-invoice-modal-toolbar { padding: 12px 16px; border-radius: 0; }
+  #root .toolbar-top-row { position: relative; flex-direction: column; align-items: stretch; gap: 12px; }
+  #root .toolbar-left-info { padding-right: 48px; gap: 6px 12px; }
+  #root .toolbar-actions { display: flex; gap: 8px; }
+  #root .toolbar-actions > button { flex: 1; justify-content: center; min-height: 42px; padding: 0 10px; white-space: nowrap; }
+  #root .toolbar-actions > .btn-close-modal { position: absolute; top: -4px; right: -4px; flex: none; width: 42px; padding: 0; }
+  #root .toolbar-sub-strips { border-radius: var(--r-md); }
+  #root :is(.toolbar-tax-strip, .toolbar-vat-strip) { flex-wrap: wrap; }
+  #root .vat-strip-display-wrap { flex-wrap: wrap; }
+  #root .vat-input-field { width: 100%; min-width: 0; }
+  #root .tax-invoice-paper { width: auto; min-width: 0; min-height: 0; padding: 20px 16px; border-radius: 0 !important; }
+  #root .invoice-doc-header { flex-direction: column; align-items: center; }
+  #root :is(.invoice-header-spacer, .invoice-brand-box) { display: none; }
+  #root .invoice-stamp { position: static; width: max-content; margin: 0 auto 14px; transform: rotate(-4deg); }
+  #root .invoice-metadata-grid { grid-template-columns: minmax(0, 1fr); font-size: 13px; }
+  #root .meta-right-align { text-align: left; }
+  #root .meta-row-right { justify-content: flex-start; }
+  #root .invoice-items-table { font-size: 13px; }
+  #root .invoice-items-table > tbody > tr { padding: 12px 0; }
+  #root .invoice-items-table > tbody > tr > td[data-place="id"] { display: none; }
+  #root .invoice-items-table > tfoot { display: none; }
+  #root .invoice-totals-box { width: 100%; font-size: 13.5px; }
+  #root .totals-grand-bar { font-size: 14px; }
+  #root .invoice-signatures-section { grid-template-columns: 1fr 1fr; gap: 16px; }
+  #root .invoice-signatures-section .sig-box-center { display: none; }
+  #root .seal-sign-space { width: 100%; }
+}

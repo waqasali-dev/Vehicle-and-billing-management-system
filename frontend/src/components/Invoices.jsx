@@ -333,7 +333,7 @@ export default function Invoices() {
                         {/* Invoices List Table Card */}
                         <div className="table-card">
                             <div className="table-responsive">
-                                <table className="invoices-table">
+                                <table className="invoices-table stack-table">
                                     <thead>
                                         <tr>
                                             <th>Tax Invoice #</th>
@@ -378,12 +378,12 @@ export default function Invoices() {
                                                     style={{ cursor: 'pointer' }}
                                                     onClick={() => handleViewPdf(inv)}
                                                 >
-                                                    <td className="font-mono inv-id">{inv.invoice_id}</td>
-                                                    <td className="font-mono cell-wo">
+                                                    <td data-label="Invoice" data-place="id" className="font-mono inv-id">{inv.invoice_id}</td>
+                                                    <td data-label="Work order" className="font-mono cell-wo">
                                                         {inv.work_order_id}
                                                     </td>
                                                     {!isOwner && (
-                                                        <td>
+                                                        <td data-label="Customer">
                                                             <div className="owner-name font-bold">
                                                                 {inv.owner_name} {inv.owner_is_vip && <span className="vip-star" title="VIP customer">★</span>}
                                                             </div>
@@ -398,7 +398,7 @@ export default function Invoices() {
                                                             )}
                                                         </td>
                                                     )}
-                                                    <td>
+                                                    <td data-label="Vehicle" data-place="full">
                                                         <div className="inv-vehicle">
                                                             <VehicleVisual
                                                                 type={inv.vehicle_type}
@@ -417,8 +417,8 @@ export default function Invoices() {
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="font-mono">{formatCurrency(inv.subtotal)}</td>
-                                                    <td className="font-mono">
+                                                    <td data-label="Subtotal" className="font-mono">{formatCurrency(inv.subtotal)}</td>
+                                                    <td data-label="VAT" className="font-mono">
                                                         <div className="cell-strong">{formatCurrency(inv.tax_amount)}</div>
                                                         <span
                                                             className={`inv-vat-rate-tag ${(inv.status || '').toLowerCase() === 'paid' ? 'is-locked' : parseFloat(inv.tax_percentage) !== parseFloat(taxPercentage) ? 'is-custom' : ''}`}
@@ -433,11 +433,11 @@ export default function Invoices() {
                                                             {parseFloat(inv.tax_percentage ?? taxPercentage ?? 5)}% VAT
                                                         </span>
                                                     </td>
-                                                    <td className="font-mono amount-text">
+                                                    <td data-label="Total" className="font-mono amount-text">
                                                         {formatCurrency(inv.total_amount)}
                                                     </td>
-                                                    <td className="text-muted font-mono">{inv.date_issued}</td>
-                                                    <td onClick={(e) => e.stopPropagation()}>
+                                                    <td data-label="Issued" className="text-muted font-mono">{inv.date_issued}</td>
+                                                    <td data-label="Status" data-place="top" onClick={(e) => e.stopPropagation()}>
                                                         {isAdmin ? (
                                                             /* Admin: Interactive Status Dropdown */
                                                             <select
@@ -458,7 +458,7 @@ export default function Invoices() {
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="text-right">
+                                                    <td data-label="Actions" data-place="actions" className="text-right">
                                                         <div className="row-actions" onClick={(e) => e.stopPropagation()}>
                                                             {isAdmin && inv.status !== 'paid' && (
                                                                 <button
