@@ -49,6 +49,7 @@ const normalizeSettingsData = (raw = {}, fallback = {}) => {
         logo_path: raw?.logo_path || fallback.logo_path || null,
         valuation_method: raw?.valuation_method || fallback.valuation_method || 'fifo',
         working_hours: raw?.working_hours || fallback.working_hours || DEFAULT_WORKING_HOURS,
+        schedule_layout: raw?.schedule_layout || fallback.schedule_layout || null,
     };
 };
 
@@ -164,6 +165,7 @@ export function CurrencyProvider({ children }) {
         const data = normalizeSettingsData(json.data, {
             valuation_method: newSettings.valuation_method || settings.valuation_method || 'fifo',
             working_hours: newSettings.working_hours || settings.working_hours,
+            schedule_layout: settings.schedule_layout,
         });
         setSettings(data);
         try {
@@ -171,7 +173,24 @@ export function CurrencyProvider({ children }) {
         } catch (e) {}
 
         return json;
-    }, [settings.working_hours, settings.valuation_method, storageKey]);
+    }, [settings.working_hours, settings.valuation_method, settings.schedule_layout, storageKey]);
+
+    // Save how this garage's scheduling screen looks (Admin only)
+    const saveScheduleLayout = useCallback(async (layout) => {
+        const res = await fetch(`${API_BASE_URL}/settings/schedule-layout`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(layout),
+            keepalive: true,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) throw new Error(json.error || 'The layout could not be saved');
+        setSettings((prev) => {
+            const next = { ...prev, schedule_layout: json.data };
+            try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch (e) {}
+            return next;
+        });
+    }, [storageKey]);
 
     const currency = {
         code: settings.currency_code,
@@ -192,6 +211,7 @@ export function CurrencyProvider({ children }) {
                 formatRaw,
                 fetchSettings,
                 updateSettings,
+                saveScheduleLayout,
                 isLoadingSettings,
                 isSettingsModalOpen,
                 setIsSettingsModalOpen,

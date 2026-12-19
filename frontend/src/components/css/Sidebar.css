@@ -94,12 +94,12 @@
 }
 .mast-link .material-symbols-outlined { font-size: 18px; }
 .mast-section:hover, .mast-link:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
-.mast-section.active, .mast-link.active { color: #fff; }
+.mast-section.active, .mast-link.active { background: var(--graphite-3); color: #fff; font-weight: 600; }
 .mast-section.active::after, .mast-link.active::after {
   content: "";
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 0;
+  right: 0;
   bottom: 0;
   height: 3px;
   background: var(--accent);
@@ -249,9 +249,10 @@
 }
 .mast-sublink .material-symbols-outlined { font-size: 18px; color: var(--faint); }
 .mast-sublink:hover { color: var(--ink); }
-.mast-sublink.active { color: var(--ink); font-weight: 600; }
+.mast-sublink:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.mast-sublink.active { background: var(--accent-soft); color: var(--accent-hover); font-weight: 700; }
 .mast-sublink.active .material-symbols-outlined { color: var(--accent); }
-.mast-sublink.active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--ink); }
+.mast-sublink.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--accent); }
 
 /* ==========================================================================
    FULL-SCREEN MENU (small screens)

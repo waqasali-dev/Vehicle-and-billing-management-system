@@ -176,6 +176,13 @@ export default function Sidebar({ isOpen, onClose }) {
         document.documentElement.style.setProperty('--nav-offset', offset);
     }, [grouped]);
 
+    // The browser tab names the open page too
+    const activeItem = allItems.find((i) => isItemActive(i.to, i.end));
+    const pageTitle = [activeItem?.label, workshopName].filter(Boolean).join(' · ');
+    useEffect(() => {
+        if (user && pageTitle) document.title = pageTitle;
+    }, [user, pageTitle]);
+
     const renderLink = (item, className = 'nav-item') => {
         const active = isItemActive(item.to, item.end);
         return (

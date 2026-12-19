@@ -2,6 +2,7 @@ import express from "express";
 import pool from "../db.js";
 import { getCache, setCache, deleteCachePattern } from "../redis.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
+import { cleanScheduleLayout } from "../utils/scheduleLayout.js";
 
 const router = express.Router();
 const cacheKeyFor = (req) => `garage:cache:settings:${req.user?.company_id}:${req.user?.location_id || "all"}`;
@@ -27,6 +28,7 @@ router.get("/", authenticateToken, requireRole(["admin", "staff", "owner", "comp
                 c.display_name AS brand_name,
                 c.logo_path,
                 working_hours,
+                schedule_layout,
                 COALESCE(valuation_method, 'fifo') AS valuation_method,
                 s.updated_at
             FROM workshop_settings s JOIN companies c ON c.company_id=s.company_id
@@ -64,6 +66,26 @@ router.get("/", authenticateToken, requireRole(["admin", "staff", "owner", "comp
     } catch (err) {
         console.error("Error fetching workshop settings:", err);
         res.status(500).json({ error: "Failed to fetch settings", details: err.message });
+    }
+});
+
+// PUT /api/settings/schedule-layout - How this garage's scheduling screen looks (Admin only)
+router.put("/schedule-layout", authenticateToken, requireRole(["admin"]), async (req, res) => {
+    const { layout, error } = cleanScheduleLayout(req.body);
+    if (error) return res.status(400).json({ error });
+    try {
+        const result = await pool.query(
+            `UPDATE workshop_settings SET schedule_layout = $1::JSONB
+             WHERE company_id = $2 AND location_id = $3
+             RETURNING schedule_layout;`,
+            [JSON.stringify(layout), req.user.company_id, req.user.location_id]
+        );
+        if (!result.rowCount) return res.status(404).json({ error: "This garage has no settings yet. Reload the page and try again." });
+        await deleteCachePattern("garage:cache:settings*");
+        res.json({ success: true, data: result.rows[0].schedule_layout });
+    } catch (err) {
+        console.error("Error saving the schedule layout:", err);
+        res.status(500).json({ error: "Failed to save the layout", details: err.message });
     }
 });
 
@@ -263,6 +285,7 @@ router.put("/", authenticateToken, requireRole(["admin"]), async (req, res) => {
                 currency_decimals,
                 workshop_name,
                 working_hours,
+                schedule_layout,
                 COALESCE(valuation_method, 'fifo') AS valuation_method,
                 updated_at,
                 (SELECT display_name FROM companies WHERE company_id=$8) AS brand_name,

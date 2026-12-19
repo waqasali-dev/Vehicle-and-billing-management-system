@@ -13,9 +13,14 @@ import EditIcon from '@mui/icons-material/Edit';
 import SettingsIcon from '@mui/icons-material/Settings';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import './css/Scheduling.css';
+import './css/ScheduleViews.css';
 import VehicleVisual from './VehicleVisual';
 import { API_BASE_URL } from '../config/api';
 import { useCurrency } from '../context/CurrencyContext';
+import ScheduleViews from './scheduling/ScheduleViews';
+import ScheduleLayoutPanel from './scheduling/ScheduleLayoutPanel';
+import useScheduleLayout from './scheduling/useScheduleLayout';
+import { VIEWS, colorScheme, dayOf, describeTask, periodTitle, stepDate, toDateStr } from './scheduling/scheduleLayout';
 
 const DEFAULT_BAYS = [
     { id: 'B1', bay_id: 'B1', name: 'B1', bay_name: 'Bay 1 - Heavy Repair', bay_type: 'heavy_repair', opening_time: '08:00', closing_time: '18:00', slot_duration_minutes: 60, loadPercent: '60%', loadType: 'pending' },
@@ -30,47 +35,12 @@ const PRIORITY_OPTIONS = [
     { value: 'urgent', label: 'Urgent Priority', colorClass: 'badge-urgent' },
 ];
 
-// Helper to format local date YYYY-MM-DD
-const getLocalDateString = (d) => {
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-};
-
-// Helper to get complete 7 week days starting from Monday
-const getWeekDays = (baseDate) => {
-    const curr = new Date(baseDate);
-    const day = curr.getDay(); // 0 is Sunday, 1 is Monday...
-    const diff = curr.getDate() - day + (day === 0 ? -6 : 1);
-    const monday = new Date(curr.setDate(diff));
-
-    const days = [];
-    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-    for (let i = 0; i < 7; i++) {
-        const d = new Date(monday);
-        d.setDate(monday.getDate() + i);
-        const dateStr = getLocalDateString(d);
-
-        days.push({
-            name: dayNames[i],
-            dateNumber: d.getDate(),
-            fullDate: dateStr,
-            monthName: d.toLocaleString('en-US', { month: 'short' }),
-            rawDate: d,
-        });
-    }
-    return days;
-};
-
 export default function Scheduling() {
-    const { openSettingsModal } = useCurrency();
+    const { openSettingsModal, workingHours } = useCurrency();
+    const { layout, change: changeLayout, saveState, retry: retrySave } = useScheduleLayout();
+    const [isLayoutOpen, setIsLayoutOpen] = useState(false);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [currentDate, setCurrentDate] = useState(new Date());
-    const weekDays = getWeekDays(currentDate);
-
-    const todayStr = getLocalDateString(new Date());
+    const todayStr = toDateStr(new Date());
     const [selectedDate, setSelectedDate] = useState(todayStr);
 
     const [sidebarTab, setSidebarTab] = useState('selected_day'); // 'selected_day' | 'unscheduled'
@@ -239,7 +209,7 @@ export default function Scheduling() {
                 const schedJson = await schedRes.json();
                 if (schedJson.success && Array.isArray(schedJson.data)) {
                     setScheduledTasks(
-                        schedJson.data.filter((t) => t.status !== 'cancelled' && t.status !== 'completed')
+                        schedJson.data.filter((t) => t.status !== 'cancelled')
                     );
                 }
             }
@@ -289,29 +259,16 @@ export default function Scheduling() {
         }
     }, [isAppointModalOpen, appointForm.bay_id, appointForm.appointment_date]);
 
-    // Week Navigation
-    const handlePrevWeek = () => {
-        const d = new Date(currentDate);
-        d.setDate(d.getDate() - 7);
-        setCurrentDate(d);
-        const prevDays = getWeekDays(d);
-        const hasToday = prevDays.some((p) => p.fullDate === todayStr);
-        setSelectedDate(hasToday ? todayStr : prevDays[0].fullDate);
+    const openDay = (date) => {
+        setSelectedDate(date);
+        changeLayout({ view: 'day' });
     };
 
-    const handleNextWeek = () => {
-        const d = new Date(currentDate);
-        d.setDate(d.getDate() + 7);
-        setCurrentDate(d);
-        const nextDays = getWeekDays(d);
-        const hasToday = nextDays.some((n) => n.fullDate === todayStr);
-        setSelectedDate(hasToday ? todayStr : nextDays[0].fullDate);
-    };
-
-    const handleThisWeek = () => {
-        const now = new Date();
-        setCurrentDate(now);
-        setSelectedDate(todayStr);
+    const openBooking = (preset = {}) => {
+        if (preset.appointment_date) setSelectedDate(preset.appointment_date);
+        setAppointForm((prev) => ({ ...prev, ...preset, start_time: '', end_time: '' }));
+        fetchEligibleWorkOrders();
+        setIsAppointModalOpen(true);
     };
 
     // Handle Quick Task Form Change
@@ -496,13 +453,13 @@ export default function Scheduling() {
     };
 
     // Open Bay Schedule Details View
-    const handleOpenBayDetails = (bay, day, tasks) => {
+    const handleOpenBayDetails = (row, day, tasks) => {
         setSelectedBayDetails({
-            bayId: bay.bay_id || bay.id,
-            bayName: bay.bay_name || bay.label || bay.bay_id,
+            bayId: row.code,
+            bayName: row.name || row.code,
             date: day.fullDate,
             dateLabel: `${day.name}, ${day.monthName} ${day.dateNumber}`,
-            tasks: tasks || [],
+            tasks,
         });
     };
 
@@ -608,17 +565,15 @@ export default function Scheduling() {
         }
     };
 
-    // Filter tasks for the currently selected day
-    const tasksForSelectedDay = scheduledTasks.filter((t) => t.scheduled_date === selectedDate);
-
-    // Selected day formatted label
-    const selectedDayObj = weekDays.find((d) => d.fullDate === selectedDate);
-    const selectedDayTitle = selectedDayObj
-        ? `${selectedDayObj.name}, ${selectedDayObj.monthName} ${selectedDayObj.dateNumber}`
-        : selectedDate;
-
-    // 7-day week header title
-    const weekHeaderTitle = `${weekDays[0].monthName} ${weekDays[0].dateNumber} - ${weekDays[6].monthName} ${weekDays[6].dateNumber}, ${weekDays[0].rawDate.getFullYear()}`;
+    const visibleTasks = layout.show_finished ? scheduledTasks : scheduledTasks.filter((t) => t.status !== 'completed');
+    const tasksForSelectedDay = visibleTasks.filter((t) => t.scheduled_date === selectedDate);
+    const selectedDayObj = dayOf(selectedDate);
+    const selectedDayTitle = `${selectedDayObj.name}, ${selectedDayObj.monthName} ${selectedDayObj.dateNumber}`;
+    const { toneOf, legend: fullLegend } = colorScheme(layout.color_by, visibleTasks);
+    const legend = fullLegend.filter((item) => item.label !== 'Finished' || layout.show_finished);
+    const todayLabel = { day: 'Today', month: 'This month' }[layout.view] || 'This week';
+    // Refreshing keeps the schedule on screen; the loader is only for the first visit
+    const isFirstLoad = isLoading && scheduledTasks.length === 0;
 
     // Find currently selected WO details for Appoint Modal
     const selectedWoObj = eligibleWorkOrders.find((w) => w.work_order_id === appointForm.work_order_id);
@@ -681,9 +636,9 @@ export default function Scheduling() {
                 )}
 
                 {/* Main Interactive Workspace Area */}
-                <main className="scheduling-main">
+                <main className={`scheduling-main ${layout.show_side_panel || isLayoutOpen ? '' : 'no-rail'}`}>
                     {/* Left Schedule / Tasks Panel */}
-                    <aside className="unscheduled-sidebar">
+                    {layout.show_side_panel && <aside className="unscheduled-sidebar">
                         <div className="unscheduled-card">
                             {/* Side Panel Tabs: Selected Day vs Unscheduled */}
                             <div className="side-panel-tabs">
@@ -693,7 +648,7 @@ export default function Scheduling() {
                                     onClick={() => setSidebarTab('selected_day')}
                                 >
                                     <CalendarMonthIcon fontSize="inherit" />
-                                    <span>{selectedDayObj?.name || 'Day'} Tasks</span>
+                                    <span>{selectedDayObj.name} bookings</span>
                                 </button>
                                 <button
                                     type="button"
@@ -716,14 +671,14 @@ export default function Scheduling() {
                                 </div>
                                 <span className="count-pill">
                                     {sidebarTab === 'selected_day'
-                                        ? `${tasksForSelectedDay.length} Tasks`
+                                        ? `${tasksForSelectedDay.length} booked`
                                         : `${unscheduledWorkOrders.length} Items`}
                                 </span>
                             </div>
 
                             {/* Task / Orders List */}
                             <div className="unscheduled-list">
-                                {isLoading ? (
+                                {isFirstLoad ? (
                                     <StyledLoading
                                         variant="card"
                                         size="sm"
@@ -787,7 +742,7 @@ export default function Scheduling() {
                                                     </div>
                                                 </div>
 
-                                                <h4 className="wo-title">{task.task_title}</h4>
+                                                <h4 className="wo-title">{describeTask(task).service || describeTask(task).title}</h4>
                                                 {task.make && (
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0' }}>
                                                         <VehicleVisual
@@ -882,39 +837,39 @@ export default function Scheduling() {
                                 )}
                             </div>
                         </div>
-                    </aside>
+                    </aside>}
 
                     {/* Calendar Workspace */}
                     <section className="calendar-panel">
-                        {/* Calendar Toolbar */}
                         <div className="calendar-toolbar">
                             <div className="toolbar-left">
-                                <h2 className="calendar-date-heading">{weekHeaderTitle}</h2>
                                 <div className="date-nav-group">
-                                    <button className="nav-arrow-btn" onClick={handlePrevWeek} aria-label="Previous week">
+                                    <button type="button" className="nav-arrow-btn" onClick={() => setSelectedDate(stepDate(selectedDate, layout.view, -1))} aria-label="Previous">
                                         <span className="material-symbols-outlined">chevron_left</span>
                                     </button>
-                                    <button className="current-week-label-btn" onClick={handleThisWeek}>
-                                        This Week
+                                    <button type="button" className="current-week-label-btn" onClick={() => setSelectedDate(todayStr)}>
+                                        {todayLabel}
                                     </button>
-                                    <button className="nav-arrow-btn" onClick={handleNextWeek} aria-label="Next week">
+                                    <button type="button" className="nav-arrow-btn" onClick={() => setSelectedDate(stepDate(selectedDate, layout.view, 1))} aria-label="Next">
                                         <span className="material-symbols-outlined">chevron_right</span>
                                     </button>
                                 </div>
+                                <h2 className="calendar-date-heading" aria-live="polite">{periodTitle(selectedDate, layout.view)}</h2>
                             </div>
 
                             <div className="toolbar-right">
-                                <div className="bay-status-legend">
-                                    <span className="legend-item">
-                                        <span className="legend-dot dot-success"></span>
-                                        <span>Bay Slot Free</span>
-                                    </span>
-                                    <span className="legend-item">
-                                        <span className="legend-dot dot-error"></span>
-                                        <span>Bay Booked</span>
-                                    </span>
+                                <div className="sv-switch" role="group" aria-label="Schedule view">
+                                    {VIEWS.map((v) => (
+                                        <button key={v.id} type="button" aria-pressed={layout.view === v.id} title={v.hint} onClick={() => changeLayout({ view: v.id })}>
+                                            <span className="material-symbols-outlined">{v.icon}</span>
+                                            <span>{v.label}</span>
+                                        </button>
+                                    ))}
                                 </div>
-
+                                <button type="button" className="sv-customize" aria-expanded={isLayoutOpen} onClick={() => setIsLayoutOpen((open) => !open)}>
+                                    <span className="material-symbols-outlined">tune</span>
+                                    <span>Customize</span>
+                                </button>
                                 <button
                                     type="button"
                                     className="primary-btn"
@@ -924,171 +879,58 @@ export default function Scheduling() {
                                     }}
                                 >
                                     <span className="material-symbols-outlined">add</span>
-                                    <span>Quick Task</span>
+                                    <span>Quick task</span>
                                 </button>
                             </div>
                         </div>
 
-                        {/* Calendar Grid Container */}
-                        <div className="calendar-scroll-grid">
-                            {/* Days Header */}
-                            <div className="grid-header-row">
-                                <div className="resource-header-cell">
-                                    <span>Resource / Bay</span>
-                                </div>
-                                <div className="days-header-group">
-                                    {weekDays.map((day) => {
-                                        const isSelected = selectedDate === day.fullDate;
-                                        const isToday = day.fullDate === todayStr;
-
-                                        return (
-                                            <div
-                                                key={day.fullDate}
-                                                className={`day-cell ${isSelected ? 'active-day' : ''} ${isToday ? 'today-day' : ''}`}
-                                                onClick={() => setSelectedDate(day.fullDate)}
-                                                style={{ cursor: 'pointer' }}
-                                                title={`Click to view tasks for ${day.name} ${day.monthName} ${day.dateNumber}`}
-                                            >
-                                                <span className="day-name">
-                                                    {day.name} {isToday ? '(Today)' : ''}
-                                                </span>
-                                                <span className="day-number">{day.dateNumber}</span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* Resource Rows / Bays */}
-                            <div className="grid-body">
-                                {isLoading ? (
-                                    <div style={{ padding: '24px' }}>
-                                        <StyledLoading
-                                            variant="card"
-                                            size="md"
-                                            badge="Bay Calendar"
-                                            icon="calendar_month"
-                                            message="Loading bay schedule matrix..."
-                                            subtitle="Syncing active repair bays, tasks, and booking slots"
-                                        />
-                                    </div>
-                                ) : bays.map((bay) => {
-                                    const totalBayTasks = scheduledTasks.filter(
-                                        (t) => (t.bay_assigned === bay.bay_id || t.bay_assigned === bay.id) &&
-                                               weekDays.some((d) => d.fullDate === t.scheduled_date)
-                                    ).length;
-
-                                    return (
-                                        <div key={bay.id || bay.bay_id} className="bay-row">
-                                            <div className="bay-header-cell">
-                                                <div className="bay-badge font-mono">{bay.name || bay.bay_id}</div>
-                                                <span className="bay-label">{bay.bay_name || bay.label}</span>
-                                                <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                                                    {bay.opening_time || '08:00'} - {bay.closing_time || '18:00'}
-                                                </span>
-                                                <span className="bay-tasks-total-pill font-mono" title={`${totalBayTasks} total tasks scheduled this week`}>
-                                                    {totalBayTasks} {totalBayTasks === 1 ? 'Task' : 'Tasks'}
-                                                </span>
-                                                <div className="bay-load-bar" style={{ marginTop: '4px' }}>
-                                                    <div
-                                                        className={`load-fill ${bay.loadType || 'success'}`}
-                                                        style={{ width: bay.loadPercent || (totalBayTasks > 0 ? `${Math.min(totalBayTasks * 18, 100)}%` : '0%') }}
-                                                    ></div>
-                                                </div>
-                                            </div>
-
-                                            <div className="bay-days-group">
-                                                {weekDays.map((day) => {
-                                                    const isSelected = selectedDate === day.fullDate;
-                                                    const dayBayTasks = scheduledTasks.filter(
-                                                        (t) => t.scheduled_date === day.fullDate && (t.bay_assigned === bay.bay_id || t.bay_assigned === bay.id)
-                                                    );
-
-                                                    return (
-                                                        <div
-                                                            key={`${bay.bay_id || bay.id}-${day.fullDate}`}
-                                                            className={`day-drop-zone ${isSelected ? 'active-day-bg' : ''}`}
-                                                            onClick={() => setSelectedDate(day.fullDate)}
-                                                            style={{ cursor: 'pointer' }}
-                                                        >
-                                                            {dayBayTasks.length > 0 ? (
-                                                                <div className="day-cell-content">
-                                                                    <div className="day-cell-header-strip">
-                                                                        <span className="day-task-count-pill font-mono">
-                                                                            {dayBayTasks.length} {dayBayTasks.length === 1 ? 'Task' : 'Tasks'}
-                                                                        </span>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="btn-cell-details"
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                handleOpenBayDetails(bay, day, dayBayTasks);
-                                                                            }}
-                                                                            title={`View details of all ${dayBayTasks.length} tasks`}
-                                                                        >
-                                                                            Details
-                                                                        </button>
-                                                                    </div>
-
-                                                                    <div className="day-tasks-scroller custom-scrollbar">
-                                                                        {dayBayTasks.map((task) => (
-                                                                            <div
-                                                                                key={task.task_id}
-                                                                                className={`scheduled-card ${task.priority === 'urgent' || task.priority === 'high'
-                                                                                        ? 'status-yellow-border'
-                                                                                        : 'status-success-border'
-                                                                                    }`}
-                                                                                onClick={(e) => {
-                                                                                    e.stopPropagation();
-                                                                                    handleOpenEditTask(task, e);
-                                                                                }}
-                                                                                title="Click to Edit / Reschedule"
-                                                                                style={{ cursor: 'pointer' }}
-                                                                            >
-                                                                                {isSelected && <span className="live-dot animate-pulse"></span>}
-                                                                                <div className="slot-head">
-                                                                                    <span className="slot-time highlight font-mono">
-                                                                                        {task.work_order_id || task.task_id} • {task.start_time || '09:00'} - {task.end_time || '11:00'}
-                                                                                    </span>
-                                                                                    <span className="material-symbols-outlined slot-edit-icon">edit</span>
-                                                                                </div>
-                                                                                <h5 className="slot-title">{task.task_title}</h5>
-                                                                                <p className="slot-tech">
-                                                                                    <span className="material-symbols-outlined">person</span>{' '}
-                                                                                    {task.assigned_staff_name || 'Assigned'}
-                                                                                </p>
-                                                                            </div>
-                                                                        ))}
-                                                                    </div>
-                                                                </div>
-                                                            ) : (
-                                                                <div className="empty-slot-placeholder" onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    setAppointForm((prev) => ({
-                                                                        ...prev,
-                                                                        bay_id: bay.bay_id || bay.id,
-                                                                        appointment_date: day.fullDate,
-                                                                    }));
-                                                                    setSelectedDate(day.fullDate);
-                                                                    setIsAppointModalOpen(true);
-                                                                }}>
-                                                                    <span className="hover-add-icon material-symbols-outlined" title="Appoint Car to this Bay">
-                                                                        add_circle
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                        <div className="sv-legend" aria-label="What the colors mean">
+                            {legend.map((item) => (
+                                <span key={item.label} className={`tone-${item.tone}`}><i />{item.label}</span>
+                            ))}
                         </div>
+
+                        {isFirstLoad ? (
+                            <div style={{ padding: '24px' }}>
+                                <StyledLoading
+                                    variant="card"
+                                    size="md"
+                                    badge="Schedule"
+                                    icon="calendar_month"
+                                    message="Loading the schedule..."
+                                    subtitle="Bays, bookings and technicians"
+                                />
+                            </div>
+                        ) : (
+                            <ScheduleViews
+                                layout={layout}
+                                hours={workingHours}
+                                bays={bays}
+                                staff={staffList}
+                                tasks={visibleTasks}
+                                selectedDate={selectedDate}
+                                todayStr={todayStr}
+                                toneOf={toneOf}
+                                onSelectDay={setSelectedDate}
+                                onOpenDay={openDay}
+                                onOpenTask={handleOpenEditTask}
+                                onBook={openBooking}
+                                onDetails={handleOpenBayDetails}
+                            />
+                        )}
                     </section>
                 </main>
             </div>
+
+            {isLayoutOpen && (
+                <ScheduleLayoutPanel
+                    layout={layout}
+                    onChange={changeLayout}
+                    onClose={() => setIsLayoutOpen(false)}
+                    saveState={saveState}
+                    onRetry={retrySave}
+                />
+            )}
 
             {/* ==================================================== */}
             {/* MODAL 1: APPOINT CAR TO BAY */}
