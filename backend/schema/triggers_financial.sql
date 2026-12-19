@@ -17,11 +17,12 @@ BEGIN
         target_wo_id := NEW.work_order_id;
     END IF;
 
-    -- Read active currency decimal precision from workshop settings
-    SELECT COALESCE(currency_decimals, 2)
+    -- Read active currency decimal precision from this garage's settings
+    SELECT COALESCE(s.currency_decimals, 2)
     INTO dec_places
-    FROM workshop_settings
-    WHERE id = 1;
+    FROM work_order_data w
+    JOIN workshop_settings s ON s.company_id = w.company_id AND s.location_id = w.location_id
+    WHERE w.work_order_id = target_wo_id;
     dec_places := COALESCE(dec_places, 2);
 
     -- Calculate current sum of line items for the work order

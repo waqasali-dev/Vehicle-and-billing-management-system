@@ -207,16 +207,16 @@ export default function Dashboard() {
         });
     }, [activeWorkOrders, workOrders, searchTerm, statusFilter]);
 
-    // KPI Metrics calculation (exclude cancelled orders from revenue)
+    // KPI Metrics calculation (the pipeline counts open jobs only)
     const inProgressCount = useMemo(() => workOrders.filter((w) => w.status === 'in_progress').length, [workOrders]);
     const receivedCount = useMemo(() => workOrders.filter((w) => w.status === 'received').length, [workOrders]);
     const diagnosedCount = useMemo(() => workOrders.filter((w) => w.status === 'diagnosed').length, [workOrders]);
     const readyCount = useMemo(() => workOrders.filter((w) => w.status === 'ready').length, [workOrders]);
     const completedCount = useMemo(() => workOrders.filter((w) => w.status === 'completed').length, [workOrders]);
-    const totalRevenue = useMemo(
+    const pipelineValue = useMemo(
         () =>
             workOrders
-                .filter((w) => w.status !== 'cancelled')
+                .filter((w) => w.status !== 'cancelled' && w.status !== 'completed')
                 .reduce((sum, w) => sum + resolveOrderAmount(w), 0),
         [workOrders]
     );
@@ -354,13 +354,13 @@ export default function Dashboard() {
                                 {lowStockParts.length}
                             </span>
                         </div>
-                        <div className="kpi-card" title="Total workshop pipeline revenue">
+                        <div className="kpi-card" title="Value of the jobs that are still open">
                             <div className="kpi-header-row">
                                 <span className="kpi-label">Pipeline value</span>
                                 <span className="kpi-badge-indicator badge-gold">Open jobs</span>
                             </div>
                             <span className="kpi-val font-mono text-yellow">
-                                {formatCurrency(totalRevenue)}
+                                {formatCurrency(pipelineValue)}
                             </span>
                         </div>
                     </div>

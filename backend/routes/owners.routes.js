@@ -299,6 +299,7 @@ router.get("/:id", async (req, res) => {
             tier: owner.is_vip ? "VIP Client" : "Standard Client",
             joinedDate: owner.created_at ? new Date(owner.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "--",
             lifetimeValue: `$${lifetimeValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            lifetime_value_raw: lifetimeValue,
             vehicles: vehiclesResult.rows,
             workOrders: workOrdersResult.rows,
         };

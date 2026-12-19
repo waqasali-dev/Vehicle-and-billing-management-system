@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import { useCurrency } from '../context/CurrencyContext';
 import StyledLoading from './StyledLoading';
 import SearchIcon from '@mui/icons-material/Search';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
@@ -31,6 +32,7 @@ const INITIAL_OWNER_FORM = {
 
 export default function OwnersList() {
     const navigate = useNavigate();
+    const { formatCurrency } = useCurrency();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [owners, setOwners] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -455,7 +457,7 @@ export default function OwnersList() {
                                                 <div className="contact-row">
                                                     <span className="contact-label font-mono">Spent</span>
                                                     <span className="contact-value font-mono is-money">
-                                                        {owner.lifetime_spent}
+                                                        {formatCurrency(owner.lifetime_spent_raw)}
                                                     </span>
                                                 </div>
                                             </div>

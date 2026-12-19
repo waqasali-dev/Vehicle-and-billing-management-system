@@ -279,7 +279,7 @@ export default function OwnerDetail() {
                             {/* Financial Summary Metric */}
                             <div className="profile-lifetime-box">
                                 <span className="lifetime-label">Lifetime spend</span>
-                                <span className="lifetime-value font-mono text-yellow">{owner.lifetimeValue}</span>
+                                <span className="lifetime-value font-mono text-yellow">{formatCurrency(owner.lifetime_value_raw)}</span>
                                 <span className="lifetime-sub">Across {workOrders.length} service orders</span>
                             </div>
                         </section>

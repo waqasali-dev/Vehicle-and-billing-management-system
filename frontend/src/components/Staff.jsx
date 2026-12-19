@@ -33,7 +33,7 @@ const INITIAL_STAFF_FORM = {
 
 export default function Staff() {
     const navigate = useNavigate();
-    const { currency } = useCurrency();
+    const { currency, formatCurrency } = useCurrency();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [staffList, setStaffList] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -471,7 +471,7 @@ export default function Staff() {
                                                         </div>
                                                     ) : (
                                                         <div className="staff-rate-tag font-mono">
-                                                            ${member.hourly_rate}/hr
+                                                            {formatCurrency(member.hourly_rate)}/hr
                                                         </div>
                                                     )}
                                                 </div>

@@ -581,7 +581,7 @@ export default function StaffDetail() {
                                     {isSuspended ? (
                                         <div className="hero-rate-pill pill-suspended font-mono">Suspended</div>
                                     ) : (
-                                        <div className="hero-rate-pill font-mono">${staff.hourly_rate}/hr</div>
+                                        <div className="hero-rate-pill font-mono">{formatCurrency(staff.hourly_rate)}/hr</div>
                                     )}
                                 </div>
 

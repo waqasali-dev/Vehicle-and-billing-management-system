@@ -31,3 +31,6 @@ coverage/
 
 # Contains a real database connection string; keep out of version control
 BACKEND_AUDIT_REPORT.md
+
+# Sign-in details of demo accounts
+demo-logins*.txt
