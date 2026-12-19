@@ -245,7 +245,8 @@ async function fill(client, company, locations) {
             for (const who of [car, car.owner]) if (!who.created_at || made < who.created_at) who.created_at = made;
             audit(L, made, "WORK_ORDER_CREATED", (id) => `Work order ${id} opened for ${car.make} ${car.model} (${car.license_plate})`, { vin: car.vin, initial_status: "received" }, order);
             const estimate = job.labour.reduce((sum, [, h, rate]) => sum + h * rate, 0) + job.parts.reduce((sum, [sku, n]) => sum + n * stock.get(sku).price, 0);
-            order.estimated_cost = Math.round(estimate / 500) * 500;
+            // No amount until work has started: the app shows an estimate as the job's amount.
+            order.estimated_cost = STEPS.indexOf(status) >= STEPS.indexOf("in_progress") ? Math.round(estimate / 500) * 500 : 0;
 
             // How far the job has got, and when each step happened.
             const doneDay = openAfter(arrival, job.extraDays + (rnd() < 0.35 ? 1 : 0));
