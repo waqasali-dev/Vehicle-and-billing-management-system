@@ -7,6 +7,7 @@ import {
     calculateTotalAmount,
     getWorkshopFinancialSettings,
 } from "../utils/financial.js";
+import { clearPayment, readPayment, savePayment } from "../utils/invoicePayment.js";
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -92,6 +93,7 @@ router.get("/", async (req, res) => {
                 TO_CHAR(i.date_issued, 'YYYY-MM-DD') AS date_issued,
                 TO_CHAR(i.date_due, 'YYYY-MM-DD') AS date_due,
                 TO_CHAR(i.date_paid, 'YYYY-MM-DD') AS date_paid,
+                i.payment_method, i.paid_cash, i.paid_bank, i.paid_transfer,
                 o.full_name AS owner_name,
                 o.phone_number AS owner_phone,
                 o.email_address AS owner_email,
@@ -186,6 +188,7 @@ router.get("/:id", async (req, res) => {
                 TO_CHAR(i.date_issued, 'YYYY-MM-DD') AS date_issued,
                 TO_CHAR(i.date_due, 'YYYY-MM-DD') AS date_due,
                 TO_CHAR(i.date_paid, 'YYYY-MM-DD') AS date_paid,
+                i.payment_method, i.paid_cash, i.paid_bank, i.paid_transfer,
                 o.full_name AS owner_name,
                 o.phone_number AS owner_phone,
                 o.email_address AS owner_email,
@@ -278,6 +281,11 @@ router.post("/generate", requireRole(["admin", "staff"]), async (req, res) => {
         return res.status(400).json({ error: "Tax percentage must be a valid number between 0 and 100." });
     }
 
+    // A finished job's invoice is settled straight away only when it says how it
+    // was paid; otherwise it waits as pending.
+    const payment = req.body.payment_method ? readPayment(req.body) : null;
+    if (payment?.error) return res.status(400).json(payment);
+
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
@@ -339,7 +347,7 @@ router.post("/generate", requireRole(["admin", "staff"]), async (req, res) => {
 
         const taxAmount = calculateTaxAmount(subtotal, effectiveTaxPercentage, decimals);
         const totalWithTax = calculateTotalAmount(subtotal, taxAmount, decimals);
-        const initialStatus = wo.status === "completed" ? "paid" : "pending";
+        const initialStatus = wo.status === "completed" && payment ? "paid" : "pending";
 
         // Upsert invoice record including tax_percentage, customer_vat, and date_paid when auto-settled
         const upsertQuery = `
@@ -393,6 +401,11 @@ router.post("/generate", requireRole(["admin", "staff"]), async (req, res) => {
         ]);
 
         const invoice = invoiceResult.rows[0];
+        if (initialStatus === "paid") {
+            const saved = await savePayment(client, invoice.invoice_id, payment.value);
+            if (saved.error) { await client.query("ROLLBACK"); return res.status(400).json(saved); }
+            Object.assign(invoice, saved.value);
+        }
 
         try {
             await client.query(
@@ -434,6 +447,8 @@ router.patch("/:id/status", requireRole(["admin"]), async (req, res) => {
     if (!VALID_INVOICE_STATUSES.includes(status)) {
         return res.status(400).json({ error: `Invalid status. Must be one of: ${VALID_INVOICE_STATUSES.join(", ")}` });
     }
+    const payment = status === "paid" ? readPayment(req.body) : null;
+    if (payment?.error) return res.status(400).json(payment);
 
     const client = await pool.connect();
     try {
@@ -454,13 +469,27 @@ router.patch("/:id/status", requireRole(["admin"]), async (req, res) => {
             return res.status(404).json({ error: "Invoice not found" });
         }
 
+        const invoice = result.rows[0];
+        if (payment) {
+            const saved = await savePayment(client, invoice.invoice_id, payment.value);
+            if (saved.error) { await client.query("ROLLBACK"); return res.status(400).json(saved); }
+            Object.assign(invoice, saved.value);
+            await client.query(
+                `INSERT INTO audit_logs (work_order_id, event_type, description, payload_json) VALUES ($1, 'INVOICE_PAID', $2, $3)`,
+                [invoice.work_order_id, `Invoice ${invoice.invoice_id} paid by ${payment.value.method}.`, JSON.stringify({ invoice_id: invoice.invoice_id, user_id: req.user.user_id, ...saved.value })]
+            );
+        } else {
+            await clearPayment(client, invoice.invoice_id);
+            Object.assign(invoice, { payment_method: null, paid_cash: 0, paid_bank: 0, paid_transfer: 0 });
+        }
+
         await client.query("COMMIT");
         await invalidateInvoiceCaches();
 
         res.json({
             success: true,
             message: `Invoice status updated to ${status}.`,
-            data: result.rows[0],
+            data: { ...invoice, date_paid: payment ? invoice.date_paid : null },
         });
     } catch (err) {
         await client.query("ROLLBACK");
@@ -670,6 +699,9 @@ router.patch("/:id", requireRole(["admin"]), async (req, res) => {
         return res.status(400).json({ error: `Invalid status. Must be one of: ${VALID_INVOICE_STATUSES.join(", ")}` });
     }
 
+    const payment = hasStatus && status === "paid" ? readPayment(req.body) : null;
+    if (payment?.error) return res.status(400).json(payment);
+
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
@@ -742,6 +774,13 @@ router.patch("/:id", requireRole(["admin"]), async (req, res) => {
             ]
         );
         const updated = updateRes.rows[0];
+        if (payment) {
+            const saved = await savePayment(client, updated.invoice_id, payment.value);
+            if (saved.error) { await client.query("ROLLBACK"); return res.status(400).json(saved); }
+            Object.assign(updated, saved.value);
+        } else if (hasStatus) {
+            await clearPayment(client, updated.invoice_id);
+        }
 
         if (hasVat && sync_master_profile && updated.owner_id && cleanVat) {
             await client.query("UPDATE car_owners SET vat_number = $1 WHERE owner_id = $2;", [

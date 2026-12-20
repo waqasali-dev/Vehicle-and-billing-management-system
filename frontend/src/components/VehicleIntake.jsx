@@ -34,6 +34,8 @@ export default function VehicleIntake() {
     const [notification, setNotification] = useState(null);
     const [intakeSuccessData, setIntakeSuccessData] = useState(null);
 
+    const [phoneOwners, setPhoneOwners] = useState(null); // customers with the typed phone number, null = not looked up
+
     const isMountedRef = useRef(true);
     const ownerSourceRef = useRef(null); // 'search' | 'vin' | null
     const ownerSearchAbortRef = useRef(null);
@@ -102,6 +104,46 @@ export default function VehicleIntake() {
             controller.abort();
         };
     }, [formData.ownerSearch]);
+
+    // A phone number brings up its customer and all their cars.
+    useEffect(() => {
+        const phone = formData.phone.trim();
+        setPhoneOwners(null);
+        if (phone.replace(/\D/g, '').length < 7) return undefined;
+        const controller = new AbortController();
+        const timer = setTimeout(async () => {
+            try {
+                const res = await fetch(`${API_BASE_URL}/owners/by-phone?phone=${encodeURIComponent(phone)}`, { signal: controller.signal });
+                const json = await res.json();
+                if (!res.ok || controller.signal.aborted) return;
+                setPhoneOwners(json.data);
+                // One customer has this number: fill in who they are, unless a name is already there.
+                if (json.data.length === 1) {
+                    const [owner] = json.data;
+                    setFormData((prev) => (prev.fullName.trim() ? prev : { ...prev, fullName: owner.full_name || '', email: owner.email_address || prev.email }));
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') console.warn('Phone lookup error:', err.message);
+            }
+        }, 350);
+        return () => { clearTimeout(timer); controller.abort(); };
+    }, [formData.phone]);
+
+    const linkOwner = (owner) => ({ fullName: owner.full_name || '', phone: formData.phone, email: owner.email_address || '' });
+    const handlePickCar = (owner, car) => {
+        ownerSourceRef.current = 'search';
+        setSelectedOwnerId(owner.owner_id);
+        setFormData((prev) => ({
+            ...prev, ...linkOwner(owner), vin: car.vin || '', make: car.make || '', model: car.model || '', year: car.year ? String(car.year) : '',
+            licensePlate: car.license_plate || '', vehicleType: car.vehicle_type || resolveVehicleType('', car.make, car.model) || 'Sedan',
+        }));
+    };
+    const handleOtherCar = (owner) => {
+        ownerSourceRef.current = 'search';
+        setSelectedOwnerId(owner.owner_id);
+        setFormData((prev) => ({ ...prev, ...linkOwner(owner), vin: '', make: '', model: '', year: '', licensePlate: '', vehicleType: 'Sedan' }));
+        document.getElementById('vin')?.focus();
+    };
 
     // Live auto-lookup for VIN as user types (debounced) or on blur/search
     const handleVinLookup = async (vinToQuery, isManual = false) => {
@@ -360,11 +402,48 @@ export default function VehicleIntake() {
                         <div>
                             <span className="page-eyebrow">Front desk</span>
                             <h1 className="page-title">Check a vehicle in</h1>
-                            <p className="page-subtitle">Three steps: the vehicle, its owner, and what the customer told you. Saving opens a work order.</p>
+                            <p className="page-subtitle">Start with the phone number or the VIN. Saving opens a work order.</p>
                         </div>
                     </div>
 
                     <form id="intakeForm" onSubmit={handleSubmit} className="intake-grid">
+                        {/* Start here: a returning customer's phone number lists their cars */}
+                        <section className="intake-card intake-phone col-span-12">
+                            <div className="intake-phone-ask">
+                                <label htmlFor="startPhone">Customer's phone number</label>
+                                <input type="tel" id="startPhone" name="phone" autoComplete="off" placeholder="Type the number to see their cars" value={formData.phone} onChange={handleChange} className="font-mono" />
+                                <p>New customer, or only have the VIN? Just fill in the form below.</p>
+                            </div>
+                            <div className="intake-phone-found" aria-live="polite">
+                                {phoneOwners?.length === 0 && <p className="intake-phone-none">No customer has this number yet. Fill in the car and the owner below and they will be added.</p>}
+                                {phoneOwners?.map((owner) => {
+                                    const cars = owner.vehicles;
+                                    return (
+                                        <div key={owner.owner_id}>
+                                            <h3>{cars.length === 0 ? `${owner.full_name} has no cars saved yet` : cars.length === 1 ? `${owner.full_name} has one car` : `${owner.full_name} has ${cars.length} cars. Which one is here today?`}</h3>
+                                            <div className="intake-cars">
+                                                {cars.map((car) => {
+                                                    const on = selectedOwnerId === owner.owner_id && formData.vin.trim().toUpperCase() === String(car.vin || '').toUpperCase();
+                                                    return (
+                                                        <button key={car.vehicle_id} type="button" aria-pressed={on} className={on ? 'on' : ''} onClick={() => handlePickCar(owner, car)}>
+                                                            <VehicleVisual size="xs" type={car.vehicle_type} make={car.make} model={car.model} showBadge={false} />
+                                                            <span>
+                                                                <b>{car.make} {car.model} {car.year}</b>
+                                                                <span className="font-mono">{car.license_plate}</span>
+                                                                <small className={car.open_job ? 'is-open' : ''}>{car.open_job ? `Already has an open job: ${car.open_job}` : car.last_visit ? `Last visit ${new Date(car.last_visit).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'First visit'}</small>
+                                                            </span>
+                                                            {on && <span className="material-symbols-outlined">check_circle</span>}
+                                                        </button>
+                                                    );
+                                                })}
+                                                <button type="button" className="is-new" onClick={() => handleOtherCar(owner)}><span className="material-symbols-outlined">add</span><span><b>A different car</b><small>Add it for {owner.full_name}</small></span></button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </section>
+
                         {/* Section 1: Vehicle Identification */}
                         <section className="intake-card col-span-8">
                             <div className="card-header">
@@ -610,7 +689,7 @@ export default function VehicleIntake() {
                                         type="tel"
                                         id="phone"
                                         name="phone"
-                                        placeholder="(555) 012-3456"
+                                        placeholder="With or without country code"
                                         value={formData.phone}
                                         onChange={handleChange}
                                         className="font-mono"

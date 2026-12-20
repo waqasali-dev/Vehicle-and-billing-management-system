@@ -569,13 +569,11 @@
 
 /* Authentic Official Rubber Stamp */
 .invoice-stamp {
-    position: absolute;
-    top: 120px;
-    right: 42px;
-    transform: rotate(-13deg);
+    margin: 14px 0 0 auto;
+    width: max-content;
+    transform: rotate(-8deg);
     pointer-events: none;
     user-select: none;
-    z-index: 25;
     opacity: 0.86;
     mix-blend-mode: multiply;
 }
@@ -931,7 +929,7 @@
 }
 
 @media print {
-    html, body {
+    html:has(.tax-invoice-modal-overlay), body:has(.tax-invoice-modal-overlay) {
         width: 100% !important;
         height: 100% !important;
         margin: 0 !important;
@@ -940,7 +938,7 @@
         overflow: hidden !important;
     }
 
-    body * {
+    body:has(.tax-invoice-modal-overlay) * {
         visibility: hidden !important;
     }
 
@@ -966,8 +964,8 @@
         display: none !important;
     }
 
-    .tax-invoice-paper,
-    .tax-invoice-paper * {
+    body:has(.tax-invoice-modal-overlay) .tax-invoice-paper,
+    body:has(.tax-invoice-modal-overlay) .tax-invoice-paper * {
         visibility: visible !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;

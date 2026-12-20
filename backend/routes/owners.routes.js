@@ -3,6 +3,8 @@ import pool from "../db.js";
 import { getCache, setCache, deleteCache, deleteCachePattern } from "../redis.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
+import { companyCountry, findOwnersByPhone } from "../utils/loginIdentity.js";
+
 const router = express.Router();
 router.use(authenticateToken);
 
@@ -217,6 +219,26 @@ router.get("/search", requireRole(["admin", "staff"]), async (req, res) => {
     } catch (err) {
         console.error("Error searching owners:", err);
         return res.status(500).json({ error: "Failed to search car owners", details: err.message });
+    }
+});
+
+// GET /api/owners/by-phone?phone= - who has this number, and all their cars (intake)
+router.get("/by-phone", requireRole(["admin", "staff"]), async (req, res) => {
+    try {
+        const owners = await findOwnersByPhone(pool, req.query.phone, await companyCountry(req.user.company_id));
+        if (!owners.length) return res.json({ success: true, data: [] });
+        const cars = (await pool.query(
+            `SELECT v.vehicle_id, v.owner_id, v.vin, v.make, v.model, v.year, v.license_plate, v.vehicle_type,
+                    COUNT(w.work_order_id)::int AS visits, MAX(w.created_at) AS last_visit,
+                    (ARRAY_AGG(w.work_order_id ORDER BY w.created_at DESC) FILTER (WHERE w.status::text NOT IN ('completed','cancelled')))[1] AS open_job
+             FROM vehicles v LEFT JOIN work_order_data w ON w.vehicle_id=v.vehicle_id
+             WHERE v.owner_id = ANY($1) AND v.owner_removed_at IS NULL
+             GROUP BY v.vehicle_id ORDER BY MAX(w.created_at) DESC NULLS LAST, v.created_at DESC`, [owners.map((o) => o.owner_id)]
+        )).rows;
+        return res.json({ success: true, data: owners.map((o) => ({ ...o, vehicles: cars.filter((c) => c.owner_id === o.owner_id) })) });
+    } catch (err) {
+        console.error("Phone lookup failed:", err.message);
+        return res.status(500).json({ error: "The customer could not be looked up." });
     }
 });
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import TaxInvoiceModal from './TaxInvoiceModal';
+import PaymentDialog, { methodLabel } from './PaymentDialog';
 import StyledLoading from './StyledLoading';
 import VehicleVisual from './VehicleVisual';
 import { useCurrency } from '../context/CurrencyContext';
@@ -84,6 +85,7 @@ export default function WorkOrderDetails() {
 
     // Invoice State
     const [invoiceData, setInvoiceData] = useState(null);
+    const [payingInvoice, setPayingInvoice] = useState(false);
     const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
     const [isGeneratingInvoice, setIsGeneratingInvoice] = useState(false);
 
@@ -577,27 +579,6 @@ export default function WorkOrderDetails() {
         }
     };
 
-    // Mark Invoice as Paid (Admin / Staff action)
-    const handleMarkInvoicePaid = async () => {
-        if (!invoiceData) return;
-        try {
-            const res = await fetch(`${API_BASE_URL}/invoices/${encodeURIComponent(invoiceData.invoice_id)}/status`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: 'paid' }),
-            });
-            const json = await res.json();
-            if (res.ok && json.success) {
-                showNotification('Invoice successfully marked as PAID!', 'success');
-                fetchInvoiceDetails(order.work_order_id);
-            } else {
-                showNotification(json.error || 'Failed to update invoice status', 'error');
-            }
-        } catch (err) {
-            showNotification(`Error: ${err.message}`, 'error');
-        }
-    };
-
     // Submit new Part / Labor line item
     const handleAddItemSubmit = async (e) => {
         e.preventDefault();
@@ -852,7 +833,7 @@ export default function WorkOrderDetails() {
                                     <button
                                         type="button"
                                         className="primary-btn"
-                                        onClick={handleMarkInvoicePaid}
+                                        onClick={() => setPayingInvoice(true)}
                                         title="Mark this invoice as settled and paid"
                                     >
                                         <span className="material-symbols-outlined">paid</span>
@@ -863,7 +844,7 @@ export default function WorkOrderDetails() {
                                 {/* Invoice Paid Badge */}
                                 {invoiceData && invoiceData.status === 'paid' && (
                                     <span className="badge badge-success state-chip">
-                                        <span className="material-symbols-outlined">check</span>Invoice paid
+                                        <span className="material-symbols-outlined">check</span>Invoice paid{invoiceData.payment_method ? `: ${methodLabel(invoiceData.payment_method).toLowerCase()}` : ''}
                                     </span>
                                 )}
 
@@ -1308,6 +1289,19 @@ export default function WorkOrderDetails() {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {payingInvoice && invoiceData && (
+                <PaymentDialog
+                    invoice={invoiceData}
+                    formatCurrency={formatCurrency}
+                    onClose={() => setPayingInvoice(false)}
+                    onSaved={(saved, method) => {
+                        setPayingInvoice(false);
+                        showNotification(`Invoice paid: ${methodLabel(method).toLowerCase()}.`, 'success');
+                        fetchInvoiceDetails(order.work_order_id);
+                    }}
+                />
             )}
 
             {/* Modal: Official Tax Invoice PDF & Print */}

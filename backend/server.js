@@ -26,6 +26,7 @@ import schedulesRoutes from "./routes/schedules.routes.js";
 import auditRoutes from "./routes/audit.routes.js";
 import usersRoutes, { handleCreateUser } from "./routes/users.routes.js";
 import reportsRoutes from "./routes/reports.routes.js";
+import monthReportsRoutes from "./routes/monthReports.routes.js";
 import expensesRoutes from "./routes/expenses.routes.js";
 import invoicesRoutes from "./routes/invoices.routes.js";
 import exportRoutes from "./routes/export.routes.js";
@@ -247,6 +248,7 @@ app.use("/api/referrals", referralsRoutes);
 // User Management & Admin Provisioning
 app.post("/api/admin/create-user", authenticateToken, requireRole(["admin"]), handleCreateUser);
 app.use("/api/reports", reportsRoutes);
+app.use("/api/reports", monthReportsRoutes);
 app.use("/api/expenses", expensesRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/admin/users", usersRoutes);
@@ -308,6 +310,7 @@ async function runStartupMigrations() {
                 ["tenant_platform_v12", "tenant_platform_v12.sql"],
                 ["tenant_platform_v13", "tenant_platform_v13.sql"],
                 ["tenant_platform_v14", "tenant_platform_v14.sql"],
+                ["tenant_platform_v15", "tenant_platform_v15.sql"],
             ]) {
                 const existingMigration = await pool.query("SELECT 1 FROM schema_migrations WHERE migration_key=$1", [migrationKey]);
                 if (existingMigration.rowCount) continue;

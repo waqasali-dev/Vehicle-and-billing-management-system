@@ -280,9 +280,12 @@ async function fill(client, company, locations) {
                 // Most customers pay on collection; a few still owe.
                 const state = status === "ready" ? "pending" : age > 14 ? (index % 23 === 7 ? "overdue" : "paid") : index % 9 === 4 ? "pending" : "paid";
                 const paid = index % 6 === 5 ? addDays(issued, int(1, 6)) : issued;
+                // About half pay by card, a third in cash, the rest by transfer.
+                const way = state === "paid" ? ["bank", "cash", "bank", "transfer", "cash", "bank"][index % 6] : null;
                 const tax_amount = Math.round(order.total_cost * Number(settings.tax_percentage)) / 100;
                 out.invoices.push({ order, owner: car.owner, location_id: L, subtotal: order.total_cost, tax_percentage: settings.tax_percentage, tax_amount, status: state, date_issued: issued, date_due: addDays(issued, 14), issued_at: when,
-                    date_paid: state === "paid" ? (paid > todayIso ? todayIso : paid) : null, currency_code_snapshot: settings.currency_code, currency_symbol_snapshot: settings.currency_symbol, currency_decimals_snapshot: settings.currency_decimals });
+                    date_paid: state === "paid" ? (paid > todayIso ? todayIso : paid) : null, currency_code_snapshot: settings.currency_code, currency_symbol_snapshot: settings.currency_symbol, currency_decimals_snapshot: settings.currency_decimals,
+                    payment_method: way, ...Object.fromEntries(["cash", "bank", "transfer"].map((m) => [`paid_${m}`, way === m ? order.total_cost + tax_amount : 0])) });
                 audit(L, when, "INVOICE_GENERATED", `Tax invoice generated for total ${settings.currency_symbol}${(order.total_cost + tax_amount).toFixed(2)}.`, { subtotal: order.total_cost, tax_amount }, order);
             }
             if (slot) {
@@ -357,7 +360,7 @@ async function fill(client, company, locations) {
     await q(`UPDATE work_order_data w SET updated_at=x.updated_at FROM jsonb_to_recordset($1::jsonb) AS x(work_order_id text, updated_at timestamptz) WHERE w.work_order_id=x.work_order_id`,
         [JSON.stringify(out.orders.map((o) => ({ work_order_id: o.id, updated_at: new Date(o.updated_at).toISOString() })))]);
     await insert("invoice_data", out.invoices.map((i) => ({ ...i, work_order_id: i.order.id, owner_id: i.owner.id })),
-        "work_order_id text, owner_id text, location_id bigint, subtotal numeric, tax_percentage numeric, tax_amount numeric, status invoice_status, date_issued date, date_due date, date_paid date, currency_code_snapshot text, currency_symbol_snapshot text, currency_decimals_snapshot int");
+        "work_order_id text, owner_id text, location_id bigint, subtotal numeric, tax_percentage numeric, tax_amount numeric, status invoice_status, date_issued date, date_due date, date_paid date, currency_code_snapshot text, currency_symbol_snapshot text, currency_decimals_snapshot int, payment_method text, paid_cash numeric, paid_bank numeric, paid_transfer numeric");
     await insert("appointments", out.appointments.map((a) => ({ ...a, work_order_id: a.order.id, vehicle_id: a.car.id, owner_id: a.car.owner.id })),
         "owner_id text, vehicle_id text, bay_id text, work_order_id text, location_id bigint, appointment_date date, start_time time, end_time time, service_type text, customer_notes text, status text, booked_by text, created_at timestamptz, updated_at timestamptz");
     await insert("scheduled_tasks", out.tasks.map((t) => ({ ...t, work_order_id: t.order.id, vehicle_id: t.car.id, assigned_staff_id: t.staff.id, task_title: `WO ${t.order.id} - ${t.car.make} ${t.car.model} (${t.title})` })),

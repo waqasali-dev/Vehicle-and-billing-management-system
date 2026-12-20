@@ -1,9 +1,19 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { API_BASE_URL } from '../config/api';
+import MonthReports from './MonthReports';
+import { downloadCsv } from '../utils/reportFormat';
 import './css/Reports.css';
 
+// One tab for each question a garage asks.
+const VIEWS = [
+    { id: 'overview', label: 'Overview', icon: 'dashboard' },
+    { id: 'income', label: 'Daily income', icon: 'calendar_month' },
+    { id: 'cash', label: 'Cash and expenses', icon: 'payments' },
+    { id: 'profit', label: 'Profit and loss', icon: 'trending_up' },
+    { id: 'jobs', label: 'Jobs', icon: 'directions_car' },
+];
 const TABS = [
     { id: 'daily', label: 'Daily' },
     { id: 'weekly', label: 'Weekly' },
@@ -76,6 +86,19 @@ function Table({ head, rows: body, align = [] }) {
 
 export default function Reports() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [params, setParams] = useSearchParams();
+    const view = VIEWS.find((v) => v.id === params.get('tab')) || VIEWS[0];
+    const overview = view.id === 'overview';
+    const [month, setMonth] = useState('');
+    const [monthReady, setMonthReady] = useState(false);
+    const monthCsv = useRef(null);
+    const tabBar = useRef(null);
+    // On a phone the row of tabs is wider than the screen: keep the open one in sight.
+    useEffect(() => {
+        const show = () => { const bar = tabBar.current, on = bar?.querySelector('.on'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; };
+        show(); document.fonts?.ready.then(show);
+    }, [view.id]);
+    const [showDetails, setShowDetails] = useState(false);
     const [period, setPeriod] = useState('daily');
     const [date, setDate] = useState('');
     const [garage, setGarage] = useState('all');
@@ -95,7 +118,7 @@ export default function Reports() {
         } catch (e) { setError(e.message); } finally { setLoading(false); }
     }, [period, date, garage]);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { if (overview) load(); }, [load, overview]);
 
     const cur = report?.currency;
     const money = useCallback((v) => {
@@ -110,7 +133,7 @@ export default function Reports() {
     const word = PERIOD_WORD[period];
 
     const buildCsv = () => {
-        if (!report) return '';
+        if (!report) return [];
         const lines = [['Section', 'Item', 'Value']];
         const add = (s, k, v) => lines.push([s, k, v]);
         add('Report', 'Period', report.period.label); add('Report', 'Garage', report.scope.garage_name);
@@ -125,17 +148,11 @@ export default function Reports() {
         (d.sales?.top_services || []).forEach((r) => add('Top services', r.description, r.revenue));
         (d.team?.technicians || []).forEach((r) => add('Team', r.full_name, `${r.jobs_completed} jobs; ${r.labour_hours} h; ${r.revenue}`));
         (report.comparison || []).forEach((g) => add('Garage comparison', g.name, `revenue ${g.revenue}; net ${g.net_profit}; jobs ${g.jobs_completed}`));
-        return lines.map((l) => l.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+        return lines;
     };
 
-    const exportCsv = () => {
-        const blob = new Blob(['\ufeff' + buildCsv()], { type: 'text/csv;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `report-${report.period.type}-${report.period.start}-${String(report.scope.garage_name).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.csv`;
-        a.click();
-        URL.revokeObjectURL(a.href);
-    };
+    const exportCsv = () => (overview ? downloadCsv(`report-${report.period.type}-${report.period.start}-${report.scope.garage_name}`, buildCsv()) : monthCsv.current?.());
+    const canExport = overview ? Boolean(report) && !loading : monthReady;
 
     const pickTab = (id) => { setPeriod(id); setDate(''); };
     const bookingsByStatus = Object.fromEntries((d.bookings?.by_status || []).map((r) => [r.status, Number(r.bookings)]));
@@ -153,12 +170,15 @@ export default function Reports() {
                 </div>
                 <div className="header-right">
                     <Link className="rpt-btn" aria-label="Expenses" to="/expenses"><span className="material-symbols-outlined">payments</span><span>Expenses</span></Link>
-                    <button type="button" className="rpt-btn" aria-label="Export CSV" onClick={exportCsv} disabled={!report || loading}><span className="material-symbols-outlined">download</span><span>Export CSV</span></button>
-                    <button type="button" className="rpt-btn primary" aria-label="Print or save as PDF" onClick={() => window.print()} disabled={!report || loading}><span className="material-symbols-outlined">print</span><span>Print / PDF</span></button>
+                    <button type="button" className="rpt-btn" aria-label="Export CSV" onClick={exportCsv} disabled={!canExport}><span className="material-symbols-outlined">download</span><span>Export CSV</span></button>
+                    <button type="button" className="rpt-btn primary" aria-label="Print or save as PDF" onClick={() => window.print()} disabled={!canExport}><span className="material-symbols-outlined">print</span><span>Print / PDF</span></button>
                 </div>
             </header>
 
             <main className="reports-content">
+                <nav ref={tabBar} className="rpt-views rpt-no-print" aria-label="Reports">{VIEWS.map((v) => <button key={v.id} type="button" aria-current={view.id === v.id ? 'page' : undefined} className={view.id === v.id ? 'on' : ''}
+                    onClick={() => setParams(v.id === 'overview' ? {} : { tab: v.id })}><span className="material-symbols-outlined">{v.icon}</span>{v.label}</button>)}</nav>
+                {!overview ? <MonthReports view={view.id} title={view.label} month={month} setMonth={setMonth} garage={garage} setGarage={setGarage} exportRef={monthCsv} setReady={setMonthReady} /> : <>
                 <div className="rpt-controls rpt-no-print">
                     <div className="rpt-tabs" role="tablist">{TABS.map((t) => <button key={t.id} role="tab" aria-selected={period === t.id} className={period === t.id ? 'on' : ''} onClick={() => pickTab(t.id)}>{t.label}</button>)}</div>
                     <div className="rpt-nav">
@@ -218,6 +238,9 @@ export default function Reports() {
                             valueKey="revenue" secondKey="net_profit" labelKey="label" format={money} firstLabel="Revenue" secondLabel="Net profit" />
                     </Section>}
 
+                    <div className="rpt-details-toggle rpt-no-print"><button type="button" className="rpt-btn" aria-expanded={showDetails} onClick={() => setShowDetails(!showDetails)}>
+                        <span className="material-symbols-outlined">{showDetails ? 'expand_less' : 'expand_more'}</span>{showDetails ? 'Hide the details' : 'Show the details'}</button></div>
+                    {showDetails && <>
                     <div className="rpt-grid">
                         <Section kicker="Sells" title="Sales" empty={!c.invoices && !c.collected}>
                             <Figures items={[
@@ -304,12 +327,14 @@ export default function Reports() {
                     {d.revenue_by_week && d.revenue_by_week.length > 0 && <Section kicker="This month" title="Revenue by week">
                         <Table head={['Week starting', 'Invoices', 'Revenue']} align={['', 'r', 'r']} rows={d.revenue_by_week.map((r) => [dateText(r.week_start), count(r.invoices), money(r.revenue)])} />
                     </Section>}
+                    </>}
 
                     <footer className="rpt-footer">
                         <span>{report.company.legal_name || report.company.display_name}{report.company.vat_number ? ` · VAT ${report.company.vat_number}` : ''}{report.company.cr_number ? ` · CR ${report.company.cr_number}` : ''}</span>
                         <span>Times in {report.period.timezone}. Weeks run Monday to Sunday. Figures exclude cancelled invoices.</span>
                     </footer>
                 </article>}
+                </>}
             </main>
         </div>
     </div>;
