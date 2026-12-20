@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Sidebar from './Sidebar';
 import StyledLoading from './StyledLoading';
 import PartPriceGraphModal from './PartPriceGraphModal';
+import SupplierPayment from './SupplierPayment';
+import { localToday } from './PaymentDialog';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import './css/Inventory.css';
@@ -29,6 +31,10 @@ const INITIAL_FORM_STATE = {
     reorder_threshold: '5',
     unit_cost: '0.00',
     selling_price: '0.00',
+    received_date: '',
+    supplier_name: '',
+    supplier_invoice: '',
+    paid_with: '',
 };
 
 export default function Inventory() {
@@ -61,6 +67,8 @@ export default function Inventory() {
     const [restockSupplier, setRestockSupplier] = useState('');
     const [restockSupplierInvoice, setRestockSupplierInvoice] = useState('');
     const [restockNotes, setRestockNotes] = useState('');
+    const [restockDate, setRestockDate] = useState('');
+    const [restockPaidWith, setRestockPaidWith] = useState('');
     const [isRestocking, setIsRestocking] = useState(false);
 
     // Part Details & Price Evolution Graph Modal State
@@ -169,6 +177,8 @@ export default function Inventory() {
         setRestockSupplier('');
         setRestockSupplierInvoice('');
         setRestockNotes('');
+        setRestockDate(localToday());
+        setRestockPaidWith('');
         setIsRestockModalOpen(true);
     };
 
@@ -215,6 +225,10 @@ export default function Inventory() {
                     reorder_threshold: Number.isInteger(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : 5,
                     unit_cost: Number.isFinite(parsedCost) && parsedCost >= 0 ? parsedCost : 0.0,
                     selling_price: Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 0.0,
+                    received_date: formData.received_date || undefined,
+                    supplier_name: formData.supplier_name,
+                    supplier_invoice: formData.supplier_invoice,
+                    paid_with: formData.paid_with || undefined,
                 }),
             });
 
@@ -261,6 +275,8 @@ export default function Inventory() {
                     supplier_name: restockSupplier.trim() || undefined,
                     supplier_invoice: restockSupplierInvoice.trim() || undefined,
                     notes: restockNotes.trim() || undefined,
+                    received_date: restockDate || undefined,
+                    paid_with: restockPaidWith || undefined,
                 }),
             });
 
@@ -803,6 +819,27 @@ export default function Inventory() {
                                         required
                                     />
                                 </div>
+
+                                {Number(formData.stock_quantity) > 0 && <>
+                                    <div className="form-group supplier-payment">
+                                        <SupplierPayment owned value={formData.paid_with} onChange={(patch) => setFormData((f) => ({ ...f, ...patch }))} />
+                                    </div>
+                                    {formData.paid_with !== 'owned' && <>
+                                        <div className="form-group">
+                                            <label htmlFor="received_date">Day it came in</label>
+                                            <input type="date" id="received_date" name="received_date" max={localToday()} value={formData.received_date || localToday()} onChange={handleFormChange} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label htmlFor="supplier_name">Bought from</label>
+                                            <input type="text" id="supplier_name" name="supplier_name" maxLength={150} placeholder="Shop or person" value={formData.supplier_name} onChange={handleFormChange} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label htmlFor="supplier_invoice">Supplier invoice no.</label>
+                                            <input type="text" id="supplier_invoice" name="supplier_invoice" maxLength={60} value={formData.supplier_invoice} onChange={handleFormChange} className="font-mono" />
+                                        </div>
+                                    </>}
+                                    <p className="supplier-note grid-full">{['', 'owned'].includes(formData.paid_with) ? 'Nothing is written in Expenses for this.' : !(Number(formData.unit_cost) > 0) ? 'Enter the unit cost, and the purchase is written in Expenses for you.' : `${formatCurrency((Number(formData.stock_quantity) || 0) * (Number(formData.unit_cost) || 0))} will be written in Expenses for you.`}</p>
+                                </>}
                             </div>
 
                             <div className="modal-footer-actions">
@@ -954,6 +991,17 @@ export default function Inventory() {
                                         required
                                     />
                                 </div>
+                            </div>
+
+                            <div className="form-grid-2col">
+                                <div className="form-group supplier-payment">
+                                    <SupplierPayment value={restockPaidWith} onChange={(patch) => setRestockPaidWith(patch.paid_with)} />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="restock_date">Day it came in</label>
+                                    <input type="date" id="restock_date" max={localToday()} value={restockDate} onChange={(e) => setRestockDate(e.target.value)} required />
+                                </div>
+                                <p className="supplier-note grid-full">{restockPaidWith ? `${formatCurrency((parseInt(restockQty, 10) || 0) * (Number(restockUnitCost) || 0))} will be written in Expenses for you.` : 'Choose how you paid and the purchase is written in Expenses for you.'}</p>
                             </div>
 
                             <div className="form-group">
@@ -1208,6 +1256,8 @@ export default function Inventory() {
                 onClose={handleCloseDetails}
                 partId={selectedDetailPartId}
                 valuationMethod={valuationMethod}
+                canEdit={isAdmin}
+                onChanged={() => loadInventoryData()}
                 onRestockRequested={isAdmin ? (part) => handleOpenRestockModal(part) : undefined}
             />
         </div>

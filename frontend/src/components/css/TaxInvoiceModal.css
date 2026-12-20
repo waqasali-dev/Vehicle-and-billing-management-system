@@ -1017,3 +1017,9 @@
 
 /* Empty right column so the issuer block stays centred */
 .invoice-header-spacer { min-width: 130px; height: 52px; }
+
+/* Discount and date, until the invoice is paid */
+.toolbar-details-strip { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-surface); }
+.toolbar-details-strip label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.toolbar-details-strip input { width: 150px; min-height: 38px; box-sizing: border-box; }
+.toolbar-details-strip .btn-vat-save { min-height: 38px; padding: 0 16px; }

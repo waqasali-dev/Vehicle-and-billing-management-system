@@ -7,6 +7,8 @@ import { restoreWorkOrderInventory, restoreWorkOrderItemInventory } from "../uti
 
 import { companyCountry, findOwnersByPhone } from "../utils/loginIdentity.js";
 
+import { readCost, readPaidWith, recordPurchase } from "../utils/purchases.js";
+
 const router = express.Router();
 
 /**
@@ -53,6 +55,15 @@ const assertWorkOrderMutable = async (db, id, { lock = false } = {}) => {
         throw err;
     }
     return checkRes.rows[0];
+};
+
+// A paid invoice no longer follows the job's lines, so work added after payment
+// would never be billed, and the reports would not add up.
+const assertNotPaid = async (db, id) => {
+    const paid = await db.query("SELECT 1 FROM invoice_data WHERE work_order_id = $1 AND status::text = 'paid';", [id]);
+    if (paid.rowCount) {
+        throw Object.assign(new Error("The invoice for this job is already paid. An admin can set it back to pending on the Invoices page, then change the lines."), { statusCode: 403, code: "INVOICE_PAID_LOCKED" });
+    }
 };
 
 /**
@@ -454,6 +465,9 @@ export const handleGetSingleWorkOrder = async (req, res) => {
     const cleanId = (rawId || "").trim();
     const rawRole = (req.user?.role || "").toLowerCase();
     const isOwner = rawRole === "car_owner" || rawRole === "owner";
+    // What the garage itself paid for a line is for the admin only.
+    const showCost = rawRole === "admin";
+    const forReader = (data) => (showCost ? data : { ...data, items: (data.items || []).map(({ bought_cost, stock_cost, ...item }) => item) });
     const cacheKey = `garage:cache:workorder:details:${cleanId.toUpperCase()}`;
 
     try {
@@ -472,9 +486,9 @@ export const handleGetSingleWorkOrder = async (req, res) => {
                         ? cached.timeline.filter((t) => !t.payload_json || t.payload_json.type !== "INTERNAL_NOTE")
                         : [],
                 };
-                return res.json({ success: true, source: "redis", data: sanitizedCached });
+                return res.json({ success: true, source: "redis", data: forReader(sanitizedCached) });
             }
-            return res.json({ success: true, source: "redis", data: cached });
+            return res.json({ success: true, source: "redis", data: forReader(cached) });
         }
 
         const mainQuery = `
@@ -509,6 +523,7 @@ export const handleGetSingleWorkOrder = async (req, res) => {
         const itemsQuery = `
             SELECT 
                 wi.*,
+                (SELECT SUM(al.quantity * al.unit_cost) FROM work_order_item_allocations al WHERE al.item_id = wi.item_id) AS stock_cost,
                 i.sku,
                 i.part_name,
                 i.category as part_category,
@@ -601,7 +616,7 @@ export const handleGetSingleWorkOrder = async (req, res) => {
 
         await setCache(cacheKey, fullData, 300);
 
-        res.json({ success: true, source: "postgres", data: fullData });
+        res.json({ success: true, source: "postgres", data: forReader(fullData) });
     } catch (err) {
         console.error("Error fetching work order details:", err);
         res.status(500).json({ error: "Failed to fetch work order details", details: err.message });
@@ -683,6 +698,7 @@ router.delete("/:id", requireRole(["admin"]), async (req, res) => {
         await restoreWorkOrderInventory(client, id);
 
         // Delete dependencies
+        await client.query("DELETE FROM expenses WHERE source IN (SELECT 'item:' || item_id FROM work_order_items WHERE work_order_id = $1);", [id]);
         await client.query("DELETE FROM work_order_items WHERE work_order_id = $1;", [id]);
         await client.query("DELETE FROM work_order_media WHERE work_order_id = $1;", [id]);
         await client.query("DELETE FROM invoice_data WHERE work_order_id = $1;", [id]);
@@ -928,6 +944,12 @@ router.post("/:id/items", requireRole(["admin", "staff"]), async (req, res) => {
     const { id } = req.params;
     const { item_type, part_id, description, quantity_or_hours, unit_price } = req.body;
 
+    // Only an admin records what the garage paid.
+    const isAdmin = (req.user?.role || "").toLowerCase() === "admin";
+    const cost = isAdmin ? readCost(req.body.bought_cost) : { skip: true };
+    const paidWith = isAdmin ? readPaidWith(req.body.paid_with) : { value: null };
+    if (cost.error || paidWith.error) return res.status(400).json({ error: cost.error || paidWith.error });
+
     const cleanDescription = String(description || "").trim();
     if (!["part", "labor"].includes(item_type) || !cleanDescription) {
         return res.status(400).json({ error: "Valid item_type ('part' or 'labor') and description are required." });
@@ -962,6 +984,7 @@ router.post("/:id/items", requireRole(["admin", "staff"]), async (req, res) => {
     try {
         await client.query("BEGIN");
         await assertWorkOrderMutable(client, id, { lock: true });
+        await assertNotPaid(client, id);
 
         let valuationMethod = "fifo";
         let lockedBatches = [];
@@ -969,7 +992,7 @@ router.post("/:id/items", requireRole(["admin", "staff"]), async (req, res) => {
 
         if (item_type === "part" && parsedPartId) {
             const partRes = await client.query(
-                "SELECT part_id, part_name, stock_quantity, selling_price FROM inventory_data WHERE part_id = $1 FOR UPDATE;",
+                "SELECT part_id, part_name, stock_quantity, selling_price, unit_cost FROM inventory_data WHERE part_id = $1 FOR UPDATE;",
                 [parsedPartId]
             );
             if (partRes.rows.length === 0) {
@@ -1027,11 +1050,14 @@ router.post("/:id/items", requireRole(["admin", "staff"]), async (req, res) => {
                 part_id,
                 description,
                 quantity_or_hours,
-                unit_price
+                unit_price,
+                bought_cost
             )
-            VALUES ($1, $2, $3, $4, $5, $6)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING *;
         `;
+        // Old stock kept without batches has no allocation to carry its cost.
+        const unbatchedCost = partRow && !lockedBatches.length ? Number(partRow.unit_cost || 0) * rawQty : null;
         const itemResult = await client.query(insertItemQuery, [
             id,
             item_type,
@@ -1039,7 +1065,14 @@ router.post("/:id/items", requireRole(["admin", "staff"]), async (req, res) => {
             cleanDescription,
             rawQty,
             resolvedPrice,
+            parsedPartId ? unbatchedCost : cost.value ?? null,
         ]);
+        if (!parsedPartId) {
+            await recordPurchase(client, req.user, {
+                amount: cost.value, paidWith: paidWith.value, vendor: req.body.supplier_name, source: `item:${itemResult.rows[0].item_id}`,
+                description: `${cleanDescription} for ${id}`,
+            });
+        }
 
         // Allocate from locked batches (or fall back to unbatched catalog stock when no batches exist)
         if (item_type === "part" && parsedPartId) {
@@ -1109,6 +1142,70 @@ router.post("/:id/items", requireRole(["admin", "staff"]), async (req, res) => {
     }
 });
 
+// Correct a line. What the garage paid for it can also be filled in after the
+// car has left, because the supplier's bill often comes later.
+router.patch("/:id/items/:itemId", requireRole(["admin"]), async (req, res) => {
+    const { id } = req.params;
+    const itemId = parseInt(req.params.itemId, 10);
+    if (!Number.isInteger(itemId) || itemId <= 0) return res.status(400).json({ error: "Invalid item ID." });
+    const body = req.body || {};
+    const cost = readCost(body.bought_cost);
+    if (cost.error) return res.status(400).json({ error: cost.error });
+    const description = body.description === undefined ? undefined : String(body.description || "").trim();
+    if (description === "") return res.status(400).json({ error: "Enter a description." });
+    const quantity = body.quantity_or_hours === undefined ? undefined : Number(body.quantity_or_hours);
+    if (quantity !== undefined && !(quantity > 0 && quantity < 1e6)) return res.status(400).json({ error: "The quantity must be greater than zero." });
+    const price = body.unit_price === undefined ? undefined : Number(body.unit_price);
+    if (price !== undefined && !(price >= 0 && price < 1e10 && body.unit_price !== "" && body.unit_price !== null)) return res.status(400).json({ error: "Enter the price." });
+
+    const client = await pool.connect();
+    const refuse = async (status, error) => { await client.query("ROLLBACK"); return res.status(status).json({ error }); };
+    try {
+        await client.query("BEGIN");
+        const order = (await client.query("SELECT status FROM work_order_data WHERE work_order_id = $1 FOR UPDATE;", [id])).rows[0];
+        const item = (await client.query("SELECT * FROM work_order_items WHERE item_id = $1 AND work_order_id = $2 FOR UPDATE;", [itemId, id])).rows[0];
+        if (!order || !item) return await refuse(404, "That line was not found.");
+
+        const differs = (a, b) => a !== undefined && Math.abs(Number(a) - Number(b)) > 0.0005;
+        const changesBill = differs(quantity, item.quantity_or_hours) || differs(price, item.unit_price) || (description !== undefined && description !== item.description);
+        if (changesBill) {
+            await assertWorkOrderMutable(client, id);
+            const paid = (await client.query("SELECT 1 FROM invoice_data WHERE work_order_id = $1 AND status::text = 'paid';", [id])).rowCount;
+            if (paid) return await refuse(403, "The invoice is already paid, so the price and quantity are locked. Only the cost can be changed.");
+            if (item.part_id && differs(quantity, item.quantity_or_hours)) return await refuse(400, "To change how many came from stock, remove the line and add it again.");
+        }
+        if (item.part_id && !cost.skip && cost.value !== null) return await refuse(400, "The cost of this part comes from Inventory. Correct it there.");
+
+        const saved = (await client.query(
+            `UPDATE work_order_items SET description = COALESCE($3, description), quantity_or_hours = COALESCE($4, quantity_or_hours),
+                 unit_price = COALESCE($5, unit_price), bought_cost = CASE WHEN $6::boolean THEN $7::numeric ELSE bought_cost END
+             WHERE item_id = $1 AND work_order_id = $2 RETURNING *;`,
+            [itemId, id, description ?? null, quantity ?? null, price ?? null, !cost.skip && !item.part_id, cost.value ?? null]
+        )).rows[0];
+        // The money paid out for it follows the cost.
+        if (!cost.skip && !item.part_id) {
+            const paidWith = readPaidWith(body.paid_with);
+            if (paidWith.error) return await refuse(400, paidWith.error);
+            const source = `item:${itemId}`;
+            if (!(cost.value > 0)) await client.query("DELETE FROM expenses WHERE source = $1;", [source]);
+            else {
+                const linked = await client.query("UPDATE expenses SET amount = $2, payment_method = COALESCE($3, payment_method), updated_at = CURRENT_TIMESTAMP WHERE source = $1;", [source, cost.value, paidWith.value]);
+                if (!linked.rowCount) await recordPurchase(client, req.user, { amount: cost.value, paidWith: paidWith.value, vendor: body.supplier_name, source, description: `${saved.description} for ${id}` });
+            }
+        }
+        await client.query("COMMIT");
+        await invalidateWorkOrderCaches(id, { includeInvoices: true });
+        return res.json({ success: true, message: "Line updated", item: saved });
+    } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        if (err.statusCode) return res.status(err.statusCode).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
+        console.error("Error updating work order item:", err);
+        return res.status(500).json({ error: "The line could not be updated." });
+    } finally {
+        client.release();
+    }
+});
+
 router.delete("/:id/items/:itemId", requireRole(["admin", "staff"]), async (req, res) => {
     const { id, itemId } = req.params;
     const parsedItemId = parseInt(itemId, 10);
@@ -1120,6 +1217,7 @@ router.delete("/:id/items/:itemId", requireRole(["admin", "staff"]), async (req,
     try {
         await client.query("BEGIN");
         await assertWorkOrderMutable(client, id, { lock: true });
+        await assertNotPaid(client, id);
 
         const itemRes = await client.query(
             "SELECT * FROM work_order_items WHERE item_id = $1 AND work_order_id = $2 FOR UPDATE;",
@@ -1132,6 +1230,11 @@ router.delete("/:id/items/:itemId", requireRole(["admin", "staff"]), async (req,
         }
 
         const deletedItem = itemRes.rows[0];
+        if (deletedItem.bought_cost !== null && (req.user?.role || "").toLowerCase() !== "admin") {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "The admin has recorded what this line cost, so only an admin can remove it." });
+        }
+        await client.query("DELETE FROM expenses WHERE source = $1;", [`item:${parsedItemId}`]);
         const restored = await restoreWorkOrderItemInventory(client, deletedItem);
 
         // Delete the item record now that allocations have been safely restored to batches

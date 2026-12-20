@@ -3,6 +3,8 @@ import pool from "../db.js";
 import { getCache, setCache, deleteCachePattern } from "../redis.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
+import { RECEIVED_AT, readCost, readDay, readPaidWith, recordPurchase } from "../utils/purchases.js";
+
 const router = express.Router();
 router.use(authenticateToken);
 router.use(requireRole(["admin", "staff"]));
@@ -268,6 +270,9 @@ router.get("/:id/details", async (req, res) => {
                 unit_cost::float AS unit_cost,
                 selling_price::float AS selling_price,
                 received_date,
+                TO_CHAR(received_date AT TIME ZONE COALESCE((SELECT timezone FROM workshop_locations l WHERE l.location_id=inventory_batches.location_id),'UTC'),'YYYY-MM-DD') AS received_day,
+                supplier_name,
+                supplier_invoice,
                 notes,
                 created_at,
                 updated_at,
@@ -401,7 +406,14 @@ router.post("/", requireRole(["admin"]), async (req, res) => {
         reorder_threshold = 5,
         unit_cost = 0.0,
         selling_price = 0.0,
+        supplier_name,
+        supplier_invoice,
     } = req.body;
+    const day = readDay(req.body.received_date, "Choose the day the stock came in.");
+    // "owned": the garage already had it, so it is not counted as bought.
+    const owned = req.body.paid_with === "owned";
+    const paidWith = owned ? { value: null } : readPaidWith(req.body.paid_with);
+    if (day.error || paidWith.error) return res.status(400).json({ error: day.error || paidWith.error });
 
     const targetName = (part_name || name || "").trim();
     const targetSku = (sku || "").trim().toUpperCase();
@@ -473,13 +485,21 @@ router.post("/", requireRole(["admin"]), async (req, res) => {
                     unit_cost,
                     selling_price,
                     received_date,
-                    notes
+                    notes,
+                    supplier_name,
+                    supplier_invoice
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, 'Initial baseline catalog inventory')
+                VALUES ($1, $2, $3, $4, $5, $6, ${RECEIVED_AT("$7", "$8")}, $9, $10, $11)
                 RETURNING batch_id;`,
-                [newPart.part_id, batchNum, initialStock, initialStock, unitCost, sellingPrice]
+                [newPart.part_id, batchNum, initialStock, initialStock, unitCost, sellingPrice, day.value, req.user.location_id,
+                    owned ? "Baseline stock the garage already had" : "Initial baseline catalog inventory",
+                    String(supplier_name || "").trim().slice(0, 150) || null, String(supplier_invoice || "").trim().slice(0, 60) || null]
             );
             batchId = bRes.rows[0]?.batch_id;
+            await recordPurchase(client, req.user, {
+                amount: initialStock * unitCost, paidWith: paidWith.value, day: day.value, vendor: supplier_name, reference: supplier_invoice,
+                description: `${initialStock} x ${targetName}`, source: `batch:${batchId}`,
+            });
         }
 
         // Record Initial Price History
@@ -762,6 +782,9 @@ router.patch("/:id/restock", requireRole(["admin"]), async (req, res) => {
         supplier_invoice,
     } = req.body;
     const cleanSupplier = typeof supplier_name === "string" ? supplier_name.trim().slice(0, 150) || null : null;
+    const day = readDay(req.body.received_date, "Choose the day the stock came in.");
+    const paidWith = readPaidWith(req.body.paid_with);
+    if (day.error || paidWith.error) return res.status(400).json({ error: day.error || paidWith.error });
     const cleanSupplierInvoice = typeof supplier_invoice === "string" ? supplier_invoice.trim().slice(0, 60) || null : null;
 
     if (isNaN(partId)) {
@@ -843,7 +866,7 @@ router.patch("/:id/restock", requireRole(["admin"]), async (req, res) => {
                 supplier_name,
                 supplier_invoice
             )
-            VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, $7, $8, $9)
+            VALUES ($1, $2, $3, $4, $5, $6, ${RECEIVED_AT("$10", "$11")}, $7, $8, $9)
             RETURNING *;
         `;
         const batchResult = await client.query(batchInsertQuery, [
@@ -856,8 +879,14 @@ router.patch("/:id/restock", requireRole(["admin"]), async (req, res) => {
             batchNotes,
             cleanSupplier,
             cleanSupplierInvoice,
+            day.value,
+            req.user.location_id,
         ]);
         const newBatch = batchResult.rows[0];
+        await recordPurchase(client, req.user, {
+            amount: qtyToAdd * batchCost, paidWith: paidWith.value, day: day.value, vendor: cleanSupplier, reference: cleanSupplierInvoice,
+            description: `${qtyToAdd} x ${currentPart.part_name}`, source: `batch:${newBatch.batch_id}`,
+        });
 
         // 3. Record in inventory_price_history for graph visualization
         await client.query(
@@ -942,6 +971,62 @@ router.patch("/:id/restock", requireRole(["admin"]), async (req, res) => {
 });
 
 // DELETE /api/inventory/:id - Delete a part from inventory
+// PATCH /api/inventory/batches/:batchId - Correct a delivery: how many came in,
+// what they cost, when and from whom. Jobs that already used it, and the money
+// entry made for it, follow the correction.
+router.patch("/batches/:batchId", requireRole(["admin"]), async (req, res) => {
+    const batchId = parseInt(req.params.batchId, 10);
+    if (!Number.isInteger(batchId)) return res.status(400).json({ error: "Invalid batch." });
+    const { quantity_received: typedQty, supplier_name: supplier, supplier_invoice: bill } = req.body || {};
+    const cost = readCost(req.body?.unit_cost), day = readDay(req.body?.received_date, "Choose the day the stock came in.");
+    if (cost.error || day.error) return res.status(400).json({ error: cost.error || day.error });
+    if (!cost.skip && cost.value === null) return res.status(400).json({ error: "Enter what one cost." });
+    const quantity = typedQty === undefined ? null : Number(typedQty);
+    if (quantity !== null && !(Number.isInteger(quantity) && quantity > 0)) return res.status(400).json({ error: "The quantity must be a whole number above zero." });
+    const clean = (v, max) => (v === undefined ? null : String(v || "").trim().slice(0, max));
+
+    const client = await pool.connect();
+    const refuse = async (status, error) => { await client.query("ROLLBACK"); return res.status(status).json({ error }); };
+    try {
+        await client.query("BEGIN");
+        const old = (await client.query("SELECT * FROM inventory_batches WHERE batch_id = $1 FOR UPDATE;", [batchId])).rows[0];
+        if (!old) return await refuse(404, "That delivery was not found.");
+        const change = quantity === null ? 0 : quantity - old.quantity_received;
+        if (old.quantity_remaining + change < 0) return await refuse(400, `${old.quantity_received - old.quantity_remaining} of these have already been used, so it cannot be less than that.`);
+        const saved = (await client.query(
+            `UPDATE inventory_batches SET quantity_received = quantity_received + $2, quantity_remaining = quantity_remaining + $2, unit_cost = COALESCE($3, unit_cost),
+                 received_date = CASE WHEN $4::date IS NULL THEN received_date ELSE ${RECEIVED_AT("$4", "$5")} END,
+                 supplier_name = CASE WHEN $6::text IS NULL THEN supplier_name ELSE NULLIF($6, '') END,
+                 supplier_invoice = CASE WHEN $7::text IS NULL THEN supplier_invoice ELSE NULLIF($7, '') END, updated_at = CURRENT_TIMESTAMP
+             WHERE batch_id = $1 RETURNING *;`,
+            [batchId, change, cost.value ?? null, day.value, old.location_id, clean(supplier, 150), clean(bill, 60)]
+        )).rows[0];
+        if (Number(saved.unit_cost) !== Number(old.unit_cost)) {
+            await client.query("UPDATE work_order_item_allocations SET unit_cost = $2 WHERE batch_id = $1;", [batchId, saved.unit_cost]);
+            await client.query("UPDATE inventory_price_history SET new_unit_cost = $2 WHERE batch_id = $1 AND change_type IN ('INITIAL','RESTOCK');", [batchId, saved.unit_cost]);
+            await client.query("UPDATE inventory_data SET unit_cost = $2 WHERE part_id = $1 AND unit_cost = $3;", [old.part_id, saved.unit_cost, old.unit_cost]);
+        }
+        await client.query(
+            `UPDATE expenses SET amount = $2, expense_date = COALESCE($3::date, expense_date), vendor = $4, reference = $5, updated_at = CURRENT_TIMESTAMP
+             WHERE source = $1 AND $2::numeric > 0;`,
+            [`batch:${batchId}`, saved.quantity_received * Number(saved.unit_cost), day.value, saved.supplier_name, saved.supplier_invoice]
+        );
+        await client.query("INSERT INTO audit_logs (event_type, description, payload_json) VALUES ('STOCK_CORRECTED', $1, $2);", [
+            `Delivery ${saved.batch_number} corrected: ${saved.quantity_received} at ${saved.unit_cost}.`,
+            JSON.stringify({ batch_id: batchId, user_id: req.user.user_id, before: { quantity: old.quantity_received, cost: old.unit_cost }, after: { quantity: saved.quantity_received, cost: saved.unit_cost } }),
+        ]);
+        await client.query("COMMIT");
+        await Promise.all(["inventory:*", "workorder*"].map((k) => deleteCachePattern(`garage:cache:${k}`)));
+        return res.json({ success: true, batch: saved });
+    } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        console.error("Error correcting a delivery:", err);
+        return res.status(500).json({ error: "The delivery could not be corrected." });
+    } finally {
+        client.release();
+    }
+});
+
 router.delete("/:id", requireRole(["admin"]), async (req, res) => {
     const { id } = req.params;
     const partId = parseInt(id, 10);

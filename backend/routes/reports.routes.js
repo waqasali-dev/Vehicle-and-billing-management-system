@@ -84,9 +84,9 @@ export const COMPLETED_AT = `COALESCE((SELECT MAX(a.created_at) FROM audit_logs 
 export const coreMetrics = async (client, p) => {
     const one = async (sql) => (await client.query(withParams(sql), p)).rows[0] || {};
     const [inv, paid, items, cost, buys, exp, jobs, people, book] = await Promise.all([
-        one(`SELECT COUNT(*) AS invoices, COALESCE(SUM(subtotal - referral_credit_amount),0) AS revenue,
+        one(`SELECT COUNT(*) AS invoices, COALESCE(SUM(subtotal - discount_amount - referral_credit_amount),0) AS revenue,
                     COALESCE(SUM(tax_amount),0) AS vat, COALESCE(SUM(total_amount),0) AS invoiced,
-                    COALESCE(SUM(referral_credit_amount),0) AS discounts
+                    COALESCE(SUM(discount_amount + referral_credit_amount),0) AS discounts
              FROM invoice_data WHERE ${LOC()} AND status::text <> 'cancelled' AND ${DT("date_issued")}`),
         one(`SELECT COALESCE(SUM(total_amount),0) AS collected FROM invoice_data
              WHERE ${LOC()} AND status::text='paid' AND ${DT("date_paid")}`),
@@ -95,9 +95,9 @@ export const coreMetrics = async (client, p) => {
                     COALESCE(SUM(CASE WHEN it.item_type::text<>'part' THEN it.quantity_or_hours END),0) AS labour_hours
              FROM invoice_data i JOIN work_order_items it ON it.work_order_id=i.work_order_id
              WHERE ${LOC("i.location_id")} AND i.status::text <> 'cancelled' AND ${DT("i.date_issued")}`),
-        one(`SELECT COALESCE(SUM(al.quantity * al.unit_cost),0) AS parts_cost
+        // From stock: what the batch cost. Otherwise: what was paid for that line.
+        one(`SELECT COALESCE(SUM(COALESCE((SELECT SUM(al.quantity * al.unit_cost) FROM work_order_item_allocations al WHERE al.item_id=it.item_id), it.bought_cost)),0) AS parts_cost
              FROM invoice_data i JOIN work_order_items it ON it.work_order_id=i.work_order_id
-             JOIN work_order_item_allocations al ON al.item_id=it.item_id
              WHERE ${LOC("i.location_id")} AND i.status::text <> 'cancelled' AND ${DT("i.date_issued")}`),
         one(`SELECT COALESCE(SUM(quantity_received * unit_cost),0) AS purchases, COALESCE(SUM(quantity_received),0) AS units_bought
              FROM inventory_batches WHERE ${LOC()} AND ${BOUGHT()} AND ${TS("received_date")}`),
@@ -183,7 +183,7 @@ const details = async (client, p, unit) => {
                 COALESCE((SELECT SUM(it.quantity_or_hours) FROM invoice_data i JOIN work_order_data w3 ON w3.work_order_id=i.work_order_id
                     JOIN work_order_items it ON it.work_order_id=i.work_order_id
                     WHERE w3.assigned_staff_id=s.staff_id AND it.item_type::text<>'part' AND i.status::text<>'cancelled' AND ${DT("i.date_issued")}),0) AS labour_hours,
-                COALESCE((SELECT SUM(i.subtotal - i.referral_credit_amount) FROM invoice_data i JOIN work_order_data w4 ON w4.work_order_id=i.work_order_id
+                COALESCE((SELECT SUM(i.subtotal - i.discount_amount - i.referral_credit_amount) FROM invoice_data i JOIN work_order_data w4 ON w4.work_order_id=i.work_order_id
                     WHERE w4.assigned_staff_id=s.staff_id AND i.status::text<>'cancelled' AND ${DT("i.date_issued")}),0) AS revenue
             FROM staff_data s LEFT JOIN work_order_data w ON w.assigned_staff_id=s.staff_id
             WHERE ${LOC("s.location_id")} AND (s.is_active OR ${TS("s.left_at")})
@@ -217,9 +217,9 @@ const details = async (client, p, unit) => {
     const extras = {};
     if (unit === "month") {
         const [byWeek, topCustomers] = await Promise.all([
-            rows(client, `SELECT date_trunc('week', date_issued)::date AS week_start, SUM(subtotal - referral_credit_amount) AS revenue, COUNT(*) AS invoices
+            rows(client, `SELECT date_trunc('week', date_issued)::date AS week_start, SUM(subtotal - discount_amount - referral_credit_amount) AS revenue, COUNT(*) AS invoices
                 FROM invoice_data WHERE ${LOC()} AND status::text<>'cancelled' AND ${DT("date_issued")} GROUP BY 1 ORDER BY 1`, p),
-            rows(client, `SELECT o.full_name, o.phone_number, COUNT(*) AS invoices, SUM(i.subtotal - i.referral_credit_amount) AS spent
+            rows(client, `SELECT o.full_name, o.phone_number, COUNT(*) AS invoices, SUM(i.subtotal - i.discount_amount - i.referral_credit_amount) AS spent
                 FROM invoice_data i JOIN car_owners o ON o.owner_id=i.owner_id
                 WHERE ${LOC("i.location_id")} AND i.status::text<>'cancelled' AND ${DT("i.date_issued")}
                 GROUP BY o.owner_id, o.full_name, o.phone_number ORDER BY spent DESC LIMIT 10`, p),

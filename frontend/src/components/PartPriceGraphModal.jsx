@@ -5,6 +5,7 @@ import Inventory2Icon from '@mui/icons-material/Inventory2';
 import AddBoxIcon from '@mui/icons-material/AddBox';
 import FlashOnIcon from '@mui/icons-material/FlashOn';
 import StyledLoading from './StyledLoading';
+import DeliveryDialog from './DeliveryDialog';
 import { useCurrency } from '../context/CurrencyContext';
 import { API_BASE_URL } from '../config/api';
 import './css/PartPriceGraphModal.css';
@@ -15,7 +16,10 @@ export default function PartPriceGraphModal({
     partId,
     onRestockRequested,
     valuationMethod = 'fifo',
+    canEdit = false,
+    onChanged,
 }) {
+    const [correcting, setCorrecting] = useState(null);
     const { currency, formatCurrency } = useCurrency();
     const [details, setDetails] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -504,10 +508,10 @@ export default function PartPriceGraphModal({
                                 <div className="batches-card-header">
                                     <div className="batches-card-title-group">
                                         <Inventory2Icon style={{ fontSize: '18px', color: 'var(--accent)' }} />
-                                        <h4>Stock Batches Matrix Under Same SKU</h4>
+                                        <h4>Every delivery of this part</h4>
                                     </div>
                                     <span style={{ fontSize: '11px', color: 'var(--muted)', fontFamily: "var(--font-mono)" }}>
-                                        {batches.length} BATCH{batches.length === 1 ? '' : 'ES'} REGISTERED
+                                        {batches.length} {batches.length === 1 ? 'delivery' : 'deliveries'}
                                     </span>
                                 </div>
 
@@ -548,6 +552,8 @@ export default function PartPriceGraphModal({
                                                         >
                                                             <td data-label="Batch" data-place="id" className="font-mono" style={{ fontWeight: 700, color: 'var(--ink)' }}>
                                                                 {b.batch_number}
+                                                                {(b.supplier_name || b.supplier_invoice) && <small className="batch-supplier">{[b.supplier_name, b.supplier_invoice && `No. ${b.supplier_invoice}`].filter(Boolean).join(' · ')}</small>}
+                                                                {canEdit && <button type="button" className="batch-edit" onClick={() => setCorrecting(b)}>Correct</button>}
                                                             </td>
                                                             <td data-label="Received" className="text-muted font-mono" style={{ fontSize: '11.5px' }}>
                                                                 {(() => {
@@ -619,6 +625,8 @@ export default function PartPriceGraphModal({
                         </>
                     )}
                 </div>
+
+                {correcting && <DeliveryDialog batch={correcting} part={part} currencyCode={currency?.code || currency?.symbol || '$'} onClose={() => setCorrecting(null)} onSaved={() => { setCorrecting(null); loadDetails(); onChanged?.(); }} />}
 
                 {/* Footer */}
                 <div className="part-graph-modal-footer">

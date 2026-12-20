@@ -11,7 +11,7 @@ const monthStart = () => `${today().slice(0, 8)}01`;
 // changing place, so the cash box stays right.
 const TYPES = [
     { id: 'expense', label: 'Expense', hint: 'Rent, pay, bills, small things', icon: 'receipt_long' },
-    { id: 'stock', label: 'Parts for stock', hint: 'Also add them in Inventory', icon: 'inventory_2' },
+    { id: 'stock', label: 'Parts for stock', hint: 'Only if not paid on the stock page', icon: 'inventory_2' },
     { id: 'to_bank', label: 'Cash to the bank', hint: 'Taken out of the cash box', icon: 'account_balance' },
     { id: 'cash_in', label: 'Cash added', hint: 'Put into the cash box', icon: 'add_card' },
 ];
@@ -101,7 +101,7 @@ export default function Expenses() {
                 </div>
             </header>
             <main className="reports-content">
-                <p className="exp-intro">Write down every time money goes out and what it was for. The reports do the adding up.</p>
+                <p className="exp-intro">Write down every time money goes out and what it was for. Parts you mark as paid in Inventory or on a job are written here for you.</p>
                 {error && <div className="rpt-alert" role="alert">{error}</div>}
                 {notice && <div className="exp-notice" role="status">{notice}</div>}
 
