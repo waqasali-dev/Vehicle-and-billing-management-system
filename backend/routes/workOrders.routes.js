@@ -5,6 +5,8 @@ import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { cleanupExpiredScheduledTasks } from "../services/scheduleCleanup.js";
 import { restoreWorkOrderInventory, restoreWorkOrderItemInventory } from "../utils/inventoryStock.js";
 
+import { companyCountry, findOwnersByPhone } from "../utils/loginIdentity.js";
+
 const router = express.Router();
 
 /**
@@ -178,6 +180,10 @@ export const handleIntake = async (req, res) => {
                 LIMIT 1;
             `;
             const existingOwner = await client.query(findOwnerQuery, [cleanPhone, cleanEmail || null]);
+            if (!existingOwner.rows.length) {
+                // Same number saved in another form (with or without the country code).
+                existingOwner.rows.push(...(await findOwnersByPhone(client, cleanPhone, await companyCountry(req.user.company_id, client))).slice(0, 1));
+            }
 
             if (existingOwner.rows.length > 0) {
                 ownerId = existingOwner.rows[0].owner_id;

@@ -41,3 +41,19 @@ export const companyCountry = async (companyId, db = pool) => {
     const result = await db.query("SELECT country_code FROM companies WHERE company_id=$1", [companyId]);
     return result.rows[0]?.country_code?.trim() || null;
 };
+
+// Customers with this phone number, however it was typed or saved: 92345678,
+// 0300 1234567 and +968 9234 5678 all find the same person. An exact match comes first.
+export const findOwnersByPhone = async (db, raw, countryCode) => {
+    const typed = String(raw || "").trim();
+    const full = normalizePhone(typed, countryCode);
+    const digits = full ? parsePhoneNumberFromString(full).nationalNumber : typed.replace(/\D/g, "").replace(/^0+/, "");
+    if (digits.length < 7) return [];
+    const result = await db.query(
+        `SELECT owner_id, full_name, phone_number, email_address, is_vip FROM car_owners
+         WHERE regexp_replace(phone_number,'\\D','','g') LIKE '%' || $1
+         ORDER BY (phone_number=$2 OR phone_number=$3) DESC, created_at LIMIT 10`, [digits, typed, full]
+    );
+    // Same last digits but a different country is a different person.
+    return result.rows.filter((o) => { const saved = normalizePhone(o.phone_number, countryCode); return !full || !saved || saved === full; });
+};

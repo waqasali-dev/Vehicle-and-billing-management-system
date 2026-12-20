@@ -567,7 +567,7 @@ export default function OwnerCars() {
                                     {filteredVehicles.length} of {vehicles.length} cars
                                 </span>
                                 {isCustomer && (
-                                    <button type="button" className="btn-book-appointment-header" onClick={() => { setBookAfterAdd(false); setIsAddCarOpen(true); }}>
+                                    <button type="button" className="btn-book-appointment-header is-add-car" onClick={() => { setBookAfterAdd(false); setIsAddCarOpen(true); }}>
                                         <span className="material-symbols-outlined" aria-hidden="true">add</span>
                                         <span>Add a car</span>
                                     </button>

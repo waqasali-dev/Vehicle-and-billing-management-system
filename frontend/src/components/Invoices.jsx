@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import TaxInvoiceModal from './TaxInvoiceModal';
+import PaymentDialog, { methodLabel } from './PaymentDialog';
 import VehicleVisual from './VehicleVisual';
 import StyledLoading from './StyledLoading';
 import './css/Invoices.css';
@@ -26,7 +28,9 @@ export default function Invoices() {
     const [invoicesList, setInvoicesList] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
+    const [params] = useSearchParams();
+    const [statusFilter, setStatusFilter] = useState(params.get('status') === 'unrecorded' ? 'unrecorded' : 'all');
+    const [paying, setPaying] = useState(null); // the invoice whose payment is being recorded
 
     // Workshop Settings Modal (Admin)
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -95,6 +99,8 @@ export default function Invoices() {
     const handleUpdateStatus = async (invoiceId, newStatus, e) => {
         if (e) e.stopPropagation();
         if (!isAdmin) return;
+        // An invoice is only paid once we know how.
+        if (newStatus === 'paid') { setPaying(invoicesList.find((inv) => inv.invoice_id === invoiceId)); return; }
 
         try {
             const res = await fetch(`${API_BASE_URL}/invoices/${encodeURIComponent(invoiceId)}/status`, {
@@ -137,6 +143,7 @@ export default function Invoices() {
         if (statusFilter === 'pending') return invStatus === 'pending';
         if (statusFilter === 'paid') return invStatus === 'paid';
         if (statusFilter === 'overdue') return invStatus === 'overdue';
+        if (statusFilter === 'unrecorded') return invStatus === 'paid' && !inv.payment_method;
         if (statusFilter === 'cancelled') return invStatus === 'cancelled';
         return true;
     });
@@ -157,6 +164,7 @@ export default function Invoices() {
         .reduce((sum, inv) => sum + parseFloat(inv.total_amount || 0), 0);
 
     const overdueCount = invoicesList.filter((inv) => (inv.status || '').toLowerCase() === 'overdue').length;
+    const unrecordedCount = invoicesList.filter((inv) => (inv.status || '').toLowerCase() === 'paid' && !inv.payment_method).length;
     const cancelledCount = invoicesList.filter((inv) => (inv.status || '').toLowerCase() === 'cancelled').length;
 
     return (
@@ -284,6 +292,12 @@ export default function Invoices() {
                                         />
                                         <span className="text-muted">Cancelled ({cancelledCount})</span>
                                     </label>
+                                    {isAdmin && (unrecordedCount > 0 || statusFilter === 'unrecorded') && (
+                                        <label className="radio-label">
+                                            <input type="radio" name="status" value="unrecorded" checked={statusFilter === 'unrecorded'} onChange={() => setStatusFilter('unrecorded')} />
+                                            <span>Payment method missing ({unrecordedCount})</span>
+                                        </label>
+                                    )}
                                 </div>
                             </div>
 
@@ -333,7 +347,7 @@ export default function Invoices() {
                         {/* Invoices List Table Card */}
                         <div className="table-card">
                             <div className="table-responsive">
-                                <table className="invoices-table">
+                                <table className="invoices-table stack-table">
                                     <thead>
                                         <tr>
                                             <th>Tax Invoice #</th>
@@ -378,12 +392,12 @@ export default function Invoices() {
                                                     style={{ cursor: 'pointer' }}
                                                     onClick={() => handleViewPdf(inv)}
                                                 >
-                                                    <td className="font-mono inv-id">{inv.invoice_id}</td>
-                                                    <td className="font-mono cell-wo">
+                                                    <td data-label="Invoice" data-place="id" className="font-mono inv-id">{inv.invoice_id}</td>
+                                                    <td data-label="Work order" className="font-mono cell-wo">
                                                         {inv.work_order_id}
                                                     </td>
                                                     {!isOwner && (
-                                                        <td>
+                                                        <td data-label="Customer">
                                                             <div className="owner-name font-bold">
                                                                 {inv.owner_name} {inv.owner_is_vip && <span className="vip-star" title="VIP customer">★</span>}
                                                             </div>
@@ -398,7 +412,7 @@ export default function Invoices() {
                                                             )}
                                                         </td>
                                                     )}
-                                                    <td>
+                                                    <td data-label="Vehicle" data-place="full">
                                                         <div className="inv-vehicle">
                                                             <VehicleVisual
                                                                 type={inv.vehicle_type}
@@ -417,8 +431,8 @@ export default function Invoices() {
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="font-mono">{formatCurrency(inv.subtotal)}</td>
-                                                    <td className="font-mono">
+                                                    <td data-label="Subtotal" className="font-mono">{formatCurrency(inv.subtotal)}</td>
+                                                    <td data-label="VAT" className="font-mono">
                                                         <div className="cell-strong">{formatCurrency(inv.tax_amount)}</div>
                                                         <span
                                                             className={`inv-vat-rate-tag ${(inv.status || '').toLowerCase() === 'paid' ? 'is-locked' : parseFloat(inv.tax_percentage) !== parseFloat(taxPercentage) ? 'is-custom' : ''}`}
@@ -433,11 +447,11 @@ export default function Invoices() {
                                                             {parseFloat(inv.tax_percentage ?? taxPercentage ?? 5)}% VAT
                                                         </span>
                                                     </td>
-                                                    <td className="font-mono amount-text">
+                                                    <td data-label="Total" className="font-mono amount-text">
                                                         {formatCurrency(inv.total_amount)}
                                                     </td>
-                                                    <td className="text-muted font-mono">{inv.date_issued}</td>
-                                                    <td onClick={(e) => e.stopPropagation()}>
+                                                    <td data-label="Issued" className="text-muted font-mono">{inv.date_issued}</td>
+                                                    <td data-label="Status" data-place="top" onClick={(e) => e.stopPropagation()}>
                                                         {isAdmin ? (
                                                             /* Admin: Interactive Status Dropdown */
                                                             <select
@@ -457,8 +471,11 @@ export default function Invoices() {
                                                                 {(inv.status || 'pending')}
                                                             </span>
                                                         )}
+                                                        {inv.status === 'paid' && (isAdmin
+                                                            ? <button type="button" className={`inv-method ${inv.payment_method ? '' : 'missing'}`} onClick={() => setPaying(inv)} title="Change how it was paid">{inv.payment_method ? methodLabel(inv.payment_method) : 'How was it paid?'}</button>
+                                                            : inv.payment_method && <span className="inv-method">{methodLabel(inv.payment_method)}</span>)}
                                                     </td>
-                                                    <td className="text-right">
+                                                    <td data-label="Actions" data-place="actions" className="text-right">
                                                         <div className="row-actions" onClick={(e) => e.stopPropagation()}>
                                                             {isAdmin && inv.status !== 'paid' && (
                                                                 <button
@@ -497,6 +514,20 @@ export default function Invoices() {
                     </div>
                 </main>
             </div>
+
+            {paying && (
+                <PaymentDialog
+                    key={paying.invoice_id}
+                    invoice={paying}
+                    formatCurrency={formatCurrency}
+                    onClose={() => setPaying(null)}
+                    onSaved={(saved, method) => {
+                        showNotification(`${paying.invoice_id} is paid: ${methodLabel(method).toLowerCase()}.`, 'success');
+                        setPaying(null);
+                        fetchInvoices();
+                    }}
+                />
+            )}
 
             {/* Official Tax Invoice PDF Modal */}
             {isPdfModalOpen && selectedInvoice && (

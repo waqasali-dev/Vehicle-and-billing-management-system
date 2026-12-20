@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { API_BASE_URL } from '../config/api';
 import VehicleVisual from './VehicleVisual';
+import { PAYMENT_METHODS, methodLabel } from './PaymentDialog';
 import './css/TaxInvoiceModal.css';
 
 export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) {
@@ -523,14 +524,6 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                 {/* TAX INVOICE A4 DOCUMENT CONTAINER (MATCHING SAMPLE IMAGE) */}
                 {/* ========================================================= */}
                 <div className="tax-invoice-paper" id="printable-tax-invoice">
-                    {/* Authentic Official Rubber Watermark Stamp */}
-                    <div className={`invoice-stamp ${isPaid ? 'stamp-paid' : 'stamp-pending'}`}>
-                        <div className="stamp-inner-border">
-                            <span className="stamp-title">{isPaid ? 'PAID IN FULL' : 'PAYMENT DUE'}</span>
-                            <span className="stamp-sub font-mono">{isPaid ? 'OFFICIALLY CLEARED' : 'SETTLEMENT REQUIRED'}</span>
-                        </div>
-                    </div>
-
                     {/* Header */}
                     <header className="invoice-doc-header">
                         {/* Brand Logo Box Left */}
@@ -553,8 +546,15 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                             </div>
                         </div>
 
-                        {/* Right box mirrors the left so the title stays centred */}
-                        <div className="invoice-header-spacer" aria-hidden="true"></div>
+                        {/* Right box mirrors the left so the title stays centred; the stamp sits in it */}
+                        <div className="invoice-header-spacer">
+                            <div className={`invoice-stamp ${isPaid ? 'stamp-paid' : 'stamp-pending'}`}>
+                                <div className="stamp-inner-border">
+                                    <span className="stamp-title">{isPaid ? 'PAID IN FULL' : 'PAYMENT DUE'}</span>
+                                    <span className="stamp-sub font-mono">{isPaid ? 'OFFICIALLY CLEARED' : 'SETTLEMENT REQUIRED'}</span>
+                                </div>
+                            </div>
+                        </div>
                     </header>
 
                     {/* Metadata Section */}
@@ -604,7 +604,7 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
 
                     {/* Items Table */}
                     <section className="invoice-table-section">
-                        <table className="invoice-items-table">
+                        <table className="invoice-items-table stack-table">
                             <thead>
                                 <tr>
                                     <th style={{ width: '35px' }} className="col-center">#</th>
@@ -621,13 +621,13 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                             <tbody>
                                 {tableRows.map((row) => (
                                     <tr key={row.index}>
-                                        <td className="col-center">{row.index}</td>
-                                        <td>{row.description}</td>
-                                        <td className="col-center">{row.qty}</td>
-                                        <td className="col-right">{row.unitPrice}</td>
-                                        <td className="col-right">{row.amountExcl}</td>
-                                        <td className="col-right">{row.vat}</td>
-                                        <td className="col-right">{row.amountTotal}</td>
+                                        <td data-label="#" data-place="id" className="col-center">{row.index}</td>
+                                        <td data-label="Service" data-place="title">{row.description}</td>
+                                        <td data-label="Qty" data-place="third" className="col-center">{row.qty}</td>
+                                        <td data-label="Unit price" data-place="third" className="col-right">{row.unitPrice}</td>
+                                        <td data-label="Amount" data-place="third" className="col-right">{row.amountExcl}</td>
+                                        <td data-label="VAT" data-place="third" className="col-right">{row.vat}</td>
+                                        <td data-label="Total" data-place="third" className="col-right">{row.amountTotal}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -663,6 +663,14 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                                 <span>Paid Amount</span>
                                 <span>{paidAmount}</span>
                             </div>
+                            {isPaid && invoice.payment_method && (
+                                <div className="totals-line-row">
+                                    <span>Paid by</span>
+                                    <span>{invoice.payment_method === 'split'
+                                        ? PAYMENT_METHODS.filter((m) => Number(invoice[`paid_${m.id}`]) > 0).map((m) => `${m.label} ${Number(invoice[`paid_${m.id}`]).toFixed(currDecimals)}`).join(', ')
+                                        : methodLabel(invoice.payment_method)}</span>
+                                </div>
+                            )}
                             <div className="totals-line-row">
                                 <span>Outstanding</span>
                                 <span>{outstandingAmount}</span>

@@ -83,6 +83,7 @@
 .status-indicator.status-inactive .status-dot { background: var(--danger); }
 .timestamp-text { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .actions-cell { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.users-table .action-icon-btn { border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg-surface); }
 .action-icon-btn.btn-warn:hover { border-color: #D69A1A; background: #D69A1A; color: #fff; }
 .action-icon-btn.btn-success, .action-icon-btn.btn-activate { color: var(--success); }
 .action-icon-btn.btn-success:hover, .action-icon-btn.btn-activate:hover { border-color: var(--success); background: var(--success); color: #fff; }

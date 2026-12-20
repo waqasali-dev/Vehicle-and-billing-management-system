@@ -938,7 +938,7 @@ export default function WorkOrderExecution() {
 
                                     {/* Items Table */}
                                     <div className="items-table-wrap">
-                                        <table className="exec-table">
+                                        <table className="exec-table stack-table">
                                             <thead>
                                                 <tr>
                                                     <th>Type</th>
@@ -953,21 +953,21 @@ export default function WorkOrderExecution() {
                                                 {order.items && order.items.length > 0 ? (
                                                     order.items.map((item) => (
                                                         <tr key={item.item_id}>
-                                                            <td>
+                                                            <td data-label="Type" data-place="id">
                                                                 <span className={`item-type-badge type-${item.item_type || 'part'}`}>
                                                                     {item.item_type === 'labor' ? 'labour' : (item.item_type || 'part')}
                                                                 </span>
                                                             </td>
-                                                            <td>
+                                                            <td data-label="Description" data-place="title">
                                                                 <strong>{item.description}</strong>
                                                                 {item.sku && <div className="item-sku-sub font-mono">{item.sku}</div>}
                                                             </td>
-                                                            <td className="font-mono">{(parseFloat(item.quantity_or_hours) || 0).toFixed(2)}</td>
-                                                            <td className="font-mono">{formatCurrency(item.unit_price)}</td>
-                                                            <td className="font-mono text-yellow font-bold">
+                                                            <td data-label="Qty / hrs" data-place="third" className="font-mono">{(parseFloat(item.quantity_or_hours) || 0).toFixed(2)}</td>
+                                                            <td data-label="Rate" data-place="third" className="font-mono">{formatCurrency(item.unit_price)}</td>
+                                                            <td data-label="Total" data-place="third" className="font-mono text-yellow font-bold">
                                                                 {formatCurrency(item.total_price || ((Number(item.quantity_or_hours) || 0) * (Number(item.unit_price) || 0)) || 0)}
                                                             </td>
-                                                            <td className="cell-actions">
+                                                            <td data-label="Remove" data-place="top" className="cell-actions">
                                                                 {order.status !== 'completed' && order.status !== 'cancelled' && (
                                                                     <button
                                                                         type="button"

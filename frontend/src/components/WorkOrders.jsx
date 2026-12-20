@@ -353,7 +353,7 @@ export default function WorkOrders() {
 
                             {/* Data Table */}
                             <div className="table-responsive">
-                                <table className="orders-table">
+                                <table className="orders-table stack-table">
                                     <thead>
                                         <tr>
                                             <th>Order</th>
@@ -406,8 +406,8 @@ export default function WorkOrders() {
                                                         style={{ cursor: 'pointer' }}
                                                         onClick={() => navigate(`/work-orders/${order.work_order_id}`)}
                                                     >
-                                                        <td className="font-mono wo-id">{order.work_order_id}</td>
-                                                        <td>
+                                                        <td data-label="Order" data-place="id" className="font-mono wo-id">{order.work_order_id}</td>
+                                                        <td data-label="Vehicle" data-place="full">
                                                             <div className="vehicle-cell">
                                                                 <div className="vehicle-visual-wrapper">
                                                                     <VehicleVisual
@@ -432,7 +432,7 @@ export default function WorkOrders() {
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td>
+                                                        <td data-label="Owner">
                                                             <div
                                                                 className="owner-cell"
                                                                 onClick={(e) => {
@@ -447,7 +447,7 @@ export default function WorkOrders() {
                                                                 </span>
                                                             </div>
                                                         </td>
-                                                        <td>
+                                                        <td data-label="Status" data-place="top">
                                                             <span className={`status-pill status-${badge.type}`}>
                                                                 {badge.type === 'progress' && (
                                                                     <span className="status-dot animate-pulse"></span>
@@ -458,21 +458,21 @@ export default function WorkOrders() {
                                                                 {badge.label}
                                                             </span>
                                                         </td>
-                                                        <td className="text-muted">
+                                                        <td data-label="Technician" className="text-muted">
                                                             {order.assigned_staff_name || (
                                                                 <span className="cell-unassigned">Unassigned</span>
                                                             )}
                                                         </td>
-                                                        <td className="font-mono cell-bay">
+                                                        <td data-label="Bay" className="font-mono cell-bay">
                                                             {order.bay_assigned || '--'}
                                                         </td>
-                                                        <td className="font-mono cell-money">
+                                                        <td data-label="Total" className="font-mono cell-money">
                                                             {formatCurrency(resolveOrderAmount(order))}
                                                         </td>
-                                                        <td className="font-mono cell-date">
+                                                        <td data-label="Checked in" className="font-mono cell-date">
                                                             {formattedDate}
                                                         </td>
-                                                        <td className="text-right">
+                                                        <td data-label="Actions" data-place="actions" className="text-right">
                                                             <div className="row-actions">
                                                                 {(order.status === 'received' || order.status === 'diagnosed') && (
                                                                     <button

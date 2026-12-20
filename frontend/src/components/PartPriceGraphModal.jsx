@@ -512,7 +512,7 @@ export default function PartPriceGraphModal({
                                 </div>
 
                                 <div className="batches-table-container">
-                                    <table className="batches-table">
+                                    <table className="batches-table stack-table">
                                         <thead>
                                             <tr>
                                                 <th>Batch #</th>
@@ -546,10 +546,10 @@ export default function PartPriceGraphModal({
                                                             key={b.batch_id}
                                                             className={isNext ? 'batch-row-next-sell' : ''}
                                                         >
-                                                            <td className="font-mono" style={{ fontWeight: 700, color: 'var(--ink)' }}>
+                                                            <td data-label="Batch" data-place="id" className="font-mono" style={{ fontWeight: 700, color: 'var(--ink)' }}>
                                                                 {b.batch_number}
                                                             </td>
-                                                            <td className="text-muted font-mono" style={{ fontSize: '11.5px' }}>
+                                                            <td data-label="Received" className="text-muted font-mono" style={{ fontSize: '11.5px' }}>
                                                                 {(() => {
                                                                     const raw = b.received_date || b.created_at;
                                                                     if (!raw) return '--';
@@ -563,7 +563,7 @@ export default function PartPriceGraphModal({
                                                                           });
                                                                 })()}
                                                             </td>
-                                                            <td className="text-right font-mono">
+                                                            <td data-label="Left / received" className="text-right font-mono">
                                                                 <span style={{ fontWeight: 700, color: b.quantity_remaining > 0 ? 'var(--ink)' : 'var(--muted)' }}>
                                                                     {b.quantity_remaining}
                                                                 </span>
@@ -578,16 +578,16 @@ export default function PartPriceGraphModal({
                                                                     />
                                                                 </div>
                                                             </td>
-                                                            <td className="text-right font-mono text-muted">
+                                                            <td data-label="Unit cost" className="text-right font-mono text-muted">
                                                                 {formatCurrency(b.unit_cost)}
                                                             </td>
-                                                            <td className="text-right font-mono" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+                                                            <td data-label="Selling price" className="text-right font-mono" style={{ color: 'var(--accent)', fontWeight: 700 }}>
                                                                 {formatCurrency(b.selling_price)}
                                                             </td>
-                                                            <td className="text-right font-mono" style={{ color: 'var(--success)' }}>
+                                                            <td data-label="Margin" className="text-right font-mono" style={{ color: 'var(--success)' }}>
                                                                 +{formatCurrency(margin)} <span style={{ fontSize: '10px', color: 'var(--muted)' }}>({marginPct}%)</span>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td data-label="Status" data-place="top" className="text-center">
                                                                 {b.status === 'depleted' ? (
                                                                     <span className="batch-depleted-badge">DEPLETED</span>
                                                                 ) : b.status === 'partially_consumed' ? (
@@ -596,7 +596,7 @@ export default function PartPriceGraphModal({
                                                                     <span className="status-pill pill-success">ACTIVE</span>
                                                                 )}
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td data-label="Selling order" className="text-center">
                                                                 {isNext ? (
                                                                     <span className={`batch-next-badge ${activeMethod === 'lifo' ? 'lifo-badge' : ''}`}>
                                                                         <FlashOnIcon style={{ fontSize: '13px' }} />

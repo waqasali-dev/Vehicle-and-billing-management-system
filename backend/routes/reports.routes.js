@@ -12,11 +12,11 @@ const PERIODS = { daily: "day", weekly: "week", monthly: "month" };
 
 // ---- dates -----------------------------------------------------------------
 const pad = (n) => String(n).padStart(2, "0");
-const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-const parseIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
-const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
-const addMonths = (d, n) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-const todayIn = (tz) => {
+export const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+export const parseIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+export const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+export const addMonths = (d, n) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
+export const todayIn = (tz) => {
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
     catch { return iso(new Date()); }
 };
@@ -36,7 +36,7 @@ const isoWeek = (d) => {
 
 // ---- scope -----------------------------------------------------------------
 // Returns { companyId, garages:[{location_id,name,...}], combined }.
-const resolveScope = async (req) => {
+export const resolveScope = async (req) => {
     const role = req.user.membership_role;
     const companyId = req.user.company_id;
     const all = (await pool.query(
@@ -62,10 +62,10 @@ const resolveScope = async (req) => {
 
 // ---- queries ---------------------------------------------------------------
 // Every query takes $1 = garage ids, $2 = first day, $3 = day after the last, $4 = time zone.
-const TS = (col) => `${col} >= ($2::date::timestamp AT TIME ZONE $4) AND ${col} < ($3::date::timestamp AT TIME ZONE $4)`;
-const DT = (col) => `${col} >= $2::date AND ${col} < $3::date`;
-const LOC = (col = "location_id") => `${col} = ANY($1::bigint[])`;
-const num = (v) => Number(v || 0);
+export const TS = (col) => `${col} >= ($2::date::timestamp AT TIME ZONE $4) AND ${col} < ($3::date::timestamp AT TIME ZONE $4)`;
+export const DT = (col) => `${col} >= $2::date AND ${col} < $3::date`;
+export const LOC = (col = "location_id") => `${col} = ANY($1::bigint[])`;
+export const num = (v) => Number(v || 0);
 // Stock received from a supplier; leaves out stock-count corrections and
 // baseline rows the system creates when it migrates old stock.
 const BOUGHT = (b = "") => `NOT (COALESCE(${b}batch_number,'') LIKE 'ADJ-%' OR COALESCE(${b}notes,'') LIKE 'Baseline%' OR COALESCE(${b}notes,'') LIKE 'Migrated%')`;
@@ -77,11 +77,11 @@ const withParams = (sql) => {
     return /^WITH\s/i.test(trimmed) ? trimmed.replace(/^WITH\s/i, `WITH ${PARAMS}, `) : `WITH ${PARAMS} ${trimmed}`;
 };
 
-const COMPLETED_AT = `COALESCE((SELECT MAX(a.created_at) FROM audit_logs a WHERE a.work_order_id=w.work_order_id
+export const COMPLETED_AT = `COALESCE((SELECT MAX(a.created_at) FROM audit_logs a WHERE a.work_order_id=w.work_order_id
     AND a.event_type='STATUS_CHANGE' AND a.payload_json->>'new_status'='completed'), w.updated_at)`;
 
 // Headline numbers for one window (used for this period, the previous one, and each garage).
-const coreMetrics = async (client, p) => {
+export const coreMetrics = async (client, p) => {
     const one = async (sql) => (await client.query(withParams(sql), p)).rows[0] || {};
     const [inv, paid, items, cost, buys, exp, jobs, people, book] = await Promise.all([
         one(`SELECT COUNT(*) AS invoices, COALESCE(SUM(subtotal - referral_credit_amount),0) AS revenue,
@@ -101,7 +101,7 @@ const coreMetrics = async (client, p) => {
              WHERE ${LOC("i.location_id")} AND i.status::text <> 'cancelled' AND ${DT("i.date_issued")}`),
         one(`SELECT COALESCE(SUM(quantity_received * unit_cost),0) AS purchases, COALESCE(SUM(quantity_received),0) AS units_bought
              FROM inventory_batches WHERE ${LOC()} AND ${BOUGHT()} AND ${TS("received_date")}`),
-        one(`SELECT COALESCE(SUM(amount),0) AS expenses FROM expenses WHERE ${LOC()} AND ${DT("expense_date")}`),
+        one(`SELECT COALESCE(SUM(amount),0) AS expenses FROM expenses WHERE entry_type='expense' AND ${LOC()} AND ${DT("expense_date")}`),
         one(`SELECT COUNT(*) FILTER (WHERE ${TS("w.created_at")}) AS jobs_opened,
                     COUNT(*) FILTER (WHERE w.status::text='completed' AND ${TS(COMPLETED_AT)}) AS jobs_completed,
                     COUNT(*) FILTER (WHERE w.status::text='cancelled' AND ${TS("w.updated_at")}) AS jobs_cancelled
@@ -125,7 +125,7 @@ const coreMetrics = async (client, p) => {
     };
 };
 
-const rows = async (client, sql, p) => (await client.query(withParams(sql), p)).rows;
+export const rows = async (client, sql, p) => (await client.query(withParams(sql), p)).rows;
 
 const details = async (client, p, unit) => {
     const [
@@ -148,10 +148,10 @@ const details = async (client, p, unit) => {
         rows(client, `SELECT COUNT(*) AS changes FROM inventory_price_history WHERE ${LOC()} AND ${TS("recorded_at")}
             AND (old_selling_price IS DISTINCT FROM new_selling_price OR old_unit_cost IS DISTINCT FROM new_unit_cost)`, p),
         rows(client, `SELECT category, COUNT(*) AS entries, SUM(amount) AS amount FROM expenses
-            WHERE ${LOC()} AND ${DT("expense_date")} GROUP BY category ORDER BY amount DESC`, p),
+            WHERE entry_type='expense' AND ${LOC()} AND ${DT("expense_date")} GROUP BY category ORDER BY amount DESC`, p),
         rows(client, `SELECT e.expense_date, e.category, e.description, e.vendor, e.amount, l.location_name AS garage
             FROM expenses e JOIN workshop_locations l ON l.location_id=e.location_id
-            WHERE ${LOC("e.location_id")} AND ${DT("e.expense_date")} ORDER BY e.amount DESC LIMIT 10`, p),
+            WHERE e.entry_type='expense' AND ${LOC("e.location_id")} AND ${DT("e.expense_date")} ORDER BY e.amount DESC LIMIT 10`, p),
         rows(client, `SELECT status::text AS status, COUNT(*) AS jobs FROM work_order_data
             WHERE ${LOC()} AND status::text NOT IN ('completed','cancelled') GROUP BY 1 ORDER BY 2 DESC`, p),
         rows(client, `SELECT

@@ -139,7 +139,7 @@
 .v-metric-val { font-family: var(--font-mono); font-size: 15px; font-weight: 500; color: var(--ink); }
 .v-metric-val.is-small { font-size: 12px; }
 
-.v-card-actions { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--bg-subtle); }
+.v-card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--bg-subtle); }
 .v-card-actions > * {
   display: inline-flex;
   align-items: center;

@@ -340,6 +340,13 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, sele
   box-shadow: 0 0 0 3px var(--accent-ring) !important;
   outline: none;
 }
+/* Fields that set nothing themselves still get comfortable padding */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select) { min-height: 36px; padding: 0 10px; }
+:where(textarea) { padding: 8px 10px; }
+/* A field inside a search box: the box draws the border, not the field */
+#root :is(.header-search, .mobile-search-bar, .header-search-wrap, .vin-search-form) input { border: 0; background: transparent; box-shadow: none !important; }
+#root :is(.header-search, .mobile-search-bar, .header-search-wrap) input { padding-left: 8px; }
+#root .search-input-wrapper input { padding-left: 38px; }
 input:disabled, select:disabled, textarea:disabled { background-color: var(--bg-subtle); color: var(--muted); }
 
 .form-group, .form-field, .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
