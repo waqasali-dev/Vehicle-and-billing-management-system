@@ -584,15 +584,8 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                             </div>
                         </div>
 
-                        {/* Right box mirrors the left so the title stays centred; the stamp sits in it */}
-                        <div className="invoice-header-spacer">
-                            <div className={`invoice-stamp ${isPaid ? 'stamp-paid' : 'stamp-pending'}`}>
-                                <div className="stamp-inner-border">
-                                    <span className="stamp-title">{isPaid ? 'PAID IN FULL' : 'PAYMENT DUE'}</span>
-                                    <span className="stamp-sub font-mono">{isPaid ? 'OFFICIALLY CLEARED' : 'SETTLEMENT REQUIRED'}</span>
-                                </div>
-                            </div>
-                        </div>
+                        {/* Right box mirrors the left so the title stays centred */}
+                        <div className="invoice-header-spacer" aria-hidden="true" />
                     </header>
 
                     {/* Metadata Section */}
@@ -722,7 +715,7 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                     <div className="invoice-guarantee-banner">
                         <span className="material-symbols-outlined guarantee-icon">verified_user</span>
                         <div className="guarantee-text">
-                            <strong>Precision Workshop Quality Guarantee:</strong> All installed replacement parts and mechanical craftsmanship are protected under our comprehensive 90-Day or 5,000 KM service assurance warranty.
+                            <strong>Guarantee:</strong> The parts fitted and the work done are guaranteed for 14 days from the invoice date.
                         </div>
                     </div>
 
