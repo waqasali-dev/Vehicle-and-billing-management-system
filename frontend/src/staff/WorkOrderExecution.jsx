@@ -147,6 +147,7 @@ export default function WorkOrderExecution() {
 
     // Editable Assignment state
     const [isSavingAssignments, setIsSavingAssignments] = useState(false);
+    const [remarks, setRemarks] = useState({ text: '', saving: false });
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
     const [assignmentData, setAssignmentData] = useState({
         bay_assigned: '',
@@ -193,6 +194,7 @@ export default function WorkOrderExecution() {
             const json = await res.json();
             if (json.success && json.data && !controller.signal.aborted && isMountedRef.current) {
                 setOrder(json.data);
+                setRemarks({ text: json.data.remarks || '', saving: false });
                 setAssignmentData({
                     bay_assigned: json.data.bay_assigned || '',
                     assigned_staff_id: json.data.assigned_staff_id || '',
@@ -318,6 +320,25 @@ export default function WorkOrderExecution() {
             showNotification(`Error: ${err.message}`, 'error');
         } finally {
             setIsSavingAssignments(false);
+        }
+    };
+
+    const saveRemarks = async () => {
+        setRemarks((r) => ({ ...r, saving: true }));
+        try {
+            const res = await fetch(`${API_BASE_URL}/staff/work-orders/${encodeURIComponent(id)}/details`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ remarks: remarks.text }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error || 'The remarks could not be saved.');
+            setOrder((o) => ({ ...o, remarks: json.data?.remarks ?? null }));
+            showNotification('Remarks saved', 'success');
+        } catch (err) {
+            showNotification(err.message, 'error');
+        } finally {
+            setRemarks((r) => ({ ...r, saving: false }));
         }
     };
 
@@ -990,6 +1011,36 @@ export default function WorkOrderExecution() {
                                                 )}
                                             </tbody>
                                         </table>
+                                    </div>
+
+                                    {/* Remarks for the invoice */}
+                                    <div className="remarks-box">
+                                        <label htmlFor="job-remarks">Remarks for the invoice</label>
+                                        {order.status === 'completed' || order.status === 'cancelled' ? (
+                                            <p className="remarks-read">{order.remarks || 'No remarks.'}</p>
+                                        ) : (
+                                            <>
+                                                <textarea
+                                                    id="job-remarks"
+                                                    rows={3}
+                                                    maxLength={1000}
+                                                    placeholder="e.g. Rear tyres are worn, change them at the next service."
+                                                    value={remarks.text}
+                                                    onChange={(e) => setRemarks((r) => ({ ...r, text: e.target.value }))}
+                                                />
+                                                <div className="remarks-actions">
+                                                    <span>The customer sees these on the invoice.</span>
+                                                    <button
+                                                        type="button"
+                                                        className="secondary-btn-small"
+                                                        disabled={remarks.saving || remarks.text.trim() === (order.remarks || '').trim()}
+                                                        onClick={saveRemarks}
+                                                    >
+                                                        {remarks.saving ? 'Saving…' : 'Save remarks'}
+                                                    </button>
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
 
                                     {/* Grand Total Bar */}

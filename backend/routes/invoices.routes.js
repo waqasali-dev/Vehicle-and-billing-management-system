@@ -114,7 +114,8 @@ router.get("/", async (req, res) => {
                 c.cr_number AS issuer_cr_number,
                 gl.location_name AS issuer_garage,
                 gl.phone AS issuer_phone,
-                gl.address AS issuer_address
+                gl.address AS issuer_address,
+                w.remarks
             FROM invoice_data i
             JOIN car_owners o ON i.owner_id = o.owner_id
             JOIN work_order_data w ON i.work_order_id = w.work_order_id
@@ -213,6 +214,7 @@ router.get("/:id", async (req, res) => {
                 gl.phone AS issuer_phone,
                 gl.address AS issuer_address,
                 w.initial_observations,
+                w.remarks,
                 s.full_name AS lead_technician_name
             FROM invoice_data i
             JOIN car_owners o ON i.owner_id = o.owner_id
@@ -689,7 +691,8 @@ router.patch("/:id/details", requireRole(["admin"]), async (req, res) => {
     const hasDiscount = typed !== undefined, discount = typed === "" || typed === null ? 0 : Number(typed);
     const day = readDay(typedDay, "Choose the invoice date.");
     if (day.error) return res.status(400).json({ error: day.error });
-    if (!hasDiscount && !day.value) return res.status(400).json({ error: "Nothing to save." });
+    const hasRemarks = typeof req.body?.remarks === "string";
+    if (!hasDiscount && !day.value && !hasRemarks) return res.status(400).json({ error: "Nothing to save." });
     if (hasDiscount && !(Number.isFinite(discount) && discount >= 0)) return res.status(400).json({ error: "The discount must be zero or more." });
 
     const client = await pool.connect();
@@ -709,6 +712,12 @@ router.patch("/:id/details", requireRole(["admin"]), async (req, res) => {
                  TO_CHAR(date_issued,'YYYY-MM-DD') AS date_issued, TO_CHAR(date_due,'YYYY-MM-DD') AS date_due;`,
             [inv.invoice_id, hasDiscount ? discount : inv.discount_amount, decimals, day.value]
         )).rows[0];
+        if (hasRemarks) {
+            saved.remarks = (await client.query(
+                "UPDATE work_order_data SET remarks = NULLIF($2, ''), updated_at = CURRENT_TIMESTAMP WHERE work_order_id = $1 RETURNING remarks;",
+                [inv.work_order_id, req.body.remarks.trim().slice(0, 1000)]
+            )).rows[0]?.remarks ?? null;
+        }
         await client.query(
             "INSERT INTO audit_logs (work_order_id, event_type, description, payload_json) VALUES ($1, 'INVOICE_UPDATED', $2, $3);",
             [inv.work_order_id, `Invoice ${inv.invoice_id}: discount ${saved.discount_amount}, dated ${saved.date_issued}.`,

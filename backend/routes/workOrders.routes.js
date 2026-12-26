@@ -865,6 +865,8 @@ router.patch("/:id/details", requireRole(["admin", "staff"]), async (req, res) =
     const { id } = req.params;
     const body = req.body || {};
     const { bay_assigned, assigned_staff_id, service_advisor_id, estimated_cost, initial_observations } = body;
+    const hasRemarks = typeof body.remarks === "string";
+    const cleanRemarks = hasRemarks ? body.remarks.trim().slice(0, 1000) : null;
 
     const hasBay = Object.prototype.hasOwnProperty.call(body, "bay_assigned") && bay_assigned !== undefined;
     const hasStaff = Object.prototype.hasOwnProperty.call(body, "assigned_staff_id") && assigned_staff_id !== undefined;
@@ -902,6 +904,7 @@ router.patch("/:id/details", requireRole(["admin", "staff"]), async (req, res) =
                 service_advisor_id = CASE WHEN $5::BOOLEAN THEN $6::INT ELSE service_advisor_id END,
                 estimated_cost = COALESCE($7, estimated_cost),
                 initial_observations = COALESCE($8, initial_observations),
+                remarks = CASE WHEN $10::BOOLEAN THEN NULLIF($11, '') ELSE remarks END,
                 updated_at = CURRENT_TIMESTAMP
             WHERE work_order_id = $9
             RETURNING *;
@@ -916,6 +919,8 @@ router.patch("/:id/details", requireRole(["admin", "staff"]), async (req, res) =
             parsedEstimatedCost,
             initial_observations !== undefined ? initial_observations : null,
             id,
+            hasRemarks,
+            cleanRemarks,
         ]);
 
         await client.query("COMMIT");
@@ -923,6 +928,7 @@ router.patch("/:id/details", requireRole(["admin", "staff"]), async (req, res) =
         await invalidateWorkOrderCaches(id, {
             includeStaff: true,
             includeSchedule: hasBay,
+            includeInvoices: hasRemarks,
             includeOwners: false,
         });
 

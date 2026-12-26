@@ -40,7 +40,7 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
     const prevInvoiceKeyRef = useRef(null);
 
     // Discount and invoice date
-    const [details, setDetails] = useState({ discount: '', date: '' });
+    const [details, setDetails] = useState({ discount: '', date: '', remarks: '' });
     const [detailsState, setDetailsState] = useState({});
 
     // Keep state in sync with invoice prop, clearing feedback toasts only when switching invoices
@@ -57,7 +57,7 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
             setSavedTaxPercentage(tax);
             setCustomerVat(invoice.customer_vat || '');
             setVatInput(invoice.customer_vat || '');
-            setDetails({ discount: Number(invoice.discount_amount) ? String(Number(invoice.discount_amount)) : '', date: String(invoice.date_issued || '').slice(0, 10) });
+            setDetails({ discount: Number(invoice.discount_amount) ? String(Number(invoice.discount_amount)) : '', date: String(invoice.date_issued || '').slice(0, 10), remarks: invoice.remarks || '' });
             if (isDifferentInvoice) setDetailsState({});
             if (isDifferentInvoice) {
                 setSaveSuccessMsg('');
@@ -287,7 +287,7 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
         e.preventDefault(); setDetailsState({ saving: true });
         try {
             const res = await fetch(`${API_BASE_URL}/invoices/${encodeURIComponent(invoice.invoice_id)}/details`, {
-                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ discount_amount: details.discount, date_issued: details.date }),
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ discount_amount: details.discount, date_issued: details.date, remarks: details.remarks }),
             });
             const json = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(json.error || 'The invoice could not be updated.');
@@ -295,7 +295,7 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
             onInvoiceUpdated?.({ ...invoice, ...json.data });
         } catch (err) { setDetailsState({ error: err.message }); }
     };
-    const detailsChanged = Number(details.discount || 0) !== discount || details.date !== String(invoice.date_issued || '').slice(0, 10);
+    const detailsChanged = Number(details.discount || 0) !== discount || details.date !== String(invoice.date_issued || '').slice(0, 10) || details.remarks.trim() !== (invoice.remarks || '').trim();
 
     const handleCopySummary = () => {
         const text = `Official Tax Invoice #${invoiceId}
@@ -474,6 +474,7 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                             {!isPaid && invoice.invoice_id && <form className="toolbar-details-strip" onSubmit={saveDetails}>
                                 <label>Discount ({currSymbol}), before VAT<input type="number" inputMode="decimal" min="0" step="any" placeholder="0" value={details.discount} onChange={(e) => setDetails((d) => ({ ...d, discount: e.target.value }))} /></label>
                                 <label>Invoice date<input type="date" max={localToday()} value={details.date} onChange={(e) => setDetails((d) => ({ ...d, date: e.target.value }))} required /></label>
+                                <label className="details-remarks">Remarks, printed on the invoice<textarea rows={2} maxLength={1000} placeholder="The technician's remarks show here" value={details.remarks} onChange={(e) => setDetails((d) => ({ ...d, remarks: e.target.value }))} /></label>
                                 <button className="btn-vat-save" disabled={!detailsChanged || detailsState.saving}>{detailsState.saving ? 'Saving…' : 'Save'}</button>
                                 {detailsState.saved && !detailsChanged && <span className="tax-save-feedback success-feedback" role="status">Saved</span>}
                                 {detailsState.error && <span className="tax-save-feedback error-feedback" role="alert">{detailsState.error}</span>}
@@ -710,6 +711,13 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                             </div>
                         </div>
                     </section>
+
+                    {invoice.remarks && (
+                        <section className="invoice-remarks">
+                            <strong>Remarks</strong>
+                            <p>{invoice.remarks}</p>
+                        </section>
+                    )}
 
                     {/* Warranty & Guarantee Assurance Banner */}
                     <div className="invoice-guarantee-banner">
