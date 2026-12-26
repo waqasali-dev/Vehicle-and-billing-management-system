@@ -342,3 +342,10 @@
   .page-actions .primary-btn:last-child { margin-left: 0; }
   .page-actions > * { flex: 1 1 auto; }
 }
+
+/* What a line cost the garage (admin only) */
+.item-cost { margin-top: 3px; font-size: 12px; color: var(--muted); }
+button.item-cost { display: block; min-height: 28px; padding: 0; border: 0; background: none; font-weight: 600; cursor: pointer; }
+button.item-cost.missing { color: var(--warning); }
+.delete-item-icon-btn.edit { margin-right: 4px; }
+.delete-item-icon-btn.edit:hover { color: var(--accent); background: var(--accent-soft); }

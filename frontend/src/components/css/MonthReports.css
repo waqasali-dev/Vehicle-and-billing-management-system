@@ -180,3 +180,17 @@ button.mr-tile.on { border-color: var(--accent); background: var(--accent-soft);
   .mr-bars button { padding: 4px 0; font-size: 12px; }
   .mr li { break-inside: avoid; }
 }
+
+/* What is still missing, above every report */
+.mr-todo { margin: 14px 0 18px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--warning-soft); }
+.mr-todo summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; font-size: 14px; font-weight: 700; color: var(--warning); cursor: pointer; list-style: none; }
+.mr-todo summary::-webkit-details-marker { display: none; }
+.mr-todo summary .more { margin-left: auto; transition: transform .15s; }
+.mr-todo[open] summary .more { transform: rotate(180deg); }
+.mr-todo ul { margin: 0; padding: 0 14px 6px; list-style: none; }
+.mr-todo li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.mr-todo a { color: var(--accent); font-weight: 600; }
+.mr-todo li div { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.mr-todo li div a { min-height: 28px; display: inline-flex; align-items: center; }
+.mr-done { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 13px; color: var(--success); }
+.mr-done .material-symbols-outlined { font-size: 18px; }

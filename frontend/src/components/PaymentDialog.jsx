@@ -9,7 +9,7 @@ export const PAYMENT_METHODS = [
 ];
 export const methodLabel = (id) => (id === 'split' ? 'Split payment' : PAYMENT_METHODS.find((m) => m.id === id)?.label || 'Not recorded');
 
-const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // Asked every time an invoice is marked paid. Nothing is saved until a way of
 // paying is chosen. Also used to correct how a paid invoice was paid.

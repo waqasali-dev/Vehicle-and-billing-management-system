@@ -77,7 +77,7 @@ const received = async (client, p) => {
 // ---- Daily income: what came in each day, and how it was paid --------------
 router.get("/income", monthReport(async ({ client, p, prev, start, through }) => {
     const list = await rows(client, `
-        SELECT i.invoice_id, i.work_order_id, i.status::text AS status, i.payment_method, i.total_amount, i.tax_amount, i.referral_credit_amount AS discount,
+        SELECT i.invoice_id, i.work_order_id, i.status::text AS status, i.payment_method, i.total_amount, i.tax_amount, i.discount_amount + i.referral_credit_amount AS discount,
             i.paid_cash AS cash, i.paid_bank AS bank, i.paid_transfer AS transfer,
             TO_CHAR(CASE WHEN i.status::text='paid' THEN i.date_paid ELSE i.date_issued END,'YYYY-MM-DD') AS day,
             o.full_name AS customer, TRIM(CONCAT(v.make,' ',v.model)) AS car, v.license_plate AS plate, l.location_name AS garage,
@@ -175,6 +175,39 @@ router.get("/profit", monthReport(async ({ client, p, prev, setup, scope }) => {
         previous, groups, unpaid: { amount: num(owed[0].amount), invoices: num(owed[0].invoices) },
         // Added up only when every garage shown has one.
         target: targets.length && targets.length === scope.garages.length ? round(targets.reduce((a, b) => a + b, 0)) : null,
+    };
+}));
+
+// ---- What is still missing before the month's numbers are complete ----------
+router.get("/missing", monthReport(async ({ client, p, prev, setup, scope, month }) => {
+    const full = [p[0], prev[1], p[1], p[3]]; // the whole month before
+    const [unrecorded, noInvoice, noCost, freeStock, regular] = [
+        (await rows(client, `SELECT COUNT(*) AS n, COALESCE(SUM(total_amount),0) AS amount FROM invoice_data
+            WHERE ${LOC()} AND status::text='paid' AND payment_method IS NULL AND ${DT("date_paid")}`, p))[0],
+        await rows(client, `SELECT w.work_order_id AS id, TRIM(CONCAT(v.make,' ',v.model)) AS label FROM work_order_data w JOIN vehicles v ON v.vehicle_id=w.vehicle_id
+            WHERE ${LOC("w.location_id")} AND w.status::text IN ('ready','completed') AND ${TS("w.updated_at")}
+            AND NOT EXISTS (SELECT 1 FROM invoice_data i WHERE i.work_order_id=w.work_order_id) ORDER BY w.work_order_id DESC LIMIT 100`, p),
+        await rows(client, `SELECT i.work_order_id AS id, it.description AS label FROM invoice_data i JOIN work_order_items it ON it.work_order_id=i.work_order_id
+            WHERE ${LOC("i.location_id")} AND i.status::text<>'cancelled' AND ${DT("i.date_issued")} AND it.item_type::text='part' AND it.bought_cost IS NULL
+            AND NOT EXISTS (SELECT 1 FROM work_order_item_allocations al WHERE al.item_id=it.item_id) ORDER BY i.work_order_id DESC LIMIT 100`, p),
+        await rows(client, `SELECT DISTINCT d.part_id AS id, d.part_name AS label FROM invoice_data i JOIN work_order_items it ON it.work_order_id=i.work_order_id
+            JOIN work_order_item_allocations al ON al.item_id=it.item_id JOIN inventory_data d ON d.part_id=it.part_id
+            WHERE ${LOC("i.location_id")} AND i.status::text<>'cancelled' AND ${DT("i.date_issued")} AND al.unit_cost=0 ORDER BY 2 LIMIT 100`, p),
+        // Costs that come back every month: recorded last month, not yet this one.
+        (await rows(client, `SELECT DISTINCT category FROM expenses WHERE ${LOC()} AND entry_type='expense' AND ${DT("expense_date")} ORDER BY 1`, full)).map((r) => r.category)
+            .filter((c) => GROUPS[c] && !["Overtime", "Staff advance"].includes(c)),
+    ];
+    const now = (await rows(client, `SELECT DISTINCT category FROM expenses WHERE ${LOC()} AND entry_type='expense' AND ${DT("expense_date")}`, p)).map((r) => r.category);
+    const noCash = scope.garages.filter((g) => !setup.find((s) => String(s.location_id) === String(g.location_id) && s.cash_start_month && s.cash_start_month <= month));
+    return {
+        items: [
+            num(unrecorded.n) && { id: "payment", count: num(unrecorded.n), amount: num(unrecorded.amount) },
+            noInvoice.length && { id: "invoice", count: noInvoice.length, list: noInvoice },
+            noCost.length && { id: "cost", count: noCost.length, list: noCost },
+            freeStock.length && { id: "stock", count: freeStock.length, list: freeStock },
+            ...regular.filter((c) => !now.includes(c)).map((c) => ({ id: "regular", category: c })),
+            noCash.length && !setup.some((s) => s.cash_start_month > month) && { id: "cash", list: noCash.map((g) => ({ id: g.location_id, label: g.name })) },
+        ].filter(Boolean),
     };
 }));
 

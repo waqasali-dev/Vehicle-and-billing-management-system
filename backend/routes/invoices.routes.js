@@ -8,6 +8,7 @@ import {
     getWorkshopFinancialSettings,
 } from "../utils/financial.js";
 import { clearPayment, readPayment, savePayment } from "../utils/invoicePayment.js";
+import { readDay } from "../utils/purchases.js";
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -85,6 +86,7 @@ router.get("/", async (req, res) => {
                 COALESCE(i.tax_percentage, 5.00)::float AS tax_percentage,
                 i.total_amount,
                 i.referral_credit_amount,
+                i.discount_amount,
                 i.currency_code_snapshot,
                 i.currency_symbol_snapshot,
                 i.currency_decimals_snapshot,
@@ -112,7 +114,8 @@ router.get("/", async (req, res) => {
                 c.cr_number AS issuer_cr_number,
                 gl.location_name AS issuer_garage,
                 gl.phone AS issuer_phone,
-                gl.address AS issuer_address
+                gl.address AS issuer_address,
+                w.remarks
             FROM invoice_data i
             JOIN car_owners o ON i.owner_id = o.owner_id
             JOIN work_order_data w ON i.work_order_id = w.work_order_id
@@ -180,6 +183,7 @@ router.get("/:id", async (req, res) => {
                 COALESCE(i.tax_percentage, 5.00)::float AS tax_percentage,
                 i.total_amount,
                 i.referral_credit_amount,
+                i.discount_amount,
                 i.currency_code_snapshot,
                 i.currency_symbol_snapshot,
                 i.currency_decimals_snapshot,
@@ -210,6 +214,7 @@ router.get("/:id", async (req, res) => {
                 gl.phone AS issuer_phone,
                 gl.address AS issuer_address,
                 w.initial_observations,
+                w.remarks,
                 s.full_name AS lead_technician_name
             FROM invoice_data i
             JOIN car_owners o ON i.owner_id = o.owner_id
@@ -314,7 +319,7 @@ router.post("/generate", requireRole(["admin", "staff"]), async (req, res) => {
         const wo = woResult.rows[0];
 
         const existingInvRes = await client.query(
-            "SELECT invoice_id, status FROM invoice_data WHERE work_order_id = $1 FOR UPDATE;",
+            "SELECT invoice_id, status, discount_amount FROM invoice_data WHERE work_order_id = $1 FOR UPDATE;",
             [wo.work_order_id]
         );
         if (existingInvRes.rows.length > 0 && existingInvRes.rows[0].status === "paid") {
@@ -345,8 +350,11 @@ router.post("/generate", requireRole(["admin", "staff"]), async (req, res) => {
                 ? parseFloat(parsedInputTax.toFixed(2))
                 : parseFloat(settings.tax_percentage.toFixed(2));
 
-        const taxAmount = calculateTaxAmount(subtotal, effectiveTaxPercentage, decimals);
-        const totalWithTax = calculateTotalAmount(subtotal, taxAmount, decimals);
+        subtotal = Number(subtotal.toFixed(decimals));
+        // A discount already given stays, and comes off before VAT.
+        const discount = Math.min(parseFloat(existingInvRes.rows[0]?.discount_amount || 0), subtotal);
+        const taxAmount = calculateTaxAmount(subtotal - discount, effectiveTaxPercentage, decimals);
+        const totalWithTax = calculateTotalAmount(subtotal - discount, taxAmount, decimals);
         const initialStatus = wo.status === "completed" && payment ? "paid" : "pending";
 
         // Upsert invoice record including tax_percentage, customer_vat, and date_paid when auto-settled
@@ -376,6 +384,7 @@ router.post("/generate", requireRole(["admin", "staff"]), async (req, res) => {
                 subtotal = EXCLUDED.subtotal,
                 tax_percentage = EXCLUDED.tax_percentage,
                 tax_amount = EXCLUDED.tax_amount,
+                discount_amount = LEAST(invoice_data.discount_amount, EXCLUDED.subtotal),
                 customer_vat = COALESCE(invoice_data.customer_vat, EXCLUDED.customer_vat),
                 status = EXCLUDED.status,
                 currency_code_snapshot = EXCLUDED.currency_code_snapshot,
@@ -539,7 +548,7 @@ const updateInvoiceTax = async (id, taxBody, res) => {
             UPDATE invoice_data
             SET 
                 tax_percentage = $1,
-                tax_amount = ROUND(subtotal * ($1 / 100.0), $2)
+                tax_amount = ROUND((subtotal - discount_amount) * ($1 / 100.0), $2)
             WHERE invoice_id = $3
             RETURNING 
                 invoice_id,
@@ -675,6 +684,57 @@ router.put("/:id/tax", requireRole(["admin"]), async (req, res) => {
     return updateInvoiceTax(id, req.body, res);
 });
 
+// PATCH /api/invoices/:id/details - The discount and the invoice date. Both feed
+// the reports, so an admin can correct them until the invoice is paid.
+router.patch("/:id/details", requireRole(["admin"]), async (req, res) => {
+    const { discount_amount: typed, date_issued: typedDay } = req.body || {};
+    const hasDiscount = typed !== undefined, discount = typed === "" || typed === null ? 0 : Number(typed);
+    const day = readDay(typedDay, "Choose the invoice date.");
+    if (day.error) return res.status(400).json({ error: day.error });
+    const hasRemarks = typeof req.body?.remarks === "string";
+    if (!hasDiscount && !day.value && !hasRemarks) return res.status(400).json({ error: "Nothing to save." });
+    if (hasDiscount && !(Number.isFinite(discount) && discount >= 0)) return res.status(400).json({ error: "The discount must be zero or more." });
+
+    const client = await pool.connect();
+    const refuse = async (status, error) => { await client.query("ROLLBACK"); return res.status(status).json({ error }); };
+    try {
+        await client.query("BEGIN");
+        const inv = (await client.query("SELECT invoice_id, work_order_id, subtotal, discount_amount, status::text AS status, TO_CHAR(date_issued,'YYYY-MM-DD') AS date_issued FROM invoice_data WHERE invoice_id = $1 OR work_order_id = $1 FOR UPDATE;", [req.params.id.trim()])).rows[0];
+        if (!inv) return await refuse(404, "Invoice not found.");
+        if (inv.status === "paid") return await refuse(403, "This invoice is paid. Set it back to pending on the Invoices page to change it.");
+        if (hasDiscount && discount > Number(inv.subtotal)) return await refuse(400, "The discount is more than the invoice.");
+        const { currency_decimals: decimals } = await getWorkshopFinancialSettings(client);
+        const saved = (await client.query(
+            `UPDATE invoice_data SET discount_amount = d.amount, tax_amount = ROUND((subtotal - d.amount) * (tax_percentage / 100.0), $3::int),
+                 date_due = date_due + (COALESCE($4::date, date_issued) - date_issued), date_issued = COALESCE($4::date, date_issued)
+             FROM (SELECT ROUND($2::numeric, $3::int) AS amount) d WHERE invoice_id = $1
+             RETURNING invoice_id, work_order_id, subtotal, discount_amount, tax_percentage::float, tax_amount, total_amount, status,
+                 TO_CHAR(date_issued,'YYYY-MM-DD') AS date_issued, TO_CHAR(date_due,'YYYY-MM-DD') AS date_due;`,
+            [inv.invoice_id, hasDiscount ? discount : inv.discount_amount, decimals, day.value]
+        )).rows[0];
+        if (hasRemarks) {
+            saved.remarks = (await client.query(
+                "UPDATE work_order_data SET remarks = NULLIF($2, ''), updated_at = CURRENT_TIMESTAMP WHERE work_order_id = $1 RETURNING remarks;",
+                [inv.work_order_id, req.body.remarks.trim().slice(0, 1000)]
+            )).rows[0]?.remarks ?? null;
+        }
+        await client.query(
+            "INSERT INTO audit_logs (work_order_id, event_type, description, payload_json) VALUES ($1, 'INVOICE_UPDATED', $2, $3);",
+            [inv.work_order_id, `Invoice ${inv.invoice_id}: discount ${saved.discount_amount}, dated ${saved.date_issued}.`,
+                JSON.stringify({ invoice_id: inv.invoice_id, user_id: req.user.user_id, before: { discount: inv.discount_amount, date: inv.date_issued }, after: { discount: saved.discount_amount, date: saved.date_issued } })]
+        );
+        await client.query("COMMIT");
+        await invalidateInvoiceCaches();
+        return res.json({ success: true, data: saved });
+    } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        console.error("Error updating invoice details:", err);
+        return res.status(500).json({ error: "The invoice could not be updated." });
+    } finally {
+        client.release();
+    }
+});
+
 // PATCH /api/invoices/:id - General atomic multi-field update (supports customer_vat, tax_percentage/tax_rate, and/or status)
 router.patch("/:id", requireRole(["admin"]), async (req, res) => {
     const { id } = req.params;
@@ -740,7 +800,7 @@ router.patch("/:id", requireRole(["admin"]), async (req, res) => {
                  customer_vat = $1,
                  tax_percentage = $2,
                  tax_amount = CASE
-                     WHEN $3::boolean THEN ROUND(subtotal * ($2 / 100.0), $4)
+                     WHEN $3::boolean THEN ROUND((subtotal - discount_amount) * ($2 / 100.0), $4)
                      ELSE tax_amount
                  END,
                  status = $5::invoice_status,

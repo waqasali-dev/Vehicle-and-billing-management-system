@@ -117,7 +117,7 @@ router.get(["/", "/vehicles"], async (req, res) => {
                     SELECT COALESCE(SUM(
                         CASE 
                             WHEN w.status = 'cancelled' OR i.status = 'cancelled' THEN 0
-                            WHEN i.subtotal IS NOT NULL THEN (i.subtotal + COALESCE(i.tax_amount, 0))
+                            WHEN i.total_amount IS NOT NULL THEN i.total_amount
                             ELSE ROUND((COALESCE(w.total_cost, 0) * ${taxMultParam}::numeric), ${decimalsParam}::int)
                         END
                     ), 0.00) 
@@ -414,7 +414,7 @@ router.get("/vin/:vin/history", async (req, res) => {
                 i.status AS invoice_status,
                 CASE 
                     WHEN w.status = 'cancelled' OR i.status = 'cancelled' THEN 0
-                    WHEN i.subtotal IS NOT NULL THEN (i.subtotal + COALESCE(i.tax_amount, 0))
+                    WHEN i.total_amount IS NOT NULL THEN i.total_amount
                     ELSE ROUND((COALESCE(w.total_cost, 0) * $2::numeric), $3::int)
                 END AS total_with_tax
             FROM work_order_data w

@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { API_BASE_URL } from '../config/api';
 import VehicleVisual from './VehicleVisual';
-import { PAYMENT_METHODS, methodLabel } from './PaymentDialog';
+import { PAYMENT_METHODS, localToday, methodLabel } from './PaymentDialog';
 import './css/TaxInvoiceModal.css';
 
 export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) {
@@ -39,6 +39,10 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
     const [vatErrorMsg, setVatErrorMsg] = useState('');
     const prevInvoiceKeyRef = useRef(null);
 
+    // Discount and invoice date
+    const [details, setDetails] = useState({ discount: '', date: '', remarks: '' });
+    const [detailsState, setDetailsState] = useState({});
+
     // Keep state in sync with invoice prop, clearing feedback toasts only when switching invoices
     useEffect(() => {
         if (invoice) {
@@ -53,6 +57,8 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
             setSavedTaxPercentage(tax);
             setCustomerVat(invoice.customer_vat || '');
             setVatInput(invoice.customer_vat || '');
+            setDetails({ discount: Number(invoice.discount_amount) ? String(Number(invoice.discount_amount)) : '', date: String(invoice.date_issued || '').slice(0, 10), remarks: invoice.remarks || '' });
+            if (isDifferentInvoice) setDetailsState({});
             if (isDifferentInvoice) {
                 setSaveSuccessMsg('');
                 setSaveErrorMsg('');
@@ -62,7 +68,7 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [invoice?.invoice_id, invoice?.work_order_id, invoice?.tax_percentage, invoice?.customer_vat, defaultTaxRate]);
+    }, [invoice?.invoice_id, invoice?.work_order_id, invoice?.tax_percentage, invoice?.customer_vat, invoice?.discount_amount, invoice?.date_issued, defaultTaxRate]);
 
     if (!invoice) return null;
 
@@ -124,6 +130,11 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
     const currDecimals = currency?.decimals !== undefined ? currency.decimals : 2;
     const currSymbol = currency?.symbol || currency?.code || '$';
     const currentTaxRate = (parseFloat(taxPercentage) || 0) / 100;
+    // A discount comes off before VAT, so every line carries a little less VAT.
+    const discount = Number(invoice.discount_amount) || 0;
+    const credit = Number(invoice.referral_credit_amount) || 0;
+    const linesSum = items.reduce((s, i) => s + (Number(i.total_price) || (Number(i.quantity_or_hours) || 1) * (Number(i.unit_price) || 0)), 0);
+    const vatShare = linesSum > 0 ? Math.max(0, 1 - discount / linesSum) : 1;
     let totalExclVatSum = 0;
     let totalVatSum = 0;
     let totalInclVatSum = 0;
@@ -138,7 +149,7 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
         );
 
         const lineBase = qty * unitPriceBase;
-        const lineVat = lineBase * currentTaxRate;
+        const lineVat = lineBase * vatShare * currentTaxRate;
         const lineTotal = lineBase + lineVat;
 
         totalQtySum += qty;
@@ -157,9 +168,14 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
         };
     });
 
+    // The saved invoice is what the customer owes; only an unsaved VAT rate is worked out here.
+    const isSaved = Boolean(invoice.invoice_id) && Number(taxPercentage) === Number(invoice.tax_percentage);
+    const vatDue = isSaved ? Number(invoice.tax_amount) : totalVatSum;
+    const grandTotal = isSaved ? Number(invoice.total_amount) : Math.max(0, totalInclVatSum - discount - credit);
+
     const isPaid = invoice.status === 'paid';
-    const paidAmount = isPaid ? totalInclVatSum.toFixed(currDecimals) : (0).toFixed(currDecimals);
-    const outstandingAmount = isPaid ? (0).toFixed(currDecimals) : totalInclVatSum.toFixed(currDecimals);
+    const paidAmount = isPaid ? grandTotal.toFixed(currDecimals) : (0).toFixed(currDecimals);
+    const outstandingAmount = isPaid ? (0).toFixed(currDecimals) : grandTotal.toFixed(currDecimals);
 
     const parsedTaxInput = parseFloat(taxPercentage);
     const hasUnsavedTaxChanges =
@@ -206,7 +222,7 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
                     ...(json.data || {}),
                     tax_percentage: numTax,
                     tax_amount: json.data?.tax_amount !== undefined ? json.data.tax_amount : totalVatSum.toFixed(currDecimals),
-                    total_amount: json.data?.total_amount !== undefined ? json.data.total_amount : totalInclVatSum.toFixed(currDecimals),
+                    total_amount: json.data?.total_amount !== undefined ? json.data.total_amount : grandTotal.toFixed(currDecimals),
                 };
 
                 if (onInvoiceUpdated) {
@@ -267,13 +283,27 @@ export default function TaxInvoiceModal({ invoice, onClose, onInvoiceUpdated }) 
         }
     };
 
+    const saveDetails = async (e) => {
+        e.preventDefault(); setDetailsState({ saving: true });
+        try {
+            const res = await fetch(`${API_BASE_URL}/invoices/${encodeURIComponent(invoice.invoice_id)}/details`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ discount_amount: details.discount, date_issued: details.date, remarks: details.remarks }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error || 'The invoice could not be updated.');
+            setDetailsState({ saved: true });
+            onInvoiceUpdated?.({ ...invoice, ...json.data });
+        } catch (err) { setDetailsState({ error: err.message }); }
+    };
+    const detailsChanged = Number(details.discount || 0) !== discount || details.date !== String(invoice.date_issued || '').slice(0, 10) || details.remarks.trim() !== (invoice.remarks || '').trim();
+
     const handleCopySummary = () => {
         const text = `Official Tax Invoice #${invoiceId}
 Date: ${formattedDate}
 Customer: ${ownerName} (${ownerPhone})${customerVat ? ` | VAT: ${customerVat}` : ''}
 Vehicle: ${vehicleModel} [Plate: ${vehiclePlate} | VIN: ${vehicleVin}]
 VAT Rate: ${(parseFloat(taxPercentage) || 0)}%
-Total Amount: ${currSymbol} ${totalInclVatSum.toFixed(currDecimals)} (${isPaid ? 'PAID IN FULL' : 'PAYMENT DUE: ' + currSymbol + ' ' + outstandingAmount})
+Total Amount: ${currSymbol} ${grandTotal.toFixed(currDecimals)} (${isPaid ? 'PAID IN FULL' : 'PAYMENT DUE: ' + currSymbol + ' ' + outstandingAmount})
 ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · VAT ${issuerVat}` : ''}${issuerCr ? ` · CR ${issuerCr}` : ''}`;
         navigator.clipboard.writeText(text);
         setCopied(true);
@@ -441,6 +471,15 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                                 </div>
                             )}
 
+                            {!isPaid && invoice.invoice_id && <form className="toolbar-details-strip" onSubmit={saveDetails}>
+                                <label>Discount ({currSymbol}), before VAT<input type="number" inputMode="decimal" min="0" step="any" placeholder="0" value={details.discount} onChange={(e) => setDetails((d) => ({ ...d, discount: e.target.value }))} /></label>
+                                <label>Invoice date<input type="date" max={localToday()} value={details.date} onChange={(e) => setDetails((d) => ({ ...d, date: e.target.value }))} required /></label>
+                                <label className="details-remarks">Remarks, printed on the invoice<textarea rows={2} maxLength={1000} placeholder="The technician's remarks show here" value={details.remarks} onChange={(e) => setDetails((d) => ({ ...d, remarks: e.target.value }))} /></label>
+                                <button className="btn-vat-save" disabled={!detailsChanged || detailsState.saving}>{detailsState.saving ? 'Saving…' : 'Save'}</button>
+                                {detailsState.saved && !detailsChanged && <span className="tax-save-feedback success-feedback" role="status">Saved</span>}
+                                {detailsState.error && <span className="tax-save-feedback error-feedback" role="alert">{detailsState.error}</span>}
+                            </form>}
+
                             {/* Customer VAT / TRN Management Strip */}
                             <div className="toolbar-vat-strip">
                                 <div className="vat-strip-label">
@@ -546,15 +585,8 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                             </div>
                         </div>
 
-                        {/* Right box mirrors the left so the title stays centred; the stamp sits in it */}
-                        <div className="invoice-header-spacer">
-                            <div className={`invoice-stamp ${isPaid ? 'stamp-paid' : 'stamp-pending'}`}>
-                                <div className="stamp-inner-border">
-                                    <span className="stamp-title">{isPaid ? 'PAID IN FULL' : 'PAYMENT DUE'}</span>
-                                    <span className="stamp-sub font-mono">{isPaid ? 'OFFICIALLY CLEARED' : 'SETTLEMENT REQUIRED'}</span>
-                                </div>
-                            </div>
-                        </div>
+                        {/* Right box mirrors the left so the title stays centred */}
+                        <div className="invoice-header-spacer" aria-hidden="true" />
                     </header>
 
                     {/* Metadata Section */}
@@ -651,13 +683,15 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                                 <span>Sub Total</span>
                                 <span>{totalExclVatSum.toFixed(currDecimals)}</span>
                             </div>
+                            {discount > 0 && <div className="totals-line-row"><span>Discount</span><span>− {discount.toFixed(currDecimals)}</span></div>}
                             <div className="totals-line-row">
                                 <span>VAT ({parseFloat(taxPercentage) || 0}%)</span>
-                                <span>{totalVatSum.toFixed(currDecimals)}</span>
+                                <span>{vatDue.toFixed(currDecimals)}</span>
                             </div>
+                            {credit > 0 && <div className="totals-line-row"><span>Referral reward</span><span>− {credit.toFixed(currDecimals)}</span></div>}
                             <div className="totals-grand-bar">
                                 <span>Grand Total ({currency?.code || currSymbol})</span>
-                                <span>{totalInclVatSum.toFixed(currDecimals)}</span>
+                                <span>{grandTotal.toFixed(currDecimals)}</span>
                             </div>
                             <div className="totals-line-row" style={{ marginTop: '4px' }}>
                                 <span>Paid Amount</span>
@@ -678,11 +712,18 @@ ${issuerCompany}${issuerGarage ? ` · ${issuerGarage}` : ''}${issuerVat ? ` · V
                         </div>
                     </section>
 
+                    {invoice.remarks && (
+                        <section className="invoice-remarks">
+                            <strong>Remarks</strong>
+                            <p>{invoice.remarks}</p>
+                        </section>
+                    )}
+
                     {/* Warranty & Guarantee Assurance Banner */}
                     <div className="invoice-guarantee-banner">
                         <span className="material-symbols-outlined guarantee-icon">verified_user</span>
                         <div className="guarantee-text">
-                            <strong>Precision Workshop Quality Guarantee:</strong> All installed replacement parts and mechanical craftsmanship are protected under our comprehensive 90-Day or 5,000 KM service assurance warranty.
+                            <strong>Guarantee:</strong> The parts fitted and the work done are guaranteed for 14 days from the invoice date.
                         </div>
                     </div>
 

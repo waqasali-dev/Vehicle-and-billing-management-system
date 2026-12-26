@@ -26,9 +26,21 @@ function Headline({ label, value, tone, children }) {
     return <div className="mr-headline"><span>{label}</span><strong className={tone}>{value}</strong>{children && <p>{children}</p>}</div>;
 }
 
-function Unrecorded({ count, amount, owner }) {
-    return <p className="rpt-alert soft mr-alert">{plural(count, 'paid invoice')} ({amount}) {count === 1 ? 'does' : 'do'} not say how the customer paid, so {count === 1 ? 'it is' : 'they are'} not counted under cash or bank. {owner
-        ? 'The garage admin can add it on the Invoices page.' : <Link to="/invoices?status=unrecorded">Add it now</Link>}</p>;
+// What an admin still has to enter before the month's numbers are complete.
+function StillMissing({ todo, money }) {
+    const owner = todo.scope.can_choose_garage, month = todo.month.label;
+    if (!todo.items.length) return <p className="mr-done rpt-no-print"><span className="material-symbols-outlined">check_circle</span>Nothing is missing for {month}.</p>;
+    const jobs = (list) => <div>{list.slice(0, 8).map((x, i) => (owner ? <span key={i}>{x.label} ({x.id})</span> : <Link key={i} to={`/work-orders/${x.id}`}>{x.label} ({x.id})</Link>))}{list.length > 8 && <span>and {list.length - 8} more</span>}</div>;
+    const line = {
+        payment: (x) => <>{plural(x.count, 'paid invoice')} ({money(x.amount)}) {x.count === 1 ? 'does' : 'do'} not say how the customer paid, so cash and bank are too low. {owner ? 'The garage admin can add it on the Invoices page.' : <Link to="/invoices?status=unrecorded">Add it</Link>}</>,
+        invoice: (x) => <>{plural(x.count, 'finished job')} {x.count === 1 ? 'has' : 'have'} no invoice, so {x.count === 1 ? 'it is' : 'they are'} not in the sales. {jobs(x.list)}</>,
+        cost: (x) => <>{plural(x.count, 'part')} on invoices {x.count === 1 ? 'has' : 'have'} no cost, so the profit looks too high. {jobs(x.list)}</>,
+        stock: (x) => <>Used parts with a cost of 0 in Inventory: {x.list.map((p) => p.label).join(', ')}. {!owner && <Link to="/inventory">Correct the cost</Link>}</>,
+        regular: (x) => <>{x.category}: recorded last month, not yet for {month}. <Link to="/expenses?new=1">Record it</Link></>,
+        cash: (x) => <>The cash in the box at the start is not set{owner ? ` for ${x.list.map((g) => g.label).join(', ')}` : ''}. {owner ? 'Choose the garage, then enter it under Cash and expenses.' : <Link to="/reports?tab=cash">Enter it once</Link>}</>,
+    };
+    return <details className="mr-todo rpt-no-print"><summary><span className="material-symbols-outlined">edit_note</span>{plural(todo.items.length, 'thing')} still to fill in for {month}<span className="material-symbols-outlined more">expand_more</span></summary>
+        <ul>{todo.items.map((x, i) => <li key={i}>{line[x.id](x)}</li>)}</ul></details>;
 }
 
 // ---- Daily income ----------------------------------------------------------
@@ -44,7 +56,6 @@ function Income({ r, money }) {
             {ways.map((w) => <div key={w.id} className={`mr-tile ${w.id}`}><span><i />{w.label}</span><strong>{money(t[w.id])}</strong><small>{t.received ? `${Math.round((t[w.id] / t.received) * 100)}% of the money received` : 'Nothing yet'}</small></div>)}
             <div className="mr-tile unpaid"><span><i />Not paid yet</span><strong>{money(t.unpaid)}</strong><small>{plural(t.unpaid_count, 'invoice')} this month{r.older_unpaid.invoices ? `, and ${money(r.older_unpaid.amount)} from before` : ''}</small></div>
         </div>
-        {t.unknown > 0 && <Unrecorded count={t.unknown_count} amount={money(t.unknown)} owner={r.scope.can_choose_garage} />}
 
         <h2 className="mr-h2">Day by day</h2>
         <p className="mr-hint rpt-no-print">Press a day to see who paid and how.</p>
@@ -114,7 +125,7 @@ function Cash({ r, money, reload }) {
         { label: 'Cash from customers', value: b.received, kind: 'in' },
         b.added > 0 && { label: 'Cash added to the box', value: b.added, kind: 'in' },
         { label: 'Spent on expenses', value: b.expenses, kind: 'out' },
-        b.stock > 0 && { label: 'Parts bought for stock', value: b.stock, kind: 'out' },
+        b.stock > 0 && { label: 'Parts bought', value: b.stock, kind: 'out' },
         b.to_bank > 0 && { label: 'Moved to the bank', value: b.to_bank, kind: 'out' },
     ].filter(Boolean);
     const key = only === 'all' ? 'total' : only;
@@ -150,7 +161,6 @@ function Cash({ r, money, reload }) {
                 </li>)}</ul>
             </section>
         </div>
-        {r.unknown.amount > 0 && <Unrecorded count={r.unknown.invoices} amount={money(r.unknown.amount)} owner={r.scope.can_choose_garage} />}
         {r.entries.length > 0 && <>
             <button type="button" className="rpt-btn rpt-no-print mr-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide the full list' : `Show the full list (${plural(r.entries.length, 'entry', 'entries')})`}</button>
             <div className={`rpt-table-wrap ${showAll ? '' : 'mr-print'}`}><table className="rpt-table stack-table"><thead><tr><th>Date</th><th>What for</th><th>Details</th><th>Paid with</th><th className="r">Amount</th></tr></thead>
@@ -176,7 +186,7 @@ function Profit({ r, money, reload }) {
                 <ul className="mr-state">
                     <li><span>Sales</span><b>{money(c.revenue)}</b></li>
                     {sub('Labour', c.labour_revenue)}{sub('Parts', c.parts_revenue)}{sub('Other work', c.other_revenue)}{sub('Discounts given', -c.discounts)}
-                    <li className="minus"><span>Cost of the parts used</span><b>− {money(c.parts_cost)}</b></li>
+                    <li className="minus"><span>Cost of parts and outside work</span><b>− {money(c.parts_cost)}</b></li>
                     <li className="line"><span>Profit from the work</span><b>{money(c.gross_profit)}</b></li>
                     {r.groups.map((g) => <React.Fragment key={g.id}>
                         <li className="minus">{g.categories.length
@@ -251,7 +261,7 @@ const csvFor = (view, r) => {
     if (view === 'cash') return [...head, ['Date', 'What for', 'Paid to', 'Note', 'Receipt number', 'Paid with', 'Amount'], ...[...r.entries].reverse().map((e) => [e.day, e.category, e.vendor, e.description, e.reference, e.payment_method, e.amount]), [],
         ['Cash at the start', b.opening ?? 'Not set'], ['Cash from customers', b.received], ['Cash added', b.added], ['Cash expenses', b.expenses], ['Parts for stock (cash)', b.stock], ['Moved to the bank', b.to_bank], ['Cash at the end', b.closing ?? 'Not set'], [],
         ...r.categories.map((x) => [x.category, x.total])];
-    if (view === 'profit') return [...head, ['Sales', c.revenue], ['Labour', c.labour_revenue], ['Parts', c.parts_revenue], ['Discounts', c.discounts], ['Cost of parts used', c.parts_cost], ['Profit from the work', c.gross_profit],
+    if (view === 'profit') return [...head, ['Sales', c.revenue], ['Labour', c.labour_revenue], ['Parts', c.parts_revenue], ['Discounts', c.discounts], ['Cost of parts and outside work', c.parts_cost], ['Profit from the work', c.gross_profit],
         ...r.groups.flatMap((g) => [[GROUPS[g.id], g.total], ...g.categories.flatMap((x) => [['', x.category, x.total], ...x.lines.map((l) => ['', '', l.label, l.amount])])]), ['Net profit', c.net_profit], ['Monthly goal', r.target ?? 'Not set']];
     return [...head, ['Received', 'Job', 'Car', 'Plate', 'Customer', 'Phone', 'Asked for', 'Status', 'Amount', 'Payment', 'Delivered', 'Invoice', 'Garage'],
         ...r.jobs.map((j) => [j.received, j.work_order_id, j.car, j.plate, j.customer, j.phone && ` ${j.phone}`, j.request, STATUS[j.status] || j.status, j.amount, j.paid ? methodLabel(j.payment_method) : j.unpaid ? 'Not paid yet' : '', j.delivered, j.invoice_id, j.garage])];
@@ -282,6 +292,15 @@ export default function MonthReports({ view, title, month, setMonth, garage, set
         return () => stop.abort();
     }, [view, month, garage, asked, tick]);
 
+    // Filled in separately, so a report never waits for it.
+    const [todo, setTodo] = useState(null);
+    useEffect(() => {
+        let live = true; setTodo(null);
+        const qs = new URLSearchParams({ garage, ...(month ? { month } : {}) });
+        fetch(`${API_BASE_URL}/reports/missing?${qs}`).then((res) => (res.ok ? res.json() : null)).then((json) => { if (live) setTodo(json); }).catch(() => {});
+        return () => { live = false; };
+    }, [month, garage, tick]);
+
     const r = report?.view === view ? report : null;
     const stale = r && r.asked !== asked;
     const money = useMemo(() => moneyFor(report?.currency), [report]);
@@ -305,7 +324,7 @@ export default function MonthReports({ view, title, month, setMonth, garage, set
         {error && <div className="rpt-alert" role="alert">{error}</div>}
         {!r ? !error && <div className="rpt-loading">Preparing the report…</div> : <article className={`rpt-sheet mr ${stale && !error ? 'is-loading' : ''}`}>
             <div className="mr-letterhead"><div><b>{r.company.display_name}</b>{r.scope.garage_name !== r.company.display_name && ` · ${r.scope.garage_name}`}</div><div>{title} · {r.month.label}</div></div>
-            {r.currency.mixed ? <p className="rpt-alert soft mr-alert">These garages use different currencies, so their money cannot be added together. Choose one garage above.</p> : <View key={r.asked} r={r} money={money} reload={reload} />}
+            {r.currency.mixed ? <p className="rpt-alert soft mr-alert">These garages use different currencies, so their money cannot be added together. Choose one garage above.</p> : <>{todo?.items && <StillMissing todo={todo} money={money} />}<View key={r.asked} r={r} money={money} reload={reload} /></>}
         </article>}
     </>;
 }

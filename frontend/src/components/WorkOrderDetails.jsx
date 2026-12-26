@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import TaxInvoiceModal from './TaxInvoiceModal';
+import JobLineDialog from './JobLineDialog';
 import PaymentDialog, { methodLabel } from './PaymentDialog';
 import StyledLoading from './StyledLoading';
 import VehicleVisual from './VehicleVisual';
@@ -92,18 +93,9 @@ export default function WorkOrderDetails() {
     // Full Activity Log Modal State
     const [isFullLogOpen, setIsFullLogOpen] = useState(false);
 
-    // Modal state for adding Part/Labor
-    const [isAddItemModalOpen, setIsAddItemModalOpen] = useState(false);
-    const [itemType, setItemType] = useState('part');
-    const [partSearchQuery, setPartSearchQuery] = useState('');
+    // Adding or correcting a part or labour line: null | { type, line?, locked? }
+    const [lineDialog, setLineDialog] = useState(null);
     const [inventoryList, setInventoryList] = useState([]);
-    const [itemFormData, setItemFormData] = useState({
-        part_id: '',
-        description: '',
-        quantity_or_hours: '1',
-        unit_price: '',
-    });
-    const [isSubmittingItem, setIsSubmittingItem] = useState(false);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
     const [deleteItemTarget, setDeleteItemTarget] = useState(null);
     const [isDeletingItem, setIsDeletingItem] = useState(false);
@@ -259,9 +251,7 @@ export default function WorkOrderDetails() {
         // Reset per-order transient state when navigating between work orders
         setOrder(null);
         setInvoiceData(null);
-        setIsAddItemModalOpen(false);
-        setPartSearchQuery('');
-        setItemFormData({ part_id: '', description: '', quantity_or_hours: '1', unit_price: '' });
+        setLineDialog(null);
         setIsEditScheduleModalOpen(false);
         setIsDeleteModalOpen(false);
         setDeleteItemTarget(null);
@@ -498,25 +488,6 @@ export default function WorkOrderDetails() {
         }
     };
 
-    // Part selection in modal
-    const handlePartSelect = (e) => {
-        const partId = e.target.value;
-        if (!partId) {
-            setItemFormData((prev) => ({ ...prev, part_id: '', unit_price: '', description: '' }));
-            return;
-        }
-        const selected = inventoryList.find((i) => i.part_id === parseInt(partId, 10));
-        if (selected) {
-            setItemFormData((prev) => ({
-                ...prev,
-                part_id: String(selected.part_id),
-                description: `${selected.part_name} (${selected.sku})`,
-                unit_price: String(selected.selling_price || '0.00'),
-                quantity_or_hours: prev.quantity_or_hours || '1',
-            }));
-        }
-    };
-
     // Invoice Handlers
     const handleCreateInvoice = async () => {
         if (!order) return;
@@ -576,41 +547,6 @@ export default function WorkOrderDetails() {
             if (order.status === 'ready') {
                 handleCreateInvoice();
             }
-        }
-    };
-
-    // Submit new Part / Labor line item
-    const handleAddItemSubmit = async (e) => {
-        e.preventDefault();
-        if (!order) return;
-
-        setIsSubmittingItem(true);
-        try {
-            const res = await fetch(`${API_BASE_URL}/staff/work-orders/${order.work_order_id}/items`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    item_type: itemType,
-                    part_id: itemType === 'part' ? itemFormData.part_id : null,
-                    description: itemFormData.description,
-                    quantity_or_hours: itemFormData.quantity_or_hours,
-                    unit_price: itemFormData.unit_price,
-                }),
-            });
-
-            if (res.ok) {
-                showNotification(`Added ${itemType.toUpperCase()} item to work order!`, 'success');
-                setIsAddItemModalOpen(false);
-                setItemFormData({ part_id: '', description: '', quantity_or_hours: '1', unit_price: '' });
-                fetchOrderDetails();
-            } else {
-                const errJson = await res.json();
-                showNotification(errJson.error || 'Failed to add item', 'error');
-            }
-        } catch (err) {
-            showNotification(`Error: ${err.message}`, 'error');
-        } finally {
-            setIsSubmittingItem(false);
         }
     };
 
@@ -689,17 +625,8 @@ export default function WorkOrderDetails() {
             showNotification('Locked work orders cannot be modified.', 'warning');
             return;
         }
-        setItemType(nextType);
-        setPartSearchQuery('');
-        setItemFormData({ part_id: '', description: '', quantity_or_hours: '1', unit_price: '' });
-        fetchInventoryForPicker();
-        setIsAddItemModalOpen(true);
-    };
-
-    const closeAddItemModal = () => {
-        setIsAddItemModalOpen(false);
-        setPartSearchQuery('');
-        setItemFormData({ part_id: '', description: '', quantity_or_hours: '1', unit_price: '' });
+        if (nextType === 'part') fetchInventoryForPicker();
+        setLineDialog({ type: nextType });
     };
 
     // Financial totals: calculate from items breakdown, or fallback to intake total_cost / estimated_cost
@@ -712,6 +639,8 @@ export default function WorkOrderDetails() {
     const subtotal = itemsList.length > 0 ? itemsSum : fallbackCost;
     const total = subtotal;
     const isOrderLocked = order.status === 'completed' || order.status === 'cancelled';
+    // Once paid, only what a line cost the garage can still be filled in.
+    const linesLocked = isOrderLocked || invoiceData?.status === 'paid';
 
     // Timeline list
     const timelineList = order.timeline || [];
@@ -1017,7 +946,8 @@ export default function WorkOrderDetails() {
                                 <article className="info-card">
                                     <div className="card-header-row">
                                         <h3>Parts and labour</h3>
-                                        {!isOrderLocked && (
+                                        {linesLocked && !isOrderLocked && <span className="item-cost">Paid, so the lines are locked</span>}
+                                        {!linesLocked && (
                                             <div className="header-btn-group">
                                                 <button
                                                     type="button"
@@ -1025,7 +955,7 @@ export default function WorkOrderDetails() {
                                                     onClick={() => openAddItemModal('part')}
                                                 >
                                                     <span className="material-symbols-outlined">add</span>
-                                                    <span>Add Part</span>
+                                                    <span>Add part</span>
                                                 </button>
                                                 <button
                                                     type="button"
@@ -1033,7 +963,7 @@ export default function WorkOrderDetails() {
                                                     onClick={() => openAddItemModal('labor')}
                                                 >
                                                     <span className="material-symbols-outlined">handyman</span>
-                                                    <span>Add Labor</span>
+                                                    <span>Add labour</span>
                                                 </button>
                                             </div>
                                         )}
@@ -1055,7 +985,7 @@ export default function WorkOrderDetails() {
                                                 {itemsList.length === 0 ? (
                                                     <tr>
                                                         <td colSpan="6" className="empty-items-cell">
-                                                            No parts or labor line items added yet. Click "+ Add Part" or "+ Add Labor" above.
+                                                            Nothing added yet. Use Add part or Add labour above.
                                                         </td>
                                                     </tr>
                                                 ) : (
@@ -1075,6 +1005,12 @@ export default function WorkOrderDetails() {
                                                                 {item.sku && (
                                                                     <div className="item-sku font-mono">SKU: {item.sku}</div>
                                                                 )}
+                                                                {(() => {
+                                                                    // What the line cost the garage. A part without a cost makes the profit look too high.
+                                                                    const cost = item.stock_cost ?? item.bought_cost;
+                                                                    if (cost !== null && cost !== undefined) return <div className="item-cost">Cost you {formatCurrency(cost)}</div>;
+                                                                    return item.item_type === 'part' && <button type="button" className="item-cost missing" onClick={() => setLineDialog({ type: 'part', line: item, locked: linesLocked })}>Add what it cost you</button>;
+                                                                })()}
                                                             </td>
                                                             <td data-label="Qty / hrs" data-place="third" className="text-right font-mono">
                                                                 {(parseFloat(item.quantity_or_hours) || 0).toFixed(1)}
@@ -1086,7 +1022,17 @@ export default function WorkOrderDetails() {
                                                                 {formatCurrency(item.total_price || ((Number(item.quantity_or_hours) || 0) * (Number(item.unit_price) || 0)) || 0)}
                                                             </td>
                                                             <td data-label="Remove" data-place="top" className="text-right">
-                                                                {!isOrderLocked && (
+                                                                {(!linesLocked || !item.part_id) && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="delete-item-icon-btn edit"
+                                                                        title="Edit this line"
+                                                                        onClick={() => setLineDialog({ type: item.item_type === 'part' ? 'part' : 'labor', line: item, locked: linesLocked })}
+                                                                    >
+                                                                        <span className="material-symbols-outlined">edit</span>
+                                                                    </button>
+                                                                )}
+                                                                {!linesLocked && (
                                                                     <button
                                                                         type="button"
                                                                         className="delete-item-icon-btn"
@@ -1336,132 +1282,21 @@ export default function WorkOrderDetails() {
                 />
             )}
 
-            {/* Modal Overlay: Add Part / Labor Line Item */}
-            {isAddItemModalOpen && (
-                <div className="wo-modal-overlay">
-                    <div className="wo-modal-content">
-                        <div className="modal-header-row">
-                            <div className="modal-title-wrap">
-                                <span className="material-symbols-outlined modal-icon">
-                                    {itemType === 'part' ? 'inventory_2' : 'build'}
-                                </span>
-                                <h3>{itemType === 'part' ? 'Add Inventory Part' : 'Add Labor Hours'}</h3>
-                            </div>
-                            <button
-                                type="button"
-                                className="modal-close-icon"
-                                onClick={closeAddItemModal}
-                            >
-                                <span className="material-symbols-outlined">close</span>
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleAddItemSubmit} className="wo-modal-form">
-                            {itemType === 'part' && (
-                                <div className="form-group">
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                        <label style={{ margin: 0 }}>Select spare part from inventory</label>
-                                        <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                                            {inventoryList.length} items loaded
-                                        </span>
-                                    </div>
-                                    <input
-                                        type="text"
-                                        placeholder="Filter parts by name or SKU..."
-                                        value={partSearchQuery}
-                                        onChange={(e) => setPartSearchQuery(e.target.value)}
-                                        className="modal-input"
-                                        style={{ marginBottom: '8px', padding: '6px 10px', fontSize: '13px' }}
-                                    />
-                                    <select
-                                        value={itemFormData.part_id}
-                                        onChange={handlePartSelect}
-                                        className="modal-input"
-                                    >
-                                        <option value="">-- Choose from inventory_data --</option>
-                                        {inventoryList
-                                            .filter((inv) => {
-                                                if (!partSearchQuery.trim()) return true;
-                                                const q = partSearchQuery.toLowerCase();
-                                                return (
-                                                    (inv.part_name && inv.part_name.toLowerCase().includes(q)) ||
-                                                    (inv.sku && inv.sku.toLowerCase().includes(q)) ||
-                                                    (inv.category && inv.category.toLowerCase().includes(q))
-                                                );
-                                            })
-                                            .map((inv) => {
-                                                const stock = parseInt(inv.stock_quantity ?? inv.stock, 10) || 0;
-                                                const stockBadge = stock <= 0 ? 'Out of stock' : stock <= 5 ? `Low: ${stock}` : `In stock: ${stock}`;
-                                                return (
-                                                    <option key={inv.part_id} value={inv.part_id}>
-                                                        {inv.part_name} ({inv.sku}) • {stockBadge} • {formatCurrency(inv.selling_price)}
-                                                    </option>
-                                                );
-                                            })}
-                                    </select>
-                                </div>
-                            )}
-
-                            <div className="form-group">
-                                <label>Description *</label>
-                                <input
-                                    type="text"
-                                    placeholder={itemType === 'part' ? 'Part title' : 'e.g. Brake Caliper Replacement & Fluid Flush'}
-                                    value={itemFormData.description}
-                                    onChange={(e) => setItemFormData({ ...itemFormData, description: e.target.value })}
-                                    className="modal-input"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-grid-2col">
-                                <div className="form-group">
-                                    <label>{itemType === 'part' ? 'QUANTITY' : 'HOURS'} *</label>
-                                    <input
-                                        type="number"
-                                        step={itemType === 'part' ? '1' : 'any'}
-                                        min={itemType === 'part' ? '1' : '0.1'}
-                                        value={itemFormData.quantity_or_hours}
-                                        onChange={(e) => setItemFormData({ ...itemFormData, quantity_or_hours: e.target.value })}
-                                        className="modal-input font-mono"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label>UNIT PRICE / RATE ({currency?.code || currency?.symbol || '$'}) *</label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        min="0"
-                                        placeholder="0.00"
-                                        value={itemFormData.unit_price}
-                                        onChange={(e) => setItemFormData({ ...itemFormData, unit_price: e.target.value })}
-                                        className="modal-input font-mono"
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="modal-footer-row">
-                                <button
-                                    type="button"
-                                    className="modal-cancel-btn"
-                                    onClick={closeAddItemModal}
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="primary-btn"
-                                    disabled={isSubmittingItem}
-                                >
-                                    {isSubmittingItem ? 'Adding Item...' : 'Add to Work Order'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+            {lineDialog && (
+                <JobLineDialog
+                    key={`${lineDialog.type}-${lineDialog.line?.item_id || 'new'}`}
+                    orderId={order.work_order_id}
+                    {...lineDialog}
+                    parts={inventoryList}
+                    currencyCode={currency?.code || currency?.symbol || '$'}
+                    formatCurrency={formatCurrency}
+                    onClose={() => setLineDialog(null)}
+                    onSaved={(message) => {
+                        setLineDialog(null);
+                        showNotification(message, 'success');
+                        fetchOrderDetails();
+                    }}
+                />
             )}
 
             {/* Modal Overlay: Delete Confirmation */}
@@ -1710,7 +1545,7 @@ export default function WorkOrderDetails() {
                         </div>
 
                         <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', margin: '0 0 20px 0' }}>
-                            <strong>Stock Restoration:</strong> If this is an inventory spare part, the allocated quantity will be automatically returned to parts inventory stock.
+                            <strong>Stock Restoration:</strong> If this is an inventory spare part, the allocated quantity will be automatically returned to parts inventory stock. If its purchase was recorded with this line, that entry is removed from Expenses too.
                         </p>
 
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
